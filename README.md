@@ -109,8 +109,15 @@ I couldn't find a pinout anywhere, so I worked it out with a multimeter, then co
 > [!WARNING]
 > The XIAO's silkscreen uses D-numbers, not GPIO numbers. Check every wire against this table.
 
-<!-- PHOTO: the perfboard build, top and bottom -->
-_📷 Photos coming soon: the perfboard build._
+### Breadboard prototype
+
+<img src="docs/images/breadboard-1.jpg" width="49%" alt="Breadboard prototype, XIAO end"> <img src="docs/images/breadboard-2.jpg" width="49%" alt="Breadboard prototype, LED end">
+
+### Perfboard build
+
+The XIAO and LEDs sit in female headers on top; the resistors and wiring are on the bottom.
+
+<img src="docs/images/perfboard-top.jpg" width="49%" alt="Perfboard build, top"> <img src="docs/images/perfboard-bottom.jpg" width="49%" alt="Perfboard build, bottom">
 
 <details>
 <summary><b>Why each part is there</b></summary>
