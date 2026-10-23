@@ -14,7 +14,7 @@ _📷 Photo coming soon: the controller on the fog machine._
 | --- | --- |
 | Remote port reverse-engineering | ✅ Done |
 | Firmware (ESPHome) | ✅ Working on my machine |
-| Variable output (Stroke Skip) | 🧪 Testing and tuning |
+| Variable output | 🧪 Calibrating |
 | Breadboard prototype | ✅ Done |
 | Perfboard build | ✅ Done, in daily use |
 | Circuit board (PCB) | 🛠️ Designing: parts placed, not yet routed |
@@ -25,8 +25,9 @@ _📷 Photo coming soon: the controller on the fog machine._
 
 | Date | Update |
 | --- | --- |
+| 2026-10-23 | Output Method options renamed Volumetric and FC-T; Linear Compensation added (calibration pending). FC-T comparison chart added |
 | 2026-10-23 | Repo created. Firmware, Home Assistant files, schematic, and first PCB placement published |
-| 2026-10-22 | Zero-cross input added; Stroke Skip and Phase output methods built and smoke-tested |
+| 2026-10-22 | Zero-cross input added; Volumetric and FC-T output methods built and smoke-tested |
 | 2026-10-21 | Recorded and analyzed the FC-T remote's Output dial at every setting |
 | 2026-10-18 | Moved from breadboard to perfboard |
 | 2026-10-16 | Project started |
@@ -71,7 +72,7 @@ I couldn't find a pinout anywhere, so I worked it out with a multimeter, then co
 
 **Con** is the trigger. The machine holds it at about 5 V; pull it to ground and the pump runs. A small MOSFET (BS170) does the pulling.
 
-**Zero** is short for *zero-cross*. It's a small AC signal that follows the machine's mains power, so it marks the moments the mains voltage crosses zero volts, 120 times a second. On its own it does nothing. The FC-T uses it to *time* the Con line within each AC cycle, which is how its Output dial reduces fog. See [Output control](#output-control).
+**Zero** is short for *zero-cross*. It's a small AC signal that follows the machine's mains power, so it marks the moments the mains voltage crosses zero volts, 120 times a second. On its own it does nothing. The FC-T uses it to *time* the Con line within each AC cycle, which is how its Output dial reduces fog. See [Variable output](#variable-output).
 
 ## Materials
 
@@ -170,36 +171,30 @@ The design files are in [`hardware/`](hardware/) as EAGLE `.sch` and `.brd` file
 
 LED Brightness and per-color trims are in the device's Configuration section; LED Test is under Diagnostic.
 
-## Output control
+## Variable output
 
-🧪 **Testing and tuning.** This section will grow as I measure results.
+🧪 **Calibrating.** The measured results and the compensation table will be filled in once the fluid-weighing test is done.
 
-### How the FC-T does it
+> [!NOTE]
+> The firmware currently in this repo predates these settings: its Output Method options still use earlier names, and it has no Linear Compensation. Updated firmware will be published after calibration.
 
-I recorded the pump at every Output dial setting (phone on the machine housing) and analyzed the hum:
-
-| FC-T Output | What the pump does |
-| --- | --- |
-| 9–15 | Full strength, every stroke. No measurable difference between 9 and 15 |
-| 6 | Every stroke, but each about 10 dB weaker, with short dropouts |
-| 4 | Faint, near the noise floor |
-| 2–3 | Faint and irregular: short pulses, about 30% of the time |
-| 1 | Barely anything |
-
-The stroke rate stays at 60 per second while each stroke gets weaker. That points to **phase control**: switching on partway through each AC half-cycle, timed from the Zero line. Chauvet doesn't document this; it's my reading of the recordings.
-
-- **The dial applies in every mode.** Chauvet's quick reference guide says Manual is always MAX output; in my testing, Manual follows the Output dial like Timer and Continuous.
-- **The low end is erratic,** which fits a vibratory pump being fed too little energy to stroke reliably.
-
-### What this controller does
-
-The controller can reduce output two ways, both timed from the Zero signal:
-
-| | **Stroke Skip** (preferred) | **Phase** (FC-T style) |
+| Setting | Options | What it does |
 | --- | --- | --- |
-| How | Lets through a share of the strokes, each at full strength, spread evenly | Every stroke, each one weaker |
-| Low settings | Every delivered stroke is a full one, so it should stay consistent | Likely erratic, like the FC-T |
+| **Output** | 10–100% in steps of 5. Default 100% | How much fog, as one global level for every mode. At 100% the trigger is plain on/off |
+| **Output Method** | **Volumetric** (default) or **FC-T** | How output is reduced below 100% |
+| **Linear Compensation** | On (default) or off. Volumetric only | Corrects Output % so it matches fluid volume |
+
+Both methods time the trigger from the [Zero](#how-the-remote-port-works) signal. If it's missing, Output is ignored and the controller fogs at full output; the **Mains Frequency** sensor reading 0 shows when that's happening.
+
+### Output methods
+
+| | **Volumetric** (default) | **FC-T** |
+| --- | --- | --- |
+| Output % means | % of fluid volume | % of each stroke's drive; not calibrated to fluid |
+| How | Lets through a share of the pump strokes, each at full strength, spread evenly | Every stroke, each one weaker (phase control), like the FC-T remote |
+| Low settings | Every delivered stroke is a full one, so output should stay steady | Expected to be erratic, like the FC-T |
 | Switching | Only at zero crossings | Mid-cycle, timed per half-cycle |
+| Status | Being calibrated | Built, not tested on the machine |
 
 ![Output 25%](docs/images/output-methods-25.svg)
 ![Output 50%](docs/images/output-methods-50.svg)
@@ -207,10 +202,61 @@ The controller can reduce output two ways, both timed from the Zero signal:
 
 ▶️ **[Try the interactive version](https://gizmogoody.github.io/chauvet-dj-home-assistant-fog-machine-controller/output-methods.html)** and drag the Output slider.
 
-**Settings:** Output (10–100%) is one global level that applies to every mode. At 100%, the trigger is plain on/off. If the Zero signal is missing, Output is ignored and the controller fogs at full output; the **Mains Frequency** sensor reading 0 shows when that's happening.
+### Linear Compensation
 
-<!-- RESULTS: Stroke Skip measurements, recordings and conclusions go here -->
-_Results coming soon._
+The goal: **10% Output = a steady stream at 10% of the fluid rate at 100%**, and every setting in between in proportion.
+
+- **On (default):** Output % is mapped to the share of strokes that delivers that % of fluid, using a calibration table measured on the machine.
+- **Off:** Output % is the raw share of strokes. At 10%, one AC cycle in ten gets a stroke (6 strokes per second). If the pump moves more or less fluid per stroke when strokes are spaced out, the fluid delivered won't match the %. That's what compensation corrects.
+
+**How it's calibrated:** a test sequence in the firmware runs exact-length 15-second bursts at 100%, 50%, 25%, and 10% Output, with the pump drawing fluid from a cup on a scale. The fluid used at each setting, compared with 100%, fills the table.
+
+<!-- COMPENSATION TABLE: fill from the weighing test -->
+| Output % | Raw stroke share (Compensation off) | Stroke share with Compensation on |
+| --- | --- | --- |
+| 100 | 100% | 100% |
+| 50 | 50% | _pending_ |
+| 25 | 25% | _pending_ |
+| 10 | 10% | _pending_ |
+
+### Compared with the FC-T remote
+
+I recorded the pump at the FC-T's Output dial settings (phone on the machine housing) and analyzed the pump's hum. The two devices use different scales, so this compares how each behaves across its own range: how often the pump strokes, and how strong each stroke is.
+
+![FC-T vs. this controller: strokes per second and stroke strength across each device's range](docs/images/fct-vs-controller.svg)
+
+| FC-T dial | Strokes per second | Pump running | Stroke strength vs. full |
+| --- | --- | --- | --- |
+| 9–15 | 60 | All the time | Full (within 1 dB) |
+| 6 | 60 while running (about 39 on average) | About 65% of the time, with short dropouts | About 9 dB weaker |
+| 4 | Not resolvable | Mostly, faintly | About 21 dB weaker |
+| 2–3 | Not resolvable | Short irregular pulses, about 30% of the time | About 22–24 dB weaker |
+| 1 | Not recorded | Barely anything | — |
+
+| This controller (Volumetric, Compensation off) | Strokes per second | Pump running | Stroke strength |
+| --- | --- | --- | --- |
+| 100% | 60 | All the time | Full |
+| 50% | 30 | Every other AC cycle | Full |
+| 25% | 15 | Every fourth AC cycle | Full |
+| 10% | 6 | Every tenth AC cycle | Full |
+
+_Controller values are by design; measured results are below once the test is done._
+
+What the recordings show about the FC-T:
+- **It weakens strokes rather than skipping them.** The stroke rate stays at 60 per second while each stroke gets weaker, which points to phase control: switching on partway through each AC half-cycle, timed from the Zero line. Chauvet doesn't document this; it's my reading of the recordings.
+- **Settings 9 through 15 are all full output.** The usable range is the bottom of the dial.
+- **The low end is erratic,** which fits a vibratory pump being fed too little energy to stroke reliably.
+- **The dial applies in every mode.** Chauvet's quick reference guide says Manual is always MAX output; in my testing, Manual follows the Output dial like Timer and Continuous.
+
+### Measured results
+
+<!-- RESULTS: fill from the weighing test -->
+| Output % | Fluid in 15 s, Compensation off | Fluid in 15 s, Compensation on | % of the 100% rate |
+| --- | --- | --- | --- |
+| 100 | _pending_ | _pending_ | 100% |
+| 50 | _pending_ | _pending_ | _pending_ |
+| 25 | _pending_ | _pending_ | _pending_ |
+| 10 | _pending_ | _pending_ | _pending_ |
 
 ## Home Assistant setup
 
@@ -245,7 +291,7 @@ This is built and tested only for the Chauvet DJ Hurricane 1600.
 
 ## What's next
 
-- [ ] Finish testing Stroke Skip and publish the results
+- [ ] Calibrate Volumetric output by weighing fluid, then publish the results and updated firmware
 - [ ] Route, check, and order the PCB
 - [ ] Design and print the case, then publish it on Printables
 - [ ] Photos of the builds and Home Assistant screens

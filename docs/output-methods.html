@@ -26,9 +26,9 @@ a{color:inherit}
 <h1>Fog output methods</h1>
 <p>How the controller can reduce fog output by timing the trigger against the mains zero-cross signal. The pump makes one stroke per AC cycle (60 per second). Drag the slider to compare the two methods over 12 cycles (0.2 s).</p>
 <div class="ctl"><label for="pct">Output</label><input id="pct" type="range" min="10" max="100" step="5" value="50"><output id="pv">50%</output></div>
-<svg id="v" viewBox="0 0 800 330" role="img" aria-label="Mains wave, Stroke Skip strokes, and Phase strokes at the selected output"></svg>
+<svg id="v" viewBox="0 0 800 330" role="img" aria-label="Mains wave, Volumetric strokes, and FC-T strokes at the selected output"></svg>
 <div class="legend"><span><span class="sw" style="background:var(--on)"></span>Pump stroke delivered</span><span><span class="sw" style="border:1px dashed var(--off)"></span>Stroke skipped or unused</span></div>
-<p style="margin-top:18px"><b>Stroke Skip</b> lets through a share of the strokes, each at full strength, spread as evenly as possible. <b>Phase</b> delivers every stroke but switches on partway through each half-cycle, so each stroke is weaker. Recordings of the stock FC-T remote suggest it uses the Phase approach. <a href="https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller#output-control">Back to the project</a></p>
+<p style="margin-top:18px"><b>Volumetric</b> lets through a share of the strokes, each at full strength, spread as evenly as possible, so Output % is a share of fluid volume. <b>FC-T</b> emulates the stock FC-T remote: every stroke, but switched on partway through each half-cycle, so each stroke is weaker. This view shows the raw stroke share, without Linear Compensation. <a href="https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller#variable-output">Back to the project</a></p>
 </main>
 <script>
 const svg=document.getElementById('v'),s=document.getElementById('pct'),pv=document.getElementById('pv');
@@ -40,7 +40,7 @@ function half(x,base,h,a0){let d='M'+(x+cw/2*a0/Math.PI)+' '+base;for(let i=0;i<
 function draw(){
   const p=+s.value/100;pv.textContent=s.value+'%';while(svg.firstChild)svg.removeChild(svg.firstChild);
   const fg=css('--fg'),mu=css('--muted'),ln=css('--line'),off=css('--off'),on=css('--on'),onE=css('--onEdge');
-  [['Mains (60 Hz)',95],['Stroke Skip',185],['Phase (FC-T style)',275]].forEach(([t,b])=>txt(20,b-14,t,14,fg));
+  [['Mains (60 Hz)',95],['Volumetric',185],['FC-T',275]].forEach(([t,b])=>txt(20,b-14,t,14,fg));
   let d='';for(let i=0;i<=360;i++){d+=(i?' L':'M')+(x0+(x1-x0)*i/360)+' '+(95-28*Math.sin(2*Math.PI*N*i/360));}
   el('path',{d:d,fill:'none',stroke:off,'stroke-width':1.5});
   let acc=0,cnt=0;const th=Math.acos(Math.max(-1,Math.min(1,2*p-1)));
