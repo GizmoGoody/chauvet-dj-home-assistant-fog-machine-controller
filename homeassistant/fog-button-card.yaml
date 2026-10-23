@@ -1,0 +1,51 @@
+# Dashboard card: tap = Manual Burst, press-and-hold = deadman (fogs only while held)
+# Requires custom:button-card (HACS). Adjust entity IDs to match your device name.
+type: custom:button-card
+entity: sensor.fog_machine_controller_status
+name: Fog
+icon: mdi:weather-fog
+show_state: false
+layout: icon_name
+section_mode: true
+grid_options:
+  columns: 6
+  rows: 1
+styles:
+  card:
+    - height: 56px
+    - padding: 0 12px
+  icon:
+    - width: 24px
+  name:
+    - justify-self: start
+    - padding-left: 8px
+tap_action:
+  action: perform-action
+  perform_action: button.press
+  target:
+    entity_id: button.fog_machine_controller_manual_burst
+hold_action:
+  action: perform-action
+  perform_action: button.press
+  target:
+    entity_id: button.fog_machine_controller_manual_deadman_heartbeat
+  repeat: 250
+state:
+  - value: Ready
+    styles:
+      icon:
+        - color: var(--success-color)
+  - operator: regex
+    value: Fogging|Burst
+    styles:
+      icon:
+        - color: white
+  - operator: regex
+    value: Warming|Reheating|Waiting|Paused
+    styles:
+      icon:
+        - color: var(--warning-color)
+  - value: 'Off'
+    styles:
+      icon:
+        - color: var(--disabled-color)

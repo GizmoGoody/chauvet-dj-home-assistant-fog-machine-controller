@@ -1,0 +1,15 @@
+# Add to configuration.yaml (merge into an existing recorder: block), then restart Home Assistant.
+# These entities update frequently or are calibration settings; excluding them keeps history and the logbook clean.
+recorder:
+  exclude:
+    entities:
+      - sensor.fog_machine_controller_status
+      - button.fog_machine_controller_manual_deadman_heartbeat
+      - binary_sensor.fog_machine_controller_machine_ready
+      - select.fog_machine_controller_led_test
+      - number.fog_machine_controller_led_brightness
+      - number.fog_machine_controller_led_trim_red
+      - number.fog_machine_controller_led_trim_green
+      - number.fog_machine_controller_led_trim_blue
+      - number.fog_machine_controller_led_trim_white
+      - number.fog_machine_controller_led_trim_yellow

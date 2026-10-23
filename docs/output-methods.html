@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fog Output Methods</title>
+<style>
+:root{--bg:#ffffff;--fg:#1a1a1a;--muted:#5f5e5a;--line:#b4b2a9;--off:#888780;--on:#EF9F27;--onEdge:#BA7517}
+@media (prefers-color-scheme: dark){:root{--bg:#161616;--fg:#eceae4;--muted:#b4b2a9;--line:#5f5e5a;--off:#888780;--on:#EF9F27;--onEdge:#FAC775}}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;line-height:1.55}
+main{max-width:860px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:24px;margin:0 0 6px}
+p{color:var(--muted);margin:0 0 16px}
+.ctl{display:flex;align-items:center;gap:12px;margin:18px 0 6px}
+.ctl label{font-weight:600}
+.ctl input{flex:1}
+.ctl output{min-width:48px;text-align:right;font-weight:600}
+svg{width:100%;height:auto;display:block}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:8px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:6px}
+a{color:inherit}
+</style>
+</head>
+<body>
+<main>
+<h1>Fog output methods</h1>
+<p>How the controller can reduce fog output by timing the trigger against the mains zero-cross signal. The pump makes one stroke per AC cycle (60 per second). Drag the slider to compare the two methods over 12 cycles (0.2 s).</p>
+<div class="ctl"><label for="pct">Output</label><input id="pct" type="range" min="10" max="100" step="5" value="50"><output id="pv">50%</output></div>
+<svg id="v" viewBox="0 0 800 330" role="img" aria-label="Mains wave, Stroke Skip strokes, and Phase strokes at the selected output"></svg>
+<div class="legend"><span><span class="sw" style="background:var(--on)"></span>Pump stroke delivered</span><span><span class="sw" style="border:1px dashed var(--off)"></span>Stroke skipped or unused</span></div>
+<p style="margin-top:18px"><b>Stroke Skip</b> lets through a share of the strokes, each at full strength, spread as evenly as possible. <b>Phase</b> delivers every stroke but switches on partway through each half-cycle, so each stroke is weaker. Recordings of the stock FC-T remote suggest it uses the Phase approach. <a href="https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller#output-control">Back to the project</a></p>
+</main>
+<script>
+const svg=document.getElementById('v'),s=document.getElementById('pct'),pv=document.getElementById('pv');
+const N=12,x0=150,x1=750,cw=(x1-x0)/N,NS='http://www.w3.org/2000/svg';
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function el(t,a){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);svg.appendChild(e);return e;}
+function txt(x,y,t,size,fill,anchor){const e=el('text',{x:x,y:y,'font-size':size,fill:fill,'text-anchor':anchor||'start'});e.textContent=t;}
+function half(x,base,h,a0){let d='M'+(x+cw/2*a0/Math.PI)+' '+base;for(let i=0;i<=24;i++){const a=a0+(Math.PI-a0)*i/24;d+=' L'+(x+cw/2*a/Math.PI)+' '+(base-h*Math.sin(a));}return d+' Z';}
+function draw(){
+  const p=+s.value/100;pv.textContent=s.value+'%';while(svg.firstChild)svg.removeChild(svg.firstChild);
+  const fg=css('--fg'),mu=css('--muted'),ln=css('--line'),off=css('--off'),on=css('--on'),onE=css('--onEdge');
+  [['Mains (60 Hz)',95],['Stroke Skip',185],['Phase (FC-T style)',275]].forEach(([t,b])=>txt(20,b-14,t,14,fg));
+  let d='';for(let i=0;i<=360;i++){d+=(i?' L':'M')+(x0+(x1-x0)*i/360)+' '+(95-28*Math.sin(2*Math.PI*N*i/360));}
+  el('path',{d:d,fill:'none',stroke:off,'stroke-width':1.5});
+  let acc=0,cnt=0;const th=Math.acos(Math.max(-1,Math.min(1,2*p-1)));
+  for(let c=0;c<N;c++){const x=x0+c*cw;acc+=p;let o=false;if(acc>=0.999){o=true;acc-=1;cnt++;}
+    el('path',{d:half(x,185,40,0),fill:o?on:'none',stroke:o?onE:off,'stroke-width':1,'stroke-dasharray':o?'':'4 3'});
+    el('path',{d:half(x,275,40,0),fill:'none',stroke:off,'stroke-width':1,'stroke-dasharray':'4 3'});
+    el('path',{d:half(x,275,40,th),fill:on,stroke:onE,'stroke-width':1});}
+  [95,185,275].forEach(b=>el('line',{x1:x0,y1:b,x2:x1,y2:b,stroke:ln}));
+  txt(150,205,cnt+' of 12 strokes, each full strength',13,mu);
+  txt(150,295,'12 of 12 strokes, each partial',13,mu);
+}
+s.addEventListener('input',draw);matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);draw();
+</script>
+</body>
+</html>

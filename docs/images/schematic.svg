@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="1130" viewBox="0 0 680 565" role="img">
+<title>Fog Machine Controller schematic</title>
+<desc>XIAO ESP32-S3: LEDs on IO1-IO5, 2N2222A zero-cross input on IO6, BS170 trigger on IO7, ready divider on IO8, power-sense divider on IO9.</desc>
+<style>
+text{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1a1a1a}
+.t{font-size:14px}.ts{font-size:12px;fill:#444}.th{font-size:14px;font-weight:600}
+.box{fill:#fff;stroke:#444;stroke-width:1}
+</style>
+<rect width="680" height="565" fill="#fff"/>
+<g fill="none" stroke="#222" stroke-width="1">
+<path d="M300 70H250M200 70H172M142 70H80V85M300 140H250M200 140H172M142 140H80V155M300 210H250M200 210H172M142 210H80V225M300 280H250M200 280H172M142 280H80V295M300 350H250M200 350H172M142 350H80V365"/>
+<path d="M70 85H90M74 89H86M78 93H82M70 155H90M74 159H86M78 163H82M70 225H90M74 229H86M78 233H82M70 295H90M74 299H86M78 303H82M70 365H90M74 369H86M78 373H82"/>
+<path d="M142 60V80M142 130V150M142 200V220M142 270V290M142 340V360"/>
+<path d="M300 420H162M275 420V402M275 376V366M268 366H282"/>
+<path d="M142 428V452M142 434L162 420M142 446L162 458V475M152 475H172M156 479H168M160 483H164"/>
+<path d="M142 440H118M78 440H58"/>
+<path d="M400 140H520"/>
+<path d="M400 280H480M530 280H545M440 280V292M440 316V322M430 322H450M434 326H446M438 330H442"/>
+<path d="M400 350H480M530 350H545M440 350V362M440 386V392M430 392H450M434 396H446M438 400H442"/>
+<path d="M400 420H425M475 420H560V445M510 420V430M510 456V475M530 475H510V488M500 488H520M504 492H516M508 496H512M590 475H640"/>
+</g>
+<polygon points="162,458 151,457 156,449" fill="#222"/>
+<circle cx="152" cy="440" r="20" fill="none" stroke="#222"/>
+<g fill="#222"><circle cx="275" cy="420" r="3"/><circle cx="510" cy="420" r="3"/><circle cx="510" cy="475" r="3"/><circle cx="440" cy="280" r="3"/><circle cx="440" cy="350" r="3"/></g>
+<rect class="box" x="300" y="45" width="100" height="465" rx="4"/>
+<text class="th" x="350" y="30" text-anchor="middle">XIAO ESP32-S3</text>
+<g class="ts">
+<text class="ts" x="306" y="74">IO1</text><text class="ts" x="306" y="144">IO2</text><text class="ts" x="306" y="214">IO3</text><text class="ts" x="306" y="284">IO4</text><text class="ts" x="306" y="354">IO5</text><text class="ts" x="306" y="424">IO6</text><text class="ts" x="306" y="494">IO43</text>
+<text class="ts" x="394" y="74" text-anchor="end">5V</text><text class="ts" x="394" y="144" text-anchor="end">GND</text><text class="ts" x="394" y="214" text-anchor="end">3V3</text><text class="ts" x="394" y="284" text-anchor="end">IO9</text><text class="ts" x="394" y="354" text-anchor="end">IO8</text><text class="ts" x="394" y="424" text-anchor="end">IO7</text><text class="ts" x="394" y="494" text-anchor="end">IO44</text>
+</g>
+<rect class="box" x="200" y="62" width="50" height="16" rx="2"/><text class="ts" x="225" y="56" text-anchor="middle">330Ω</text>
+<polygon points="172,60 172,80 144,70" fill="#E24B4A" stroke="#222"/><text class="ts" x="157" y="100" text-anchor="middle">Heating (red)</text>
+<rect class="box" x="200" y="132" width="50" height="16" rx="2"/><text class="ts" x="225" y="126" text-anchor="middle">330Ω</text>
+<polygon points="172,130 172,150 144,140" fill="#639922" stroke="#222"/><text class="ts" x="157" y="170" text-anchor="middle">Trigger (green)</text>
+<rect class="box" x="200" y="202" width="50" height="16" rx="2"/><text class="ts" x="225" y="196" text-anchor="middle">100Ω</text>
+<polygon points="172,200 172,220 144,210" fill="#378ADD" stroke="#222"/><text class="ts" x="157" y="240" text-anchor="middle">Ready (blue)</text>
+<rect class="box" x="200" y="272" width="50" height="16" rx="2"/><text class="ts" x="225" y="266" text-anchor="middle">330Ω</text>
+<polygon points="172,270 172,290 144,280" fill="#EF9F27" stroke="#222"/><text class="ts" x="157" y="310" text-anchor="middle">Error (yellow)</text>
+<rect class="box" x="200" y="342" width="50" height="16" rx="2"/><text class="ts" x="225" y="336" text-anchor="middle">100Ω</text>
+<polygon points="172,340 172,360 144,350" fill="#F1EFE8" stroke="#222"/><text class="ts" x="157" y="380" text-anchor="middle">Power (white)</text>
+<rect class="box" x="267" y="376" width="16" height="26" rx="2"/><text class="ts" x="261" y="394" text-anchor="end">10k</text><text class="ts" x="262" y="370" text-anchor="end">3V3</text>
+<text class="ts" x="152" y="505" text-anchor="middle">2N2222A</text>
+<text class="ts" x="128" y="429" text-anchor="middle">B</text><text class="ts" x="176" y="434">C</text><text class="ts" x="176" y="466">E</text>
+<rect class="box" x="78" y="432" width="40" height="16" rx="2"/><text class="ts" x="98" y="464" text-anchor="middle">10k</text>
+<circle cx="55" cy="440" r="3" fill="none" stroke="#222"/><text class="t" x="40" y="416">Red (zero)</text>
+<circle cx="523" cy="140" r="3" fill="none" stroke="#222"/><text class="t" x="532" y="145">Green (ground)</text>
+<rect class="box" x="480" y="272" width="50" height="16" rx="2"/><text class="ts" x="505" y="266" text-anchor="middle">5.1k</text>
+<circle cx="548" cy="280" r="3" fill="none" stroke="#222"/><text class="t" x="556" y="285">Black (5V)</text>
+<rect class="box" x="432" y="292" width="16" height="24" rx="2"/><text class="ts" x="454" y="308">10k</text>
+<rect class="box" x="480" y="342" width="50" height="16" rx="2"/><text class="ts" x="505" y="336" text-anchor="middle">5.1k</text>
+<circle cx="548" cy="350" r="3" fill="none" stroke="#222"/><text class="t" x="556" y="355">Blue (ready)</text>
+<rect class="box" x="432" y="362" width="16" height="24" rx="2"/><text class="ts" x="454" y="378">10k</text>
+<rect class="box" x="425" y="412" width="50" height="16" rx="2"/><text class="ts" x="450" y="446" text-anchor="middle">1k</text>
+<rect class="box" x="502" y="430" width="16" height="26" rx="2"/><text class="ts" x="497" y="447" text-anchor="end">10k</text>
+<rect class="box" x="530" y="445" width="60" height="60" rx="4"/>
+<text class="ts" x="560" y="460" text-anchor="middle">G</text><text class="th" x="560" y="480" text-anchor="middle">BS170</text>
+<text class="ts" x="536" y="498">S</text><text class="ts" x="584" y="498" text-anchor="end">D</text>
+<circle cx="643" cy="475" r="3" fill="none" stroke="#222"/><text class="t" x="665" y="526" text-anchor="end">White (trigger)</text>
+<text class="ts" x="20" y="540">Lead colors are the adapter cable's. Remote port pins (FC-T labels): Zero, Con, Ready, 5V, Gnd.</text><text class="ts" x="20" y="556">Optional: a diode across the 2N2222A base–emitter, stripe to B.</text>
+</svg>
