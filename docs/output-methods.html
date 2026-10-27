@@ -5,15 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fog Output Methods</title>
 <style>
-:root{--bg:#ffffff;--fg:#1a1a1a;--muted:#5f5e5a;--line:#b4b2a9;--off:#888780;--on:#EF9F27;--onEdge:#BA7517}
-@media (prefers-color-scheme: dark){:root{--bg:#161616;--fg:#eceae4;--muted:#b4b2a9;--line:#5f5e5a;--off:#888780;--on:#EF9F27;--onEdge:#FAC775}}
+:root{--bg:#ffffff;--fg:#1a1a1a;--muted:#5f5e5a;--line:#d3d1c7;--axis:#b4b2a9;--off:#888780;--on:#EF9F27;--onEdge:#BA7517}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#161616;--fg:#eceae4;--muted:#b4b2a9;--line:#3d3c38;--axis:#5f5e5a;--off:#888780;--on:#EF9F27;--onEdge:#FAC775}}
+:root[data-theme="dark"]{--bg:#161616;--fg:#eceae4;--muted:#b4b2a9;--line:#3d3c38;--axis:#5f5e5a;--off:#888780;--on:#EF9F27;--onEdge:#FAC775}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;line-height:1.55}
 main{max-width:860px;margin:0 auto;padding:24px 16px 48px}
 h1{font-size:24px;margin:0 0 6px}
 p{color:var(--muted);margin:0 0 16px}
 .ctl{display:flex;align-items:center;gap:12px;margin:18px 0 6px}
 .ctl label{font-weight:600}
-.ctl input{flex:1}
+.ctl input{flex:1;min-width:0}
 .ctl output{min-width:48px;text-align:right;font-weight:600}
 svg{width:100%;height:auto;display:block}
 .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:8px}
@@ -24,35 +25,47 @@ a{color:inherit}
 <body>
 <main>
 <h1>Fog output methods</h1>
-<p>How the controller can reduce fog output by timing the trigger against the mains zero-cross signal. The pump makes one stroke per AC cycle (60 per second). Drag the slider to compare the two methods over 12 cycles (0.2 s).</p>
-<div class="ctl"><label for="pct">Output</label><input id="pct" type="range" min="10" max="100" step="5" value="50"><output id="pv">50%</output></div>
-<svg id="v" viewBox="0 0 800 330" role="img" aria-label="Mains wave, Volumetric strokes, and FC-T strokes at the selected output"></svg>
-<div class="legend"><span><span class="sw" style="background:var(--on)"></span>Pump stroke delivered</span><span><span class="sw" style="border:1px dashed var(--off)"></span>Stroke skipped or unused</span></div>
-<p style="margin-top:18px"><b>Volumetric</b> lets through a share of the strokes, each at full strength, spread as evenly as possible, so Output % is a share of fluid volume. <b>FC-T</b> emulates the stock FC-T remote: every stroke, but switched on partway through each half-cycle, so each stroke is weaker. This view shows the raw stroke share, without Linear Compensation. <a href="https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller#variable-output">Back to the project</a></p>
+<p>The pump strokes once per AC cycle, on the positive half, 60 times a second. Each row shows one second of pump strokes at the Output setting you pick, for each of the controller's three Output Methods (firmware 0.1.0, default calibration table).</p>
+<div class="ctl"><label for="pct">Output</label><input id="pct" type="range" min="10" max="100" step="5" value="25"><output id="pv">25%</output></div>
+<svg id="v" viewBox="0 0 800 380" role="img" aria-label="One second of mains cycles and the pump strokes fired by the Volumetric, Stroke and Phase methods at the selected Output"></svg>
+<div class="legend"><span><span class="sw" style="background:var(--on)"></span>Pump stroke fired</span><span><span class="sw" style="border:1px solid var(--off)"></span>AC cycle with no stroke</span></div>
+<p style="margin-top:18px"><b>Volumetric</b> (default) fires whole, full-strength strokes, spread evenly, and uses a calibration table so Output % is a share of fluid. Spaced-out strokes each move more fluid, so it fires far fewer strokes than the setting suggests. <b>Stroke</b> fires the same kind of strokes without the table, so Output % is the share of strokes, and the fluid overshoots. <b>Phase</b> fires every stroke but switches on partway through each half-cycle, so each stroke is weaker; it's untested and not verified to match the stock FC-T remote. Fluid figures come from measurements on a Hurricane 1600. <a href="https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller#variable-output">Back to the project</a></p>
 </main>
 <script>
 const svg=document.getElementById('v'),s=document.getElementById('pct'),pv=document.getElementById('pv');
-const N=12,x0=150,x1=750,cw=(x1-x0)/N,NS='http://www.w3.org/2000/svg';
+const N=60,x0=150,x1=780,cw=(x1-x0)/N,NS='http://www.w3.org/2000/svg',H=30;
+// Default Volumetric calibration table (per mille): fluid share -> stroke share
+const KX=[0,198,372,535,1000],KY=[0,40,99,244,1000];
+function vol(pm){for(let i=1;i<5;i++){if(pm<=KX[i])return KY[i-1]+Math.trunc((pm-KX[i-1])*(KY[i]-KY[i-1])/(KX[i]-KX[i-1]));}return 1000;}
+function volExact(pm){for(let i=1;i<5;i++){if(pm<=KX[i])return KY[i-1]+(pm-KX[i-1])*(KY[i]-KY[i-1])/(KX[i]-KX[i-1]);}return 1000;}
+// Measured fluid share vs stroke share (Stroke method, 2026-10-25)
+function fluid(sh){for(let i=1;i<5;i++){if(sh<=KY[i])return KX[i-1]+(sh-KY[i-1])*(KX[i]-KX[i-1])/(KY[i]-KY[i-1]);}return 1000;}
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 function el(t,a){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);svg.appendChild(e);return e;}
-function txt(x,y,t,size,fill,anchor){const e=el('text',{x:x,y:y,'font-size':size,fill:fill,'text-anchor':anchor||'start'});e.textContent=t;}
-function half(x,base,h,a0){let d='M'+(x+cw/2*a0/Math.PI)+' '+base;for(let i=0;i<=24;i++){const a=a0+(Math.PI-a0)*i/24;d+=' L'+(x+cw/2*a/Math.PI)+' '+(base-h*Math.sin(a));}return d+' Z';}
+function txt(x,y,t,size,fill,weight){const e=el('text',{x:x,y:y,'font-size':size,fill:fill,'font-family':'-apple-system,Segoe UI,Helvetica,Arial,sans-serif'});if(weight)e.setAttribute('font-weight',weight);e.textContent=t;}
+function lobe(x,base,a0){let d='M'+(x+cw/2*a0/Math.PI).toFixed(2)+' '+base;for(let i=0;i<=12;i++){const a=a0+(Math.PI-a0)*i/12;d+=' L'+(x+cw/2*a/Math.PI).toFixed(2)+' '+(base-H*Math.sin(a)).toFixed(2);}return d+' Z';}
+function skip(share){let acc=1000-share,out=[];for(let c=0;c<N;c++){acc+=share;let o=acc>=1000;if(o)acc-=1000;out.push(o);}return out;}
 function draw(){
-  const p=+s.value/100;pv.textContent=s.value+'%';while(svg.firstChild)svg.removeChild(svg.firstChild);
-  const fg=css('--fg'),mu=css('--muted'),ln=css('--line'),off=css('--off'),on=css('--on'),onE=css('--onEdge');
-  [['Mains (60 Hz)',95],['Volumetric',185],['FC-T',275]].forEach(([t,b])=>txt(20,b-14,t,14,fg));
-  let d='';for(let i=0;i<=360;i++){d+=(i?' L':'M')+(x0+(x1-x0)*i/360)+' '+(95-28*Math.sin(2*Math.PI*N*i/360));}
-  el('path',{d:d,fill:'none',stroke:off,'stroke-width':1.5});
-  let acc=0,cnt=0;const th=Math.acos(Math.max(-1,Math.min(1,2*p-1)));
-  for(let c=0;c<N;c++){const x=x0+c*cw;acc+=p;let o=false;if(acc>=0.999){o=true;acc-=1;cnt++;}
-    el('path',{d:half(x,185,40,0),fill:o?on:'none',stroke:o?onE:off,'stroke-width':1,'stroke-dasharray':o?'':'4 3'});
-    el('path',{d:half(x,275,40,0),fill:'none',stroke:off,'stroke-width':1,'stroke-dasharray':'4 3'});
-    el('path',{d:half(x,275,40,th),fill:on,stroke:onE,'stroke-width':1});}
-  [95,185,275].forEach(b=>el('line',{x1:x0,y1:b,x2:x1,y2:b,stroke:ln}));
-  txt(150,205,cnt+' of 12 strokes, each full strength',13,mu);
-  txt(150,295,'12 of 12 strokes, each partial',13,mu);
+  const p=+s.value,pm=p*10;pv.textContent=p+'%';while(svg.firstChild)svg.removeChild(svg.firstChild);
+  const fg=css('--fg'),mu=css('--muted'),ln=css('--line'),ax=css('--axis'),off=css('--off'),on=css('--on'),onE=css('--onEdge');
+  const rows=[['Mains (60 Hz)',60],['Volumetric',150],['Stroke',240],['Phase',330]];
+  rows.forEach(([t,b])=>{txt(16,b-8,t,15,fg,'600');el('line',{x1:x0,y1:b,x2:x1,y2:b,stroke:ax,'stroke-width':1});});
+  let d='';for(let i=0;i<=N*16;i++){d+=(i?' L':'M')+(x0+(x1-x0)*i/(N*16)).toFixed(2)+' '+(60-H*0.8*Math.sin(2*Math.PI*i/16)).toFixed(2);}
+  el('path',{d:d,fill:'none',stroke:off,'stroke-width':1});
+  const vs=vol(pm),ss=pm,fv=skip(vs),fs=skip(ss);const th=Math.acos(Math.max(-1,Math.min(1,2*p/100-1)));
+  for(let c=0;c<N;c++){const x=x0+c*cw;
+    [[150,fv[c]],[240,fs[c]]].forEach(([b,o])=>el('path',{d:lobe(x,b,0),fill:o?on:'none',stroke:o?onE:ln,'stroke-width':o?0.8:0.8}));
+    el('path',{d:lobe(x,330,0),fill:'none',stroke:ln,'stroke-width':0.8});
+    if(th<Math.PI-0.01)el('path',{d:lobe(x,330,th),fill:on,stroke:onE,'stroke-width':0.8});}
+  const nv=fv.filter(Boolean).length,ns=fs.filter(Boolean).length;
+  txt(16,168,(volExact(pm)/10).toFixed(1)+'% of strokes',12,mu);txt(16,183,'≈ '+p+'% of fluid',12,mu);
+  txt(16,258,(ss/10).toFixed(0)+'% of strokes',12,mu);txt(16,273,'≈ '+Math.round(fluid(ss)/10)+'% of fluid',12,mu);
+  txt(16,348,'Every stroke,',12,mu);txt(16,363,'each weaker',12,mu);
+  txt(x0,174,nv+' of 60 strokes this second, each full strength',12,mu);
+  txt(x0,264,ns+' of 60 strokes this second, each full strength',12,mu);
+  txt(x0,354,'60 of 60 strokes, each switched on partway through the half-cycle (untested)',12,mu);
 }
-s.addEventListener('input',draw);matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);draw();
+s.addEventListener('input',draw);try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);}catch(e){}draw();
 </script>
 </body>
 </html>

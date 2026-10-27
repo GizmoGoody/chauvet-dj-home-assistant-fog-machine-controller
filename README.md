@@ -1,9 +1,9 @@
 # Chauvet DJ Home Assistant Fog Machine Controller
 
-An ESPHome controller that plugs into the wired remote port of a **Chauvet DJ Hurricane 1600** fog machine and puts it into Home Assistant: monitoring (off, warming up, reheating, ready), control (burst, hold-to-fog, timer, continuous), safety interlocks, and variable fog output.
+An ESPHome controller that plugs into the wired remote port of a **Chauvet DJ Hurricane 1600** fog machine and puts it into Home Assistant: monitoring (off, warming up, reheating, ready, heater on), control (burst, hold-to-fog, timer, continuous), safety interlocks, and calibrated variable fog output.
 
 > [!NOTE]
-> 🚧 **This is a work in progress.** I'm documenting as I build, so some sections are ahead of others. Check the [status](#status) table and [changelog](#changelog) to see where things stand.
+> 🚧 **Firmware 0.1.0 is released; the hardware is still a work in progress.** The firmware runs on my perfboard build; the circuit board and case are being designed. Check the [status](#status) table and [changelog](#changelog) to see where things stand.
 
 <!-- PHOTO: hero shot of the finished controller plugged into the fog machine -->
 _📷 Photo coming soon: the controller on the fog machine._
@@ -13,8 +13,9 @@ _📷 Photo coming soon: the controller on the fog machine._
 | Part | Status |
 | --- | --- |
 | Remote port reverse-engineering | ✅ Done |
-| Firmware (ESPHome) | ✅ Working on my machine |
-| Variable output | 🧪 Calibrating |
+| Firmware (ESPHome) | ✅ [v0.1.0](https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller/releases/tag/v0.1.0), running on my machine |
+| Variable output | ✅ Calibrated (Volumetric, default table) |
+| Heater detection | ✅ Working |
 | Breadboard prototype | ✅ Done |
 | Perfboard build | ✅ Done, in daily use |
 | Circuit board (PCB) | 🛠️ Designing: parts placed, not yet routed |
@@ -25,9 +26,9 @@ _📷 Photo coming soon: the controller on the fog machine._
 
 | Date | Update |
 | --- | --- |
-| 2026-10-23 | Output Method options renamed Volumetric and FC-T; Linear Compensation added (calibration pending). FC-T comparison chart added |
+| 2026-10-27 | **Firmware 0.1.0.** Three Output Methods (Volumetric, Stroke, Phase) with a calibration table and an in-firmware calibration run; heater detection from mains sag; three devices in Home Assistant; no-Zero fallback with a notification |
 | 2026-10-23 | Repo created. Firmware, Home Assistant files, schematic, and first PCB placement published |
-| 2026-10-22 | Zero-cross input added; Volumetric and FC-T output methods built and smoke-tested |
+| 2026-10-22 | Zero-cross input added; first variable-output build |
 | 2026-10-21 | Recorded and analyzed the FC-T remote's Output dial at every setting |
 | 2026-10-18 | Moved from breadboard to perfboard |
 | 2026-10-16 | Project started |
@@ -37,9 +38,9 @@ _📷 Photo coming soon: the controller on the fog machine._
 The Hurricane 1600 comes with the FC-T timer remote. This replaces it with an ESP32 that Home Assistant can see and control:
 
 - **Four ways to fog:** tap-to-burst, press-and-hold "deadman" (only fogs while held), timer, and continuous
-- **Knows the machine's state:** off, warming up, reheating, or ready, read straight from the remote port
+- **Knows the machine's state:** off, warming up, reheating, or ready, read from the remote port, plus whether the heater is on, read from the sag it causes on the mains
 - **Fails safe:** fog stops the instant the machine isn't ready, loses power, or Home Assistant goes away too long
-- **Variable output** (in testing): one Output % setting that applies to every mode, like the FC-T's Output dial
+- **Calibrated variable output:** one Output % setting for every mode, where 10% means 10% of the fluid
 - **Five status LEDs** that mirror the machine's own tank lights, plus trigger, power, and error
 
 Everything here is 5 V or less. Nothing touches the machine's mains wiring; the controller plugs into the same port the stock remote uses.
@@ -65,14 +66,14 @@ I couldn't find a pinout anywhere, so I worked it out with a multimeter, then co
 | 5V | 5 V from the machine (low current; can't power an ESP32) | Black | ~5.0 V when the machine is on |
 | Ready | High when the heater is ready | Blue | ~700 Ω source impedance |
 | Con | Fog trigger | White | ~5 V at idle |
-| Zero | Mains zero-cross reference | Red | ~1.4 VAC at 60 Hz, 0 VDC |
+| Zero | Mains zero-cross reference | Red | 1.51 VAC unloaded, 1.37 VAC into 10k, 60 Hz, 0 VDC |
 
 > [!TIP]
 > Wire colors differ between cables (the FC-T's internal wires don't match mine). Always go by pin function.
 
 **Con** is the trigger. The machine holds it at about 5 V; pull it to ground and the pump runs. A small MOSFET (BS170) does the pulling.
 
-**Zero** is short for *zero-cross*. It's a small AC signal that follows the machine's mains power, so it marks the moments the mains voltage crosses zero volts, 120 times a second. On its own it does nothing. The FC-T uses it to *time* the Con line within each AC cycle, which is how its Output dial reduces fog. See [Variable output](#variable-output).
+**Zero** is short for *zero-cross*. It's a small AC signal that follows the machine's mains power, so it marks the moments the mains voltage crosses zero volts, 120 times a second. On its own it does nothing. The FC-T uses it to *time* the Con line within each AC cycle, which is how its Output dial reduces fog. This controller uses it the same way for [variable output](#variable-output), and also for [heater detection](#heater-detection).
 
 ## Materials
 
@@ -97,7 +98,7 @@ I couldn't find a pinout anywhere, so I worked it out with a multimeter, then co
 
 | GPIO | XIAO pad | Function |
 | --- | --- | --- |
-| 1 | D0 | Red LED: heating |
+| 1 | D0 | Red LED: heater on |
 | 2 | D1 | Green LED: trigger active |
 | 3 | D2 | Blue LED: ready |
 | 4 | D3 | Yellow LED: error |
@@ -109,6 +110,11 @@ I couldn't find a pinout anywhere, so I worked it out with a multimeter, then co
 
 > [!WARNING]
 > The XIAO's silkscreen uses D-numbers, not GPIO numbers. Check every wire against this table.
+
+**Zero input stage:** red lead → 10k → 2N2222A base; emitter → ground; collector → GPIO6 with a 10k pull-up to 3.3 V. A voltage divider can't work here: the signal is AC, about ±2 V peak. GPIO6 reads low during the positive half of each cycle and averages about 1.94 V at 60 Hz with the machine on.
+
+> [!NOTE]
+> On my perfboard the Zero transistor's emitter borrows the green LED's ground, so the green LED is disconnected for now. The circuit board gives the Zero stage its own ground return to the DIN Gnd pin.
 
 ### Breadboard prototype
 
@@ -144,80 +150,133 @@ The design files are in [`hardware/`](hardware/) as EAGLE `.sch` and `.brd` file
 
 ## Firmware
 
+**Current version: 0.1.0** ([release tag](https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller/releases/tag/v0.1.0)). Built and tested with ESPHome 2026.10.0 (ESP-IDF 5.5.6).
+
 1. Copy [`firmware/fogmachinecontroller.yaml`](firmware/fogmachinecontroller.yaml) into ESPHome.
 2. Add the values from [`firmware/secrets.example.yaml`](firmware/secrets.example.yaml) to your ESPHome secrets.
-3. Flash it.
+3. Flash it, then adopt the device in Home Assistant.
+4. In the ESPHome integration's options, turn on **Allow the device to perform Home Assistant actions**. The no-Zero notification and calibration results need it.
+
+Home Assistant shows it as **Fog Machine Controller by GizmoGoody**, firmware 0.1.0.
+
+### Devices in Home Assistant
+
+The firmware creates one main device and two sub-devices. The sub-devices show "Connected via Fog Machine Controller".
+
+| Device | What's on it |
+| --- | --- |
+| **Fog Machine Controller** (the board) | LED Test, LED Brightness, LED Trim (one per color), Disconnect Failsafe Delay, WiFi Signal, Device Info, Reset Reason, Board, Restart |
+| **Fog Machine** | Powered, Ready, Heater, Zero-Cross Signal, Status, Mode, Output, Output Method, Timer Duration, Timer Interval, Manual Burst, Manual Burst Duration, Manual Deadman Heartbeat, Make, Model, Mains Frequency, Zero-Cross Rejected Edges |
+| **Fog Machine Calibration** | Start, Next, Abort, Scale Reading, Air Temperature, Temperature Entity, Apply Calibration, Reset Calibration, Table, Log. Disable this device in Home Assistant when you're not calibrating |
+
+**Make** and **Model** are editable text entities (defaults Chauvet DJ and Hurricane 1600), because ESPHome sub-devices can't carry their own manufacturer and model. Sub-devices also inherit the board's firmware version; see [feature requests](#feature-requests).
+
+### Machine state
+
+| Entity | Device class | Machine on | Machine off | Controller off |
+| --- | --- | --- | --- | --- |
+| Powered | Power | On / Off | Off | Unavailable |
+| Ready | None | On / Off | Unknown | Unavailable |
+| Heater | Heat | Hot / Normal | Unknown | Unavailable |
+| Zero-Cross Signal | Connectivity | Connected / Disconnected | Unknown (also for 5 s after power-on) | Unavailable |
+
+Every binary sensor except Powered reads **Unknown** while the machine is off, because nothing can be measured then. Icons follow Home Assistant's device-class defaults, so they change with the state.
+
+**Status** reads Off, Warming Up, Reheating, Ready, or Ready (Heating) while idle, and shows what's happening while fogging (for example "Timer Fogging (3s)").
+
+### Modes
 
 | Mode | Behavior |
 | --- | --- |
-| Manual Burst | One burst of Manual Burst Duration (0.5–15 s). Tap again to restart it |
-| Manual Deadman | Fogs only while the dashboard button is held. 30 s cap |
-| Timer | Fogs for Timer Duration, waits Timer Interval, repeats |
-| Continuous | Fogs whenever the machine is ready |
+| Manual: **Manual Burst** | One burst of Manual Burst Duration (0.5–15 s, default 1.5 s). Tapping again restarts it |
+| Manual: **Manual Deadman Heartbeat** | 750 ms of fog per press, so a held dashboard button that repeats the press keeps fogging. 30 s cap; release for 1 s to re-arm |
+| **Timer** | Fogs for Timer Duration (0.5–15 s), waits Timer Interval (10–300 s), repeats. Changing either mid-phase keeps the time already elapsed |
+| **Continuous** | Fogs whenever the machine is ready |
 
-**Safety:**
-- **Ready interlock:** fog stops the instant the machine isn't ready, in every mode.
-- **Power loss:** Mode returns to Manual, so it never resumes fogging on its own.
-- **Home Assistant disconnect:** Mode returns to Manual after a configurable delay (10–600 s).
+### Safety
+
+- **Ready interlock:** fog stops the instant Ready drops, in every mode. The machine drops Ready on a 60–70 s thermostat cycle and briefly while fogging, so long Timer or Continuous runs come out as about 1 s puffs every ~11 s until the heater block recovers. The FC-T fogs through these reheats; this controller doesn't (see [What's next](#whats-next)).
+- **Power loss:** Mode returns to Manual, so fogging never resumes on its own.
+- **Home Assistant disconnect:** Mode returns to Manual after Disconnect Failsafe Delay (10–600 s, default 60 s).
 - **Boot:** always starts in Manual with the trigger off.
+
+### LEDs
 
 | LED | Meaning |
 | --- | --- |
 | White | Machine powered |
-| Red | Heating (warming up or reheating), like the machine's red tank light |
+| Red | Heater on ([detected from mains sag](#heater-detection)) |
 | Blue | Ready, like the machine's blue tank light |
+| Blue + red | Ready while the heater is on, like the machine's purple tank light |
 | Green | Fog trigger active |
 | Yellow | Blinking: Home Assistant disconnected. Solid: the disconnect failsafe fired |
 
-LED Brightness and per-color trims are in the device's Configuration section; LED Test is under Diagnostic.
+LED Brightness × the per-color trim sets each LED, gamma corrected. LED Test offers All On, Sequence Steady and Sequence Blinking, and turns itself off after 5 minutes.
 
 ## Variable output
 
-🧪 **Calibrating.** The measured results and the compensation table will be filled in once the fluid-weighing test is done.
+**Output** sets how much fog, from 10% to 100% in steps of 5 (default 100%). It's one global level for every mode and is restored after a reboot. At 100%, every method simply holds the trigger on.
 
-> [!NOTE]
-> The firmware currently in this repo predates these settings: its Output Method options still use earlier names, and it has no Linear Compensation. Updated firmware will be published after calibration.
+**Output Method** sets how the controller gets below 100%:
 
-| Setting | Options | What it does |
+| Output Method | Output % means | How |
 | --- | --- | --- |
-| **Output** | 10–100% in steps of 5. Default 100% | How much fog, as one global level for every mode. At 100% the trigger is plain on/off |
-| **Output Method** | **Volumetric** (default) or **FC-T** | How output is reduced below 100% |
-| **Linear Compensation** | On (default) or off. Volumetric only | Corrects Output % so it matches fluid volume |
+| **Volumetric** (default) | % of fluid (calibrated) | Whole, full-strength pump strokes, spread evenly across AC cycles. A calibration table picks the share of strokes that delivers that % of fluid |
+| **Stroke** | % of pump strokes fired (uncalibrated) | The same stroke skipping, without the table |
+| **Phase** | Weaker strokes at the full 60 per second | Phase control timed from the zero crossing. Untested, and not verified to match the FC-T |
 
-Both methods time the trigger from the [Zero](#how-the-remote-port-works) signal. If it's missing, Output is ignored and the controller fogs at full output; the **Mains Frequency** sensor reading 0 shows when that's happening.
+All three time the trigger from the [Zero](#how-the-remote-port-works) signal. Without it, see [Without the Zero lead](#without-the-zero-lead).
 
-### Output methods
-
-| | **Volumetric** (default) | **FC-T** |
-| --- | --- | --- |
-| Output % means | % of fluid volume | % of each stroke's drive; not calibrated to fluid |
-| How | Lets through a share of the pump strokes, each at full strength, spread evenly | Every stroke, each one weaker (phase control), like the FC-T remote |
-| Low settings | Every delivered stroke is a full one, so output should stay steady | Expected to be erratic, like the FC-T |
-| Switching | Only at zero crossings | Mid-cycle, timed per half-cycle |
-| Status | Being calibrated | Built, not tested on the machine |
-
-![Output 25%](docs/images/output-methods-25.svg)
-![Output 50%](docs/images/output-methods-50.svg)
-![Output 75%](docs/images/output-methods-75.svg)
+![One second of pump strokes at Output 25% for Volumetric, Stroke and Phase](docs/images/output-methods-25.svg)
 
 ▶️ **[Try the interactive version](https://gizmogoody.github.io/chauvet-dj-home-assistant-fog-machine-controller/output-methods.html)** and drag the Output slider.
 
-### Linear Compensation
+### Why Volumetric needs a calibration table
 
-The goal: **10% Output = a steady stream at 10% of the fluid rate at 100%**, and every setting in between in proportion.
+The pump moves more fluid per stroke when strokes are spaced out: about 48 mg per stroke back to back, 105 mg every ~4th cycle, 180 mg every ~10th, and 234 mg every ~25th. So halving the strokes cuts the fluid by far less than half.
 
-- **On (default):** Output % is mapped to the share of strokes that delivers that % of fluid, using a calibration table measured on the machine.
-- **Off:** Output % is the raw share of strokes. At 10%, one AC cycle in ten gets a stroke (6 strokes per second). If the pump moves more or less fluid per stroke when strokes are spaced out, the fluid delivered won't match the %. That's what compensation corrects.
+![Fluid pumped vs. strokes fired](docs/images/fluid-vs-strokes.png)
 
-**How it's calibrated:** a test sequence in the firmware runs exact-length 15-second bursts at 100%, 50%, 25%, and 10% Output, with the pump drawing fluid from a cup on a scale. The fluid used at each setting, compared with 100%, fills the table.
+With the **Stroke** method, the slider overshoots: firing 10% of the strokes delivers about 37% of the fluid. **Volumetric** inverts the measured curve so the slider lands on target.
 
-<!-- COMPENSATION TABLE: fill from the weighing test -->
-| Output % | Raw stroke share (Compensation off) | Stroke share with Compensation on |
-| --- | --- | --- |
-| 100 | 100% | 100% |
-| 50 | 50% | _pending_ |
-| 25 | 25% | _pending_ |
-| 10 | 10% | _pending_ |
+![Fluid delivered vs. Output setting, Stroke vs. Volumetric](docs/images/slider-vs-fluid.png)
+
+The result is Volumetric's calibration table: at 10% it fires only 2% of the strokes, and at 50% about a fifth.
+
+![Volumetric's calibration table: strokes fired vs. Output setting](docs/images/slider-vs-strokes-table.png)
+
+### What each setting does
+
+Volumetric with the default table:
+
+| Output | Strokes fired | Strokes per second | Fluid (target) | Sound |
+| --- | --- | --- | --- | --- |
+| 100% | 100% | 60 | 100% (3.3–3.7 g/s on my machine) | Steady deep hum |
+| 50% | 21.3% | ~13 | 50% | Rapid, separate strokes |
+| 25% | 5.8% | ~3.5 | 25% | Distinct thumps |
+| 10% | 2.0% | ~1.2 | 10% | About one thump per second ("chuffing") |
+
+- **Volumetric targets fluid per second averaged over a few seconds,** not fluid per stroke. At low Output the fluid comes in pulses, not a continuous stream.
+- **Fog lags the pump** by 1–2 s, as fluid already in the heater block boils off.
+- **How each setting looks** (whether 10/25/50/100% look evenly spaced) hasn't been measured yet.
+
+> [!NOTE]
+> The default table comes from one clean weighing run (2026-10-25, 63 °F) and was adopted without a separate re-verification run. A calibration run without Apply re-verifies it at any time.
+
+### Calibration
+
+Your machine's pump may differ from mine, so the firmware can measure it and propose its own table. One run both checks the current table and proposes a new one.
+
+**You need:** the machine on, Mode set to Manual, the Zero lead connected, a kitchen scale, and about 115 g of fog fluid.
+
+1. **Enable the Fog Machine Calibration device** in Home Assistant and press **Start**. The **Status** entity walks you through every step: enter each value, then press **Next**.
+2. **Set up the weighing.** Zero the empty scale, then set the machine's own fluid jug on it, with the pickup tube and hose attached and the hose supported clear of the jug and scale. Leave both alone until the end; lifting the jug between weighings shifted my readings by 10–20 g. Enter each reading in **Scale Reading** when asked. Status also suggests a phone voice memo at each step, so you can check the stroke pattern by ear later.
+3. **The run** fires the slider's 100 / 50 / 25 / 10% through the current table as exact 15-second bursts of 900 AC cycles (1, 1, 2 and 4 bursts). Fluid is counted per pumped cycle, so reheat pauses don't skew it. Each run measures its own 100% rate, since mine varied about 10% between runs.
+4. **At the end,** lift the jug off and enter the empty-scale reading; anything but zero flags the run. Then put the pickup tube back.
+5. **Read the results** in the **Log** entity and a Home Assistant notification. Each setting is PASS (within 20% of target) or MISS, for example "10% setting: measured 9.4% of full fluid (fired 2.0% of strokes) PASS".
+6. **Apply Calibration** saves the proposed table; **Reset Calibration** restores the default. The **Table** entity shows the table in use, for example "Strokes fired at 10%: 2.0%, 25%: 5.8%, 50%: 21.3%".
+
+**Air temperature** is logged with each run for comparison only; it doesn't change the table. It comes from the Home Assistant entity named in **Temperature Entity** (default `weather.forecast_home`; a change applies after a restart), and you confirm or edit it at the first prompt.
 
 ### Compared with the FC-T remote
 
@@ -233,36 +292,53 @@ I recorded the pump at the FC-T's Output dial settings (phone on the machine hou
 | 2–3 | Not resolvable | Short irregular pulses, about 30% of the time | About 22–24 dB weaker |
 | 1 | Not recorded | Barely anything | — |
 
-| This controller (Volumetric, Compensation off) | Strokes per second | Pump running | Stroke strength |
-| --- | --- | --- | --- |
-| 100% | 60 | All the time | Full |
-| 50% | 30 | Every other AC cycle | Full |
-| 25% | 15 | Every fourth AC cycle | Full |
-| 10% | 6 | Every tenth AC cycle | Full |
-
-_Controller values are by design; measured results are below once the test is done._
-
 What the recordings show about the FC-T:
 - **It weakens strokes rather than skipping them.** The stroke rate stays at 60 per second while each stroke gets weaker, which points to phase control: switching on partway through each AC half-cycle, timed from the Zero line. Chauvet doesn't document this; it's my reading of the recordings.
 - **Settings 9 through 15 are all full output.** The usable range is the bottom of the dial.
-- **The low end is erratic,** which fits a vibratory pump being fed too little energy to stroke reliably.
+- **The low end is erratic,** which fits a vibratory pump being fed too little energy to stroke reliably. Volumetric avoids this: every stroke it fires is a full one.
 - **The dial applies in every mode.** Chauvet's quick reference guide says Manual is always MAX output; in my testing, Manual follows the Output dial like Timer and Continuous.
 
-### Measured results
+### Zero-cross handling
 
-<!-- RESULTS: fill from the weighing test -->
-| Output % | Fluid in 15 s, Compensation off | Fluid in 15 s, Compensation on | % of the 100% rate |
-| --- | --- | --- | --- |
-| 100 | _pending_ | _pending_ | 100% |
-| 50 | _pending_ | _pending_ | _pending_ |
-| 25 | _pending_ | _pending_ | _pending_ |
-| 10 | _pending_ | _pending_ | _pending_ |
+The firmware reads GPIO6 in an interrupt, once per AC cycle. Switching the pump couples noise into the Zero input, so an edge that arrives more than 1.5 ms before the next expected cycle is ignored and counted in **Zero-Cross Rejected Edges** (about 9 per 15 s burst at 100%, 80–400 at partial output). Without this lockout, partial output switches on false edges. Each fired cycle releases the trigger 1.5 ms before the next positive zero crossing, so it gives exactly one pump stroke. If no edges arrive for 100 ms, the trigger falls back to plain on/off.
+
+## Heater detection
+
+The machine's Ready line says when it's hot enough, but not when the heater is running: the heater also runs for long stretches while Ready is high, which is likely the tank's undocumented purple light. The 1.5 kW heater sags the mains enough to shorten the Zero signal's positive half by 120–150 µs, so the firmware measures that width on every cycle and averages it each second.
+
+- **Heater on:** the 1 s average drops at least 70 µs compared with 3 s earlier.
+- **Heater off:** it rises 70 µs above the heater-on level. Each change holds for 3 s.
+- **Ready low** for 600 ms always counts as heating.
+
+The pump's own sag is only 10–15 µs, so detection works while fogging, in every Output Method. Slow mains drift (up to ~120 µs over 18 minutes) is why it looks for steps rather than a fixed threshold. I validated it against mains-sag logs: every Ready-low period had the heater on, and the heater also ran during long Ready-high stretches.
+
+> [!NOTE]
+> My machine has its circuit to itself. Another high-current appliance on the same circuit could cause false heater steps.
+
+## Without the Zero lead
+
+The Zero (red) lead is needed for everything below 100% Output, for heater detection and for calibration. Without it (lead disconnected, or a machine that doesn't have one):
+
+- **Output is full only.** The controller fogs at full on/off whatever Output is set to.
+- **Heater follows Ready alone,** so Status never shows Ready (Heating).
+- **Calibration won't start.**
+- **Mains Frequency reads 0** and **Zero-Cross Signal** reads Disconnected.
+- **One Home Assistant notification** ("Fog Machine: no zero-cross signal") appears only while Output is below 100%, and clears itself when the signal returns or Output goes back to 100%. At 100%, only the Zero-Cross Signal entity shows it.
 
 ## Home Assistant setup
 
 - **Dashboard button:** [`homeassistant/fog-button-card.yaml`](homeassistant/fog-button-card.yaml) (needs `custom:button-card` from HACS). Tap for a burst; press and hold for deadman fog.
 - **Recorder exclusions:** [`homeassistant/recorder.yaml`](homeassistant/recorder.yaml) keeps fast-changing entities out of history and the logbook.
-- **Machine power (optional):** if the machine is on a smart plug, create a **Template switch** helper with the plug's on/off actions, set its state to `binary_sensor.fog_machine_controller_machine_powered`, and assign it to the Fog Machine Controller device.
+- **Machine power (optional):** if the machine is on a smart plug, create a **Template switch** helper named **Power** with the plug's on/off actions, set its state to the **Powered** entity (`binary_sensor.fog_machine_powered`), and assign it to the Fog Machine device.
+- **Entity IDs:** the files use the IDs a fresh install of 0.1.0 creates. If you upgraded from an earlier build, Home Assistant keeps your old IDs; adjust the files to match.
+
+### Feature requests
+
+These would remove workarounds in 0.1.0:
+
+- [ESPHome: device info fields for sub-devices](https://github.com/orgs/esphome/discussions/3920) (so Fog Machine can carry its own make, model and firmware instead of the Make and Model entities)
+- [ESPHome: per-state icons](https://github.com/orgs/esphome/discussions/3921)
+- [Home Assistant: a readiness device class for binary sensors](https://github.com/orgs/home-assistant/discussions/5307) (Ready gets it when it ships)
 
 <!-- PHOTO: Home Assistant device page and dashboard card -->
 _📷 Screenshots coming soon._
@@ -285,16 +361,19 @@ This is built and tested only for the Chauvet DJ Hurricane 1600.
 2. **Check the stock remote's circuit board** for printed pin labels. That's how I confirmed this pinout.
 3. **Scale the inputs** to 3.3 V with dividers sized for your voltages, and confirm the trigger's idle voltage and current before choosing a transistor.
 4. **Update the GPIO pins** and any inverted logic in the firmware.
-5. **No zero-cross pin?** Monitoring and on/off control still work. Variable output won't: the firmware falls back to full output automatically.
+5. **No zero-cross pin?** Monitoring and on/off control still work. Variable output, heater detection and calibration won't; see [Without the Zero lead](#without-the-zero-lead).
+6. **Calibrate.** Pump behavior varies, so run a [calibration](#calibration) before trusting Volumetric's Output %.
 
 </details>
 
 ## What's next
 
-- [ ] Calibrate Volumetric output by weighing fluid, then publish the results and updated firmware
-- [ ] Route, check, and order the PCB
+- [ ] Route, check, and order the PCB, with the Zero stage on its own ground
 - [ ] Design and print the case, then publish it on Printables
-- [ ] Photos of the builds and Home Assistant screens
+- [ ] Photos of the finished build and Home Assistant screens
+- [ ] **Fog through reheat** (maybe): keep fogging through Ready drops like the FC-T, if the machine and the fog quality allow it
+- [ ] **Perceived output:** check whether 10/25/50/100% look evenly spaced
+- [ ] **Phase:** a quick audio check of whether it behaves like the FC-T
 
 ## Disclaimer
 

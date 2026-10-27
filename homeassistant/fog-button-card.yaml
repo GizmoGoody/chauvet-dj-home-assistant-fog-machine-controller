@@ -1,7 +1,8 @@
 # Dashboard card: tap = Manual Burst, press-and-hold = deadman (fogs only while held)
-# Requires custom:button-card (HACS). Adjust entity IDs to match your device name.
+# Requires custom:button-card (HACS). Entity IDs are the ones a fresh install of firmware 0.1.0 creates
+# (Fog Machine sub-device). If you upgraded from an earlier build, Home Assistant keeps your old IDs.
 type: custom:button-card
-entity: sensor.fog_machine_controller_status
+entity: sensor.fog_machine_status
 name: Fog
 icon: mdi:weather-fog
 show_state: false
@@ -23,15 +24,16 @@ tap_action:
   action: perform-action
   perform_action: button.press
   target:
-    entity_id: button.fog_machine_controller_manual_burst
+    entity_id: button.fog_machine_manual_burst
 hold_action:
   action: perform-action
   perform_action: button.press
   target:
-    entity_id: button.fog_machine_controller_manual_deadman_heartbeat
+    entity_id: button.fog_machine_manual_deadman_heartbeat
   repeat: 250
 state:
-  - value: Ready
+  - operator: regex
+    value: ^Ready
     styles:
       icon:
         - color: var(--success-color)
@@ -41,7 +43,7 @@ state:
       icon:
         - color: white
   - operator: regex
-    value: Warming|Reheating|Waiting|Paused
+    value: Warming|Reheating|Interval
     styles:
       icon:
         - color: var(--warning-color)
