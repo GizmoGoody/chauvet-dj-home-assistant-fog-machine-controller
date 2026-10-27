@@ -82,7 +82,7 @@ I couldn't find a pinout anywhere, so I worked it out with a multimeter, then co
 | Seeed Studio XIAO ESP32-S3 | 1 | On female headers so it's removable |
 | BS170 N-channel MOSFET | 1 | Pulls Con to ground |
 | 2N2222A NPN transistor | 1 | Zero-cross input (2N3904 works too) |
-| 10 kΩ resistor | 6 | |
+| 10 kΩ resistor | 5 | |
 | 5.1 kΩ resistor | 2 | |
 | 1 kΩ resistor | 1 | |
 | 330 Ω resistor | 3 | Red, green, yellow LEDs |
