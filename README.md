@@ -90,7 +90,8 @@ I couldn't find a pinout anywhere, so I worked it out with a multimeter, then co
 | 5 mm LEDs | 5 | Red, green, blue, yellow, white |
 | 5-pin DIN cable | 1 | All 5 pins wired. Most MIDI cables only wire 3! |
 | Perfboard | 1 | Until the PCB is ready |
-| Diode (optional) | 1 | Across the 2N2222A base–emitter |
+| 1N4148 diode (optional) | 1 | Across the 2N2222A base–emitter, for margin on the negative half |
+| Small ceramic capacitor (optional) | 1 | GPIO6 to ground, only if needed; start at 1 nF |
 
 ## Circuit
 
@@ -114,7 +115,7 @@ I couldn't find a pinout anywhere, so I worked it out with a multimeter, then co
 **Zero input stage:** red lead → 10k → 2N2222A base; emitter → ground; collector → GPIO6 with a 10k pull-up to 3.3 V. A voltage divider can't work here: the signal is AC, about ±2 V peak. GPIO6 reads low during the positive half of each cycle and averages about 1.94 V at 60 Hz with the machine on.
 
 > [!NOTE]
-> On my perfboard the Zero transistor's emitter borrows the green LED's ground, so the green LED is disconnected for now. The circuit board gives the Zero stage its own ground return to the DIN Gnd pin.
+> On my perfboard the Zero transistor's emitter borrows the green LED's ground, so the green LED is disconnected for now. On the circuit board the emitter ties into the ground pour like every other ground, and every LED has its own ground pad.
 
 ### Breadboard prototype
 
@@ -138,7 +139,7 @@ The XIAO and LEDs sit in female headers on top; the resistors and wiring are on 
 
 ## Circuit board
 
-🛠️ **In progress.** Parts are placed on a 64 × 45 mm two-layer board; traces aren't routed yet.
+🛠️ **In progress.** Parts are placed on a 64 × 45 mm two-layer board, matching firmware 0.1.0's GPIO map; traces aren't routed yet. It includes the Zero input stage, plus optional spots for a 1N4148 across the transistor's base–emitter (D1) and a small filter capacitor on GPIO6 (C1, left empty by default; start at 1 nF if needed).
 
 ![Board placement](docs/images/board-placement.png)
 
@@ -368,7 +369,7 @@ This is built and tested only for the Chauvet DJ Hurricane 1600.
 
 ## What's next
 
-- [ ] Route, check, and order the PCB, with the Zero stage on its own ground
+- [ ] Route, check, and order the PCB
 - [ ] Design and print the case, then publish it on Printables
 - [ ] Photos of the finished build and Home Assistant screens
 - [ ] **Fog through reheat** (maybe): keep fogging through Ready drops like the FC-T, if the machine and the fog quality allow it
