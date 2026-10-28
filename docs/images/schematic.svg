@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="1130" viewBox="0 0 680 565" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="1160" viewBox="0 0 680 580" role="img">
 <title>Fog Machine Controller schematic</title>
 <desc>XIAO ESP32-S3: LEDs on IO1-IO5, 2N2222A zero-cross input on IO6, BS170 trigger on IO7, ready divider on IO8, power-sense divider on IO9.</desc>
 <style>
@@ -6,7 +6,7 @@ text{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1a1a1
 .t{font-size:14px}.ts{font-size:12px;fill:#444}.th{font-size:14px;font-weight:600}
 .box{fill:#fff;stroke:#444;stroke-width:1}
 </style>
-<rect width="680" height="565" fill="#fff"/>
+<rect width="680" height="580" fill="#fff"/>
 <g fill="none" stroke="#222" stroke-width="1">
 <path d="M300 70H250M200 70H172M142 70H80V85M300 140H250M200 140H172M142 140H80V155M300 210H250M200 210H172M142 210H80V225M300 280H250M200 280H172M142 280H80V295M300 350H250M200 350H172M142 350H80V365"/>
 <path d="M70 85H90M74 89H86M78 93H82M70 155H90M74 159H86M78 163H82M70 225H90M74 229H86M78 233H82M70 295H90M74 299H86M78 303H82M70 365H90M74 369H86M78 373H82"/>
@@ -56,5 +56,5 @@ text{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1a1a1
 <text class="ts" x="560" y="460" text-anchor="middle">G</text><text class="th" x="560" y="480" text-anchor="middle">BS170</text>
 <text class="ts" x="536" y="498">S</text><text class="ts" x="584" y="498" text-anchor="end">D</text>
 <circle cx="643" cy="475" r="3" fill="none" stroke="#222"/><text class="t" x="665" y="526" text-anchor="end">White (trigger)</text>
-<text class="ts" x="20" y="540">Lead colors are the adapter cable's. Remote port pins (FC-T labels): Zero, Con, Ready, 5V, Gnd.</text><text class="ts" x="20" y="556">Optional: a diode across the 2N2222A base–emitter, stripe to B.</text>
+<text class="ts" x="20" y="540">Lead colors are the adapter cable's. Remote port pins (FC-T labels): Zero, Con, Ready, 5V, Gnd.</text><text class="ts" x="20" y="556">On the circuit board the same five pins go to both a 1x5 header and a DIN socket (fit one).</text><text class="ts" x="20" y="572">Optional, not used: a 1N4148 across the 2N2222A base–emitter (stripe to B); a capacitor from GPIO6 to ground.</text>
 </svg>

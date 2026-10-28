@@ -81,7 +81,7 @@ I couldn't find a pinout anywhere, so I worked it out with a multimeter, then co
 | --- | --- | --- |
 | Seeed Studio XIAO ESP32-S3 | 1 | On female headers so it's removable |
 | BS170 N-channel MOSFET | 1 | Pulls Con to ground |
-| 2N2222A NPN transistor | 1 | Zero-cross input (2N3904 works too) |
+| 2N2222A NPN transistor | 1 | Zero-cross input (2N3904 works too). Check the leg order is E-B-C for your exact part |
 | 10 kΩ resistor | 5 | |
 | 5.1 kΩ resistor | 2 | |
 | 1 kΩ resistor | 1 | |
@@ -89,9 +89,8 @@ I couldn't find a pinout anywhere, so I worked it out with a multimeter, then co
 | 100 Ω resistor | 2 | Blue, white LEDs |
 | 5 mm LEDs | 5 | Red, green, blue, yellow, white |
 | 5-pin DIN cable | 1 | All 5 pins wired. Most MIDI cables only wire 3! |
+| 1×5 female header (or 5-pin DIN socket) | 1 | Remote port connection on the circuit board. You solder whichever suits you |
 | Perfboard | 1 | Until the PCB is ready |
-| 1N4148 diode (optional) | 1 | Across the 2N2222A base–emitter, for margin on the negative half |
-| Small ceramic capacitor (optional) | 1 | GPIO6 to ground, only if needed; start at 1 nF |
 
 ## Circuit
 
@@ -139,7 +138,13 @@ The XIAO and LEDs sit in female headers on top; the resistors and wiring are on 
 
 ## Circuit board
 
-🛠️ **In progress.** Parts are placed on a 64 × 45 mm two-layer board, matching firmware 0.1.0's GPIO map; traces aren't routed yet. It includes the Zero input stage, plus optional spots for a 1N4148 across the transistor's base–emitter (D1) and a small filter capacitor on GPIO6 (C1, left empty by default; start at 1 nF if needed).
+🛠️ **In progress.** Parts are placed on an 88 × 45 mm two-layer board, matching firmware 0.1.0's GPIO map; traces aren't routed yet. It includes the Zero input stage.
+
+- **Remote port:** the board has pads for both a 1×5 pin header and a 5-pin DIN socket, wired to the same five signals. Solder one or the other, not both. The DIN footprint is a generic placeholder until I choose the socket, and it needs a fully wired 5-pin cable.
+- **Optional spots, left empty and not used:** a 1N4148 across the transistor's base–emitter (D1) and a small filter capacitor on GPIO6 (C1). Neither was needed in testing.
+- **Left out for 0.1.0:** static-shock protection on the remote port pins (my perfboard has run daily without it) and capacitors on the machine's 5V line (the board only senses that pin, it takes no power from it).
+
+The image below shows the earlier 64 × 45 mm placement, before the DIN socket was added.
 
 ![Board placement](docs/images/board-placement.png)
 
@@ -369,6 +374,7 @@ This is built and tested only for the Chauvet DJ Hurricane 1600.
 
 ## What's next
 
+- [ ] **Isolation check:** measure whether the machine's remote-port ground is separated from mains (matters for the case, because the USB port shares that ground)
 - [ ] Route, check, and order the PCB
 - [ ] Design and print the case, then publish it on Printables
 - [ ] Photos of the finished build and Home Assistant screens
