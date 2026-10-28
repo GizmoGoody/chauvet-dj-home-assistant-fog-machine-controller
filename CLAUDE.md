@@ -1,0 +1,58 @@
+# Fog Machine Controller: project rules
+
+ESPHome controller (Seeed XIAO ESP32-S3) for a Chauvet DJ Hurricane 1600 fog machine. It plugs into the machine's 5-pin DIN remote port and integrates with Home Assistant.
+
+**Status:** firmware 0.1.0 is done and published here. Hardware (PCB, case) is in progress.
+
+## Read first
+
+1. This repo: `README.md`, `firmware/`, `homeassistant/`, `hardware/` (`.sch` / `.brd`, 24 parts, unrouted), `docs/`.
+2. **Findings Log** (Claude Docs): https://claude.ai/artifact/5Sn3kTdLt2LpT6ntSge2MV
+   - Read the **Findings (0.1.0)** tab only. **Archive** is the old development log, kept word for word; don't read or edit it.
+   - Findings holds every current measurement, decision, the 0.1.0 schematic, PCB requirements P1–P6, open items, and the Publishing inputs Log.
+   - Uploads (charts, CSVs, recordings, the Printables draft) are listed there by upload id.
+3. **Perfboard Layout Worksheet** (Design artifact): https://claude.ai/artifact/LsjfovDwos7z8HTuVtFPhV. Updated to the 0.1.0 circuit. Any circuit change must land here too.
+
+### Reading and writing the Findings Log
+
+- The Findings tab is file `b7424bce-6eb3`, content node `a18950cd-89b0`. Read it with the Claude Docs `read` tool (`ref` = node, `container` = project `5Sn3kTdLt2LpT6ntSge2MV`).
+- The result is about 80k characters of XML wrapped in JSON and is saved to a file. Flatten it with `python3 -I` (turn `</row>` into newlines, `</cell>` into ` | `, strip tags) before reading.
+- Load the Docs `guide` (`topic.index`) before any write.
+- A claude.ai artifact link is not a web page. Never fetch it with WebFetch or curl.
+
+## Rules
+
+- **Publishing log.** Whenever something worth publishing changes (a decision, a measured result, a new file version), add a dated row to the Log in Findings (0.1.0) › Publishing inputs. Don't wait until the end.
+- **Where files go.** GitHub holds firmware, Home Assistant files, schematic and board files, diagrams and the write-up. Printables holds the case (Fusion source, STL, 3MF, print settings). Never duplicate files between them; link instead. The Printables draft lives in the Findings Log, not in GitHub.
+- **No audio recordings** on GitHub or Printables.
+- **Output Method names:** Volumetric (default, calibrated), Stroke (uncalibrated), Phase (untested, not verified to match the FC-T). Never "Linear Compensation", "Stroke Skip" or "FC-T" as a method name.
+- **One global Output level** for every mode, default 100%. Never per-mode.
+- **License:** PolyForm Noncommercial 1.0.0 (code) + CC BY-NC-SA 4.0 (hardware, docs, images). Only the owner may use this commercially.
+- **Nothing on the owner's laptop.** Everything lives in this repo or in the Claude artifacts.
+- **The repo is private** until the owner says otherwise.
+
+## How the owner works
+
+- Often on a phone: short, scannable messages.
+- Direct and technically precise. No hedging, no restating what's settled.
+- Advanced Home Assistant user, not a programmer. Prefer paste-ready YAML and UI-based setup over explanations of how to code or use the Linux CLI.
+- When code changes, give whole sections, not fragments.
+- Ask before long iterative test loops.
+- Circuit, BOM and footprint changes are the owner's call: give a recommendation and ask.
+
+## Environment
+
+- Develop on the branch the session names (currently `claude/amazing-goldberg-tmtupp`).
+- The session proxy blocks tag pushes and release creation. The owner creates **v0.1.0** from GitHub's Releases page on `main`. The README's `releases/tag/v0.1.0` links are dead until then.
+- Don't put model names or IDs in commits, code, or docs.
+- Check the firmware with `esphome config firmware/fogmachinecontroller.yaml` (copy `secrets.example.yaml` to `secrets.yaml` first; never commit it). ESPHome isn't installed by default: `pip install esphome`.
+
+## Open items (not started)
+
+- Finalize the circuit, then modify layout, route, check and order the PCB (see P1–P6 in Findings). The Fusion PCB session was marked done but isn't: the circuit comes first.
+- Fog Through Reheat
+- Perceived output curve
+- Phase quick check
+- (optional) Re-verify the calibration table
+- (Re)design the case and post to Printables
+- (lowest priority) Monitor three feature requests: ESPHome discussions 3920 and 3921, Home Assistant discussion 5307. Details are under Open items in the Findings Log.
