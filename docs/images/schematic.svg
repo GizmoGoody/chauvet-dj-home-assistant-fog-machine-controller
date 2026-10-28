@@ -1,12 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="1130" viewBox="0 0 680 565" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="1230" viewBox="0 0 680 615" role="img">
 <title>Fog Machine Controller schematic</title>
-<desc>XIAO ESP32-S3: LEDs on IO1-IO5, 2N2222A zero-cross input on IO6, BS170 trigger on IO7, ready divider on IO8, power-sense divider on IO9.</desc>
+<desc>Circuit for firmware 0.1.0. XIAO ESP32-S3: LEDs on IO1-IO5, 2N2222A zero-cross input on IO6 with optional D1 and C1, BS170 trigger on IO7, ready divider on IO8, power-sense divider on IO9.</desc>
 <style>
 text{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1a1a1a}
 .t{font-size:14px}.ts{font-size:12px;fill:#444}.th{font-size:14px;font-weight:600}
 .box{fill:#fff;stroke:#444;stroke-width:1}
 </style>
-<rect width="680" height="565" fill="#fff"/>
+<rect width="680" height="615" fill="#fff"/>
 <g fill="none" stroke="#222" stroke-width="1">
 <path d="M300 70H250M200 70H172M142 70H80V85M300 140H250M200 140H172M142 140H80V155M300 210H250M200 210H172M142 210H80V225M300 280H250M200 280H172M142 280H80V295M300 350H250M200 350H172M142 350H80V365"/>
 <path d="M70 85H90M74 89H86M78 93H82M70 155H90M74 159H86M78 163H82M70 225H90M74 229H86M78 233H82M70 295H90M74 299H86M78 303H82M70 365H90M74 369H86M78 373H82"/>
@@ -29,7 +29,7 @@ text{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1a1a1
 <text class="ts" x="394" y="74" text-anchor="end">5V</text><text class="ts" x="394" y="144" text-anchor="end">GND</text><text class="ts" x="394" y="214" text-anchor="end">3V3</text><text class="ts" x="394" y="284" text-anchor="end">IO9</text><text class="ts" x="394" y="354" text-anchor="end">IO8</text><text class="ts" x="394" y="424" text-anchor="end">IO7</text><text class="ts" x="394" y="494" text-anchor="end">IO44</text>
 </g>
 <rect class="box" x="200" y="62" width="50" height="16" rx="2"/><text class="ts" x="225" y="56" text-anchor="middle">330Ω</text>
-<polygon points="172,60 172,80 144,70" fill="#E24B4A" stroke="#222"/><text class="ts" x="157" y="100" text-anchor="middle">Heating (red)</text>
+<polygon points="172,60 172,80 144,70" fill="#E24B4A" stroke="#222"/><text class="ts" x="157" y="100" text-anchor="middle">Heater on (red)</text>
 <rect class="box" x="200" y="132" width="50" height="16" rx="2"/><text class="ts" x="225" y="126" text-anchor="middle">330Ω</text>
 <polygon points="172,130 172,150 144,140" fill="#639922" stroke="#222"/><text class="ts" x="157" y="170" text-anchor="middle">Trigger (green)</text>
 <rect class="box" x="200" y="202" width="50" height="16" rx="2"/><text class="ts" x="225" y="196" text-anchor="middle">100Ω</text>
@@ -39,22 +39,30 @@ text{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1a1a1
 <rect class="box" x="200" y="342" width="50" height="16" rx="2"/><text class="ts" x="225" y="336" text-anchor="middle">100Ω</text>
 <polygon points="172,340 172,360 144,350" fill="#F1EFE8" stroke="#222"/><text class="ts" x="157" y="380" text-anchor="middle">Power (white)</text>
 <rect class="box" x="267" y="376" width="16" height="26" rx="2"/><text class="ts" x="261" y="394" text-anchor="end">10k</text><text class="ts" x="262" y="370" text-anchor="end">3V3</text>
-<text class="ts" x="152" y="505" text-anchor="middle">2N2222A</text>
+<text class="ts" x="152" y="505" text-anchor="middle">Q1 2N2222A</text>
 <text class="ts" x="128" y="429" text-anchor="middle">B</text><text class="ts" x="176" y="434">C</text><text class="ts" x="176" y="466">E</text>
 <rect class="box" x="78" y="432" width="40" height="16" rx="2"/><text class="ts" x="98" y="464" text-anchor="middle">10k</text>
-<circle cx="55" cy="440" r="3" fill="none" stroke="#222"/><text class="t" x="40" y="416">Red (zero)</text>
-<circle cx="523" cy="140" r="3" fill="none" stroke="#222"/><text class="t" x="532" y="145">Green (ground)</text>
+<circle cx="55" cy="440" r="3" fill="none" stroke="#222"/><text class="t" x="30" y="416">Zero (red)</text>
+<circle cx="523" cy="140" r="3" fill="none" stroke="#222"/><text class="t" x="532" y="145">Gnd (green)</text>
 <rect class="box" x="480" y="272" width="50" height="16" rx="2"/><text class="ts" x="505" y="266" text-anchor="middle">5.1k</text>
-<circle cx="548" cy="280" r="3" fill="none" stroke="#222"/><text class="t" x="556" y="285">Black (5V)</text>
+<circle cx="548" cy="280" r="3" fill="none" stroke="#222"/><text class="t" x="556" y="285">5V (black)</text>
 <rect class="box" x="432" y="292" width="16" height="24" rx="2"/><text class="ts" x="454" y="308">10k</text>
 <rect class="box" x="480" y="342" width="50" height="16" rx="2"/><text class="ts" x="505" y="336" text-anchor="middle">5.1k</text>
-<circle cx="548" cy="350" r="3" fill="none" stroke="#222"/><text class="t" x="556" y="355">Blue (ready)</text>
+<circle cx="548" cy="350" r="3" fill="none" stroke="#222"/><text class="t" x="556" y="355">Ready (blue)</text>
 <rect class="box" x="432" y="362" width="16" height="24" rx="2"/><text class="ts" x="454" y="378">10k</text>
 <rect class="box" x="425" y="412" width="50" height="16" rx="2"/><text class="ts" x="450" y="446" text-anchor="middle">1k</text>
 <rect class="box" x="502" y="430" width="16" height="26" rx="2"/><text class="ts" x="497" y="447" text-anchor="end">10k</text>
 <rect class="box" x="530" y="445" width="60" height="60" rx="4"/>
 <text class="ts" x="560" y="460" text-anchor="middle">G</text><text class="th" x="560" y="480" text-anchor="middle">BS170</text>
 <text class="ts" x="536" y="498">S</text><text class="ts" x="584" y="498" text-anchor="end">D</text>
-<circle cx="643" cy="475" r="3" fill="none" stroke="#222"/><text class="t" x="665" y="526" text-anchor="end">White (trigger)</text>
-<text class="ts" x="20" y="540">Lead colors are the adapter cable's. Remote port pins (FC-T labels): Zero, Con, Ready, 5V, Gnd.</text><text class="ts" x="20" y="556">Optional: a diode across the 2N2222A base–emitter, stripe to B.</text>
+<circle cx="643" cy="475" r="3" fill="none" stroke="#222"/><text class="t" x="665" y="526" text-anchor="end">Con (white)</text>
+<text class="ts" x="20" y="542" font-weight="600">Fog Machine Controller · circuit for firmware 0.1.0</text><text class="ts" x="20" y="558">Remote port pin names are from the FC-T remote's board; lead colors are the adapter cable's.</text><text class="ts" x="20" y="574">Optional, not fitted by default: D1 1N4148 across Q1 base–emitter (stripe to B); C1 on IO6 (start at 1 nF).</text><text class="ts" x="20" y="590">Perfboard: the Q1 emitter borrows the green LED's ground, so the green LED is disconnected.</text><text class="ts" x="20" y="606">PCB: the Q1 emitter ties into the ground pour; every LED has its own ground pad.</text>
+<g fill="none" stroke="#222" stroke-width="1">
+<path d="M225 420V433M215 433H235M215 439H235M225 439V452M217 452H233M220 456H230M223 460H227"/>
+<path d="M130 440V452M124 452H136M130 464V474M122 474H138M125 478H135M128 482H132"/>
+</g>
+<g fill="#222"><circle cx="225" cy="420" r="3"/><circle cx="130" cy="440" r="3"/></g>
+<polygon points="124,464 136,464 130,452" fill="#fff" stroke="#222"/>
+<text class="ts" x="240" y="446">C1 (opt.)</text>
+<text class="ts" x="116" y="492" text-anchor="end">D1 (opt.)</text>
 </svg>
