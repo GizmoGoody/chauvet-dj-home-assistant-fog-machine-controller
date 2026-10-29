@@ -3,7 +3,7 @@
 🛠️ **Work in progress:** parts are placed; traces are not routed yet.
 
 > [!IMPORTANT]
-> Rev 4 swaps the blue and green LEDs: IO2 (D1) now drives **blue (Ready)** and IO3 (D2) **green (trigger)**. Firmware 0.1.0 still has them the other way; the firmware change is pending in the project.
+> Rev 4 swaps the blue and green LEDs: IO2 (D1) now drives **blue (Ready)** and IO3 (D2) **green (trigger)**. The firmware in `firmware/` has the new order; released 0.1.0 has them the other way.
 
 | File | What it is |
 | --- | --- |

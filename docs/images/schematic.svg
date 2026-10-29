@@ -30,10 +30,10 @@ text{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1a1a1
 </g>
 <rect class="box" x="200" y="62" width="50" height="16" rx="2"/><text class="ts" x="225" y="56" text-anchor="middle">330Ω</text>
 <polygon points="172,60 172,80 144,70" fill="#E24B4A" stroke="#222"/><text class="ts" x="157" y="100" text-anchor="middle">Heater on (red)</text>
-<rect class="box" x="200" y="132" width="50" height="16" rx="2"/><text class="ts" x="225" y="126" text-anchor="middle">330Ω</text>
-<polygon points="172,130 172,150 144,140" fill="#639922" stroke="#222"/><text class="ts" x="157" y="170" text-anchor="middle">Trigger (green)</text>
-<rect class="box" x="200" y="202" width="50" height="16" rx="2"/><text class="ts" x="225" y="196" text-anchor="middle">100Ω</text>
-<polygon points="172,200 172,220 144,210" fill="#378ADD" stroke="#222"/><text class="ts" x="157" y="240" text-anchor="middle">Ready (blue)</text>
+<rect class="box" x="200" y="132" width="50" height="16" rx="2"/><text class="ts" x="225" y="126" text-anchor="middle">100Ω</text>
+<polygon points="172,130 172,150 144,140" fill="#378ADD" stroke="#222"/><text class="ts" x="157" y="170" text-anchor="middle">Ready (blue)</text>
+<rect class="box" x="200" y="202" width="50" height="16" rx="2"/><text class="ts" x="225" y="196" text-anchor="middle">330Ω</text>
+<polygon points="172,200 172,220 144,210" fill="#639922" stroke="#222"/><text class="ts" x="157" y="240" text-anchor="middle">Trigger (green)</text>
 <rect class="box" x="200" y="272" width="50" height="16" rx="2"/><text class="ts" x="225" y="266" text-anchor="middle">330Ω</text>
 <polygon points="172,270 172,290 144,280" fill="#EF9F27" stroke="#222"/><text class="ts" x="157" y="310" text-anchor="middle">Error (yellow)</text>
 <rect class="box" x="200" y="342" width="50" height="16" rx="2"/><text class="ts" x="225" y="336" text-anchor="middle">100Ω</text>

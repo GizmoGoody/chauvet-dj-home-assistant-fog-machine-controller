@@ -100,8 +100,8 @@ I couldn't find a pinout anywhere, so I worked it out with a multimeter, then co
 | GPIO | XIAO pad | Function |
 | --- | --- | --- |
 | 1 | D0 | Red LED: heater on |
-| 2 | D1 | Green LED: trigger active |
-| 3 | D2 | Blue LED: ready |
+| 2 | D1 | Blue LED: ready |
+| 3 | D2 | Green LED: trigger active |
 | 4 | D3 | Yellow LED: error |
 | 5 | D4 | White LED: machine power |
 | 6 | D5 | Zero-cross input |
@@ -142,7 +142,7 @@ The XIAO and LEDs sit in female headers on top; the resistors and wiring are on 
 🛠️ **In progress.** Parts are placed on a 50 × 50 mm two-layer board, matching firmware 0.1.0's GPIO map; traces aren't routed yet. It includes the Zero input stage.
 
 - **Layout:** USB-C and the remote port face the bottom edge; the five LEDs sit along the top edge with their leads bent 90° so they point up. M2 screws in the four corners. The XIAO can be soldered straight to the board or plugged into female headers; its USB-C port sticks out 1.5 mm past the edge.
-- **LEDs on the board:** red, blue, green, yellow, white, left to right. (Rev 4 swaps blue and green; the firmware update for that is pending.)
+- **LEDs on the board:** red, blue, green, yellow, white, left to right. (Rev 4 swaps blue and green; the firmware change for that is on the session branch, not yet released.)
 - **Extras:** cable-tie slots for the header wires (a standard 2.5 mm tie), and the revision etched in copper.
 - **Fitting the LEDs:** bend the leads at least 2 mm from the LED body and solder the LEDs with a printed alignment comb that holds them straight and evenly spaced. Then mount the board and fix each LED in its case hole with clear epoxy or hot glue; superglue can fog clear LEDs. Optional: snap-in 5 mm LED clips in the case wall instead of glue.
 - **Remote port:** the board has pads for both a 1×5 pin header and a 5-pin DIN socket (TruConnect 20-0551, right-angle), wired to the same five signals. Solder one or the other, not both. The DIN socket needs a fully wired 5-pin cable. Its pin-to-signal mapping is still to be confirmed against my cable.
