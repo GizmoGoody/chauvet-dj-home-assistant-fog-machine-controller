@@ -59,22 +59,32 @@ def P(x, y):
     return (x - minx + M) * S, (maxy - y + M) * S
 
 
-def text(pt, t, mm, col, ang=0.0):
-    """Draw text with its left baseline at pt, rotated (kept readable like EAGLE)."""
-    ang %= 360
-    if 90 < ang <= 270:
-        ang -= 180
-    f = font(mm)
-    w = int(d.textlength(t, font=f)) + 4
-    h = int(mm * S * 1.6) + 4
-    tile = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    ImageDraw.Draw(tile).text((2, h - 4), t, fill=col, font=f, anchor="ls")
-    rt = tile.rotate(ang, expand=True)
+def text(x, y, t, mm, col, ang=0.0, align="bottom-left"):
+    """Draw EAGLE text at (x, y) mm with its rotation and align; return its box in mm.
+    The box is where EAGLE puts the text; text turned past 90 degrees is drawn the right way up in the same box."""
+    v, _, h = (align or "bottom-left").partition("-")
+    if not h:                                    # "center"
+        v, h = "center", "center"
+    ln = 0.8 * mm * len(t)                       # approximate vector-font width
+    dx = {"left": 0, "center": -ln / 2, "right": -ln}[h]
+    dy = {"bottom": 0, "center": -mm / 2, "top": -mm}[v]
     a = math.radians(ang)
-    ox, oy = 2 - w / 2, (h - 4) - h / 2          # origin relative to tile centre
-    rx = ox * math.cos(a) + oy * math.sin(a)      # PIL rotates counter-clockwise on screen
-    ry = -ox * math.sin(a) + oy * math.cos(a)
-    img.paste(rt, (int(pt[0] - (rx + rt.width / 2)), int(pt[1] - (ry + rt.height / 2))), rt)
+    corners = [(x + u * math.cos(a) - w * math.sin(a), y + u * math.sin(a) + w * math.cos(a))
+               for u in (dx, dx + ln) for w in (dy, dy + mm)]
+    cx, cy = sum(c[0] for c in corners) / 4, sum(c[1] for c in corners) / 4
+    shown = ang % 360
+    if 90 < shown <= 270:
+        shown -= 180
+    f = font(mm)
+    tw = int(d.textlength(t, font=f)) + 4
+    th = int(mm * S * 1.6) + 4
+    tile = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
+    ImageDraw.Draw(tile).text((tw / 2, th / 2), t, fill=col, font=f, anchor="mm")
+    rt = tile.rotate(shown, expand=True)
+    px, py = P(cx, cy)
+    img.paste(rt, (int(px - rt.width / 2), int(py - rt.height / 2)), rt)
+    xs_, ys_ = [c[0] for c in corners], [c[1] for c in corners]
+    return [min(xs_), min(ys_), max(xs_), max(ys_)]
 
 
 d.rectangle([P(minx, maxy), P(maxx, miny)], fill=BOARD, outline="#cccccc", width=2)
@@ -117,13 +127,12 @@ for k, el in enumerate(board.find("plain")):
         d.line([P(float(el.get("x1")), float(el.get("y1"))), P(float(el.get("x2")), float(el.get("y2")))],
                fill=LAYER_COL[el.get("layer")], width=max(1, int(float(el.get("width")) * S)))
     elif el.tag == "text" and el.get("layer") in LAYER_COL:
-        x, y, sz, ang = float(el.get("x")), float(el.get("y")), float(el.get("size")), rot_of(el.get("rot"))
-        text(P(x, y), el.text or "", sz, LAYER_COL[el.get("layer")], ang)
-        ln = 0.8 * sz * len(el.text or "")       # approximate vector-font width
-        if ang % 180 == 90:
-            item(f"text '{el.text}'", x - sz, y, x, y + ln)
-        else:
-            item(f"text '{el.text}'", x, y, x + ln, y + sz)
+        b = text(float(el.get("x")), float(el.get("y")), el.text or "", float(el.get("size")),
+                 LAYER_COL[el.get("layer")], rot_of(el.get("rot")), el.get("align"))
+        name = f"text '{el.text}'"
+        while name in items:
+            name += "'"
+        item(name, *b)
 # group each milled slot (consecutive layer-46 wires) into one box
 slots, cur = [], []
 for el in board.find("plain"):
@@ -139,6 +148,7 @@ for i, s in enumerate(slots):          # vertical slots: arcs add half the width
 
 padpos = {}
 boxes = {}
+owner = {}      # part label -> its part (a label may sit on its own part)
 
 
 def grow(name, x, y, r=0.0):
@@ -151,11 +161,16 @@ for e in board.find("elements"):
     ex, ey, ang = float(e.get("x")), float(e.get("y")), rot_of(e.get("rot"))
     for g in pk:
         if g.tag == "wire" and g.get("layer") == "21":
-            a = xf(float(g.get("x1")), float(g.get("y1")), ex, ey, ang)
-            b = xf(float(g.get("x2")), float(g.get("y2")), ex, ey, ang)
-            d.line([P(*a), P(*b)], fill=SILK, width=max(1, int(float(g.get("width")) * S)))
-            grow(e.get("name"), *a)
-            grow(e.get("name"), *b)
+            x1, y1, x2, y2 = (float(g.get(k)) for k in ("x1", "y1", "x2", "y2"))
+            pts = arc_points(x1, y1, x2, y2, float(g.get("curve"))) if g.get("curve") else [(x1, y1), (x2, y2)]
+            pts = [xf(px, py, ex, ey, ang) for px, py in pts]
+            d.line([P(*p) for p in pts], fill=SILK, width=max(1, int(float(g.get("width")) * S)))
+            for p in pts:
+                grow(e.get("name"), *p)
+        elif g.tag == "rectangle" and g.get("layer") == "21":
+            pts = [xf(float(g.get(a)), float(g.get(b)), ex, ey, ang) for a, b in (("x1", "y1"), ("x2", "y2"))]
+            d.rectangle([min(P(*pts[0])[0], P(*pts[1])[0]), min(P(*pts[0])[1], P(*pts[1])[1]),
+                         max(P(*pts[0])[0], P(*pts[1])[0]), max(P(*pts[0])[1], P(*pts[1])[1])], fill=SILK)
         elif g.tag == "wire" and g.get("layer") == "51":   # assembly outline, may hang past the edge
             a = xf(float(g.get("x1")), float(g.get("y1")), ex, ey, ang)
             b = xf(float(g.get("x2")), float(g.get("y2")), ex, ey, ang)
@@ -188,7 +203,10 @@ for e in board.find("elements"):
             t = (g.text or "").replace(">NAME", e.get("name")).replace(">VALUE", e.get("value") or "")
             c = xf(float(g.get("x")), float(g.get("y")), ex, ey, ang)
             col = VALUE if ">VALUE" in (g.text or "") else (NAME if g.get("layer") == "25" else SILK)
-            text(P(*c), t, float(g.get("size")), col, ang + rot_of(g.get("rot")))
+            b = text(c[0], c[1], t, float(g.get("size")), col, ang + rot_of(g.get("rot")), g.get("align"))
+            if ">VALUE" not in (g.text or ""):        # values sit inside their part's outline
+                owner[f"{e.get('name')} label '{t}'"] = e.get("name")
+                item(f"{e.get('name')} label '{t}'", *b)
 
 # ratsnest: minimum spanning tree of each net's pads
 for sig in board.find("signals"):
@@ -235,8 +253,10 @@ inames = sorted(items)
 for i, a in enumerate(inames):
     A = items[a]
     for n, B in boxes.items():
+        if owner.get(a) == n:
+            continue
         if A[0] < B[2] and B[0] < A[2] and A[1] < B[3] and B[1] < A[3]:
-            if not (a.startswith("slot") or a == "text 'TIE'") or n != "J2":   # tie slots sit inside J2 on purpose
+            if not (a.startswith("slot") or a.startswith("text 'TIE'")) or n != "J2":   # tie slots sit inside J2 on purpose
                 problems.append(f"overlap: {a} / {n}")
     for b in inames[i + 1:]:
         B = items[b]
