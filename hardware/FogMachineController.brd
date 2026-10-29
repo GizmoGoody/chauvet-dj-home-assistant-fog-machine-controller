@@ -49,37 +49,34 @@
 <layer number="98" name="Guide" color="7" fill="1" visible="yes" active="yes"/>
 </layers><board>
 <plain>
-<wire x1="0" y1="0" x2="88.0" y2="0" width="0" layer="20"/>
-<wire x1="88.0" y1="0" x2="88.0" y2="45.0" width="0" layer="20"/>
-<wire x1="88.0" y1="45.0" x2="0" y2="45.0" width="0" layer="20"/>
-<wire x1="0" y1="45.0" x2="0" y2="0" width="0" layer="20"/>
-<hole x="3.5" y="3.5" drill="2.4"/>
-<hole x="84.5" y="3.5" drill="2.4"/>
-<hole x="3.5" y="41.5" drill="2.4"/>
-<hole x="84.5" y="41.5" drill="2.4"/>
-<wire x1="66.5" y1="7.0" x2="82.5" y2="7.0" width="0.2" layer="21"/>
-<wire x1="82.5" y1="7.0" x2="82.5" y2="15.5" width="0.2" layer="21"/>
-<wire x1="82.5" y1="15.5" x2="66.5" y2="15.5" width="0.2" layer="21"/>
-<wire x1="66.5" y1="15.5" x2="66.5" y2="7.0" width="0.2" layer="21"/>
-<wire x1="66.5" y1="10.5" x2="82.5" y2="10.5" width="0.2" layer="21"/>
-<text x="67.2" y="14.4" size="0.7" layer="21">TITLE</text>
-<text x="67.2" y="11.6" size="0.95" layer="21">Fog Machine Controller</text>
-<text x="67.2" y="9.4" size="0.7" layer="21">REVISION</text>
-<text x="76.0" y="7.8" size="1.05" layer="21">0.1.0</text>
-<text x="66.5" y="4.0" size="0.8" layer="21">GizmoGoody</text>
-<text x="40.78" y="1.0" size="0.8" layer="21">Z</text>
-<text x="38.24" y="1.0" size="0.8" layer="21">C</text>
-<text x="35.70" y="1.0" size="0.8" layer="21">R</text>
-<text x="33.16" y="1.0" size="0.8" layer="21">5</text>
-<text x="30.62" y="1.0" size="0.8" layer="21">G</text>
+<wire x1="0.000" y1="0.000" x2="76.000" y2="0.000" width="0" layer="20"/>
+<wire x1="76.000" y1="0.000" x2="76.000" y2="44.000" width="0" layer="20"/>
+<wire x1="76.000" y1="44.000" x2="0.000" y2="44.000" width="0" layer="20"/>
+<wire x1="0.000" y1="44.000" x2="0.000" y2="0.000" width="0" layer="20"/>
+<hole x="3.0" y="3.0" drill="2.4"/>
+<hole x="73.0" y="3.0" drill="2.4"/>
+<hole x="3.0" y="41.0" drill="2.4"/>
+<hole x="73.0" y="41.0" drill="2.4"/>
+<text x="48.5" y="31.0" size="1.5" layer="21" font="vector" ratio="15">Fog Machine Controller</text>
+<text x="48.5" y="28.2" size="1.1" layer="21" font="vector" ratio="12">by GizmoGoody (v0.1.0)</text>
+<text x="41.40" y="37.20" size="1.0" layer="21" font="vector" ratio="12">RED</text>
+<text x="47.40" y="37.20" size="1.0" layer="21" font="vector" ratio="12">GRN</text>
+<text x="53.40" y="37.20" size="1.0" layer="21" font="vector" ratio="12">BLU</text>
+<text x="59.40" y="37.20" size="1.0" layer="21" font="vector" ratio="12">YEL</text>
+<text x="65.40" y="37.20" size="1.0" layer="21" font="vector" ratio="12">WHT</text>
+<text x="21.78" y="23.2" size="0.8" layer="21">Z</text>
+<text x="19.24" y="23.2" size="0.8" layer="21">C</text>
+<text x="16.70" y="23.2" size="0.8" layer="21">R</text>
+<text x="14.16" y="23.2" size="0.8" layer="21">5</text>
+<text x="11.62" y="23.2" size="0.8" layer="21">G</text>
 </plain>
 <libraries><library name="fog_controller"><packages>
 <package name="AXIAL-0.4IN"><description>Axial resistor, 10.16 mm pitch</description><pad name="1" x="-5.080" y="0.000" drill="0.8" diameter="1.6"/><pad name="2" x="5.080" y="0.000" drill="0.8" diameter="1.6"/><wire x1="-3.175" y1="1.000" x2="3.175" y2="1.000" width="0.254" layer="21"/><wire x1="3.175" y1="1.000" x2="3.175" y2="-1.000" width="0.254" layer="21"/><wire x1="3.175" y1="-1.000" x2="-3.175" y2="-1.000" width="0.254" layer="21"/><wire x1="-3.175" y1="-1.000" x2="-3.175" y2="1.000" width="0.254" layer="21"/><text x="-3.175" y="1.5" size="1" layer="25">&gt;NAME</text><text x="-2.2" y="-0.4" size="0.8" layer="21">&gt;VALUE</text></package>
-<package name="LED-5MM"><description>5 mm LED, 2.54 mm pitch</description><pad name="A" x="-1.270" y="0.000" drill="0.8" diameter="1.6" shape="square"/><pad name="K" x="1.270" y="0.000" drill="0.8" diameter="1.6"/><circle x="0" y="0" radius="2.54" width="0.254" layer="21"/><text x="-2.5" y="3" size="1" layer="25">&gt;NAME</text></package>
-<package name="TO92-INLINE"><description>TO-92, inline 2.54 mm pitch (flat face toward -Y)</description><pad name="1" x="-2.540" y="0.000" drill="0.8" diameter="1.6"/><pad name="2" x="0.000" y="0.000" drill="0.8" diameter="1.6"/><pad name="3" x="2.540" y="0.000" drill="0.8" diameter="1.6"/><wire x1="-3.200" y1="-1.300" x2="3.200" y2="-1.300" width="0.254" layer="21"/><wire x1="-3.2" y1="-1.3" x2="3.2" y2="-1.3" width="0.254" layer="21" curve="-140"/><text x="-3" y="2.5" size="1" layer="25">&gt;NAME</text></package>
+<package name="LED-5MM"><description>5 mm LED, 2.54 mm pitch. Leads bent 90 degrees, body past the board edge (+y side): silkscreen shows polarity only (+ = anode, bar = cathode / flat side)</description><pad name="A" x="-1.270" y="0.000" drill="0.8" diameter="1.6" shape="square"/><pad name="K" x="1.270" y="0.000" drill="0.8" diameter="1.6"/><text x="-1.75" y="1.0" size="0.8" layer="21">+</text><wire x1="2.550" y1="-1.000" x2="2.550" y2="1.000" width="0.3" layer="21"/><text x="-1.6" y="-2.3" size="0.8" layer="25">&gt;NAME</text></package>
+<package name="TO92-INLINE"><description>TO-92, inline 2.54 mm pitch (flat face toward -Y)</description><pad name="1" x="-2.540" y="0.000" drill="0.8" diameter="1.6"/><pad name="2" x="0.000" y="0.000" drill="0.8" diameter="1.6"/><pad name="3" x="2.540" y="0.000" drill="0.8" diameter="1.6"/><wire x1="-3.200" y1="-1.300" x2="3.200" y2="-1.300" width="0.254" layer="21"/><wire x1="-3.2" y1="-1.3" x2="3.2" y2="-1.3" width="0.254" layer="21" curve="-140"/><text x="3.7" y="-0.4" size="1" layer="25">&gt;NAME</text></package>
 <package name="DO35"><description>DO-35 axial diode, 7.62 mm pitch (band = cathode)</description><pad name="A" x="-3.810" y="0.000" drill="0.8" diameter="1.6"/><pad name="C" x="3.810" y="0.000" drill="0.8" diameter="1.6"/><wire x1="-2.000" y1="0.900" x2="2.000" y2="0.900" width="0.254" layer="21"/><wire x1="2.000" y1="0.900" x2="2.000" y2="-0.900" width="0.254" layer="21"/><wire x1="2.000" y1="-0.900" x2="-2.000" y2="-0.900" width="0.254" layer="21"/><wire x1="-2.000" y1="-0.900" x2="-2.000" y2="0.900" width="0.254" layer="21"/><wire x1="1.400" y1="0.900" x2="1.400" y2="-0.900" width="0.254" layer="21"/><text x="-2" y="1.4" size="1" layer="25">&gt;NAME</text></package>
 <package name="CAP-RADIAL-5.08"><description>Radial ceramic/film capacitor, 5.08 mm pitch (2.54 mm parts fit with legs bent out)</description><pad name="1" x="-2.540" y="0.000" drill="0.8" diameter="1.6"/><pad name="2" x="2.540" y="0.000" drill="0.8" diameter="1.6"/><wire x1="-3.600" y1="1.300" x2="3.600" y2="1.300" width="0.254" layer="21"/><wire x1="3.600" y1="1.300" x2="3.600" y2="-1.300" width="0.254" layer="21"/><wire x1="3.600" y1="-1.300" x2="-3.600" y2="-1.300" width="0.254" layer="21"/><wire x1="-3.600" y1="-1.300" x2="-3.600" y2="1.300" width="0.254" layer="21"/><text x="-3.6" y="1.7" size="1" layer="25">&gt;NAME</text></package>
-<package name="XIAO-THT"><description>Seeed XIAO (21 x 17.8 mm), 2x7 through-hole, 15.24 mm row spacing. Pads 1-7 = D0-D6 (left, USB end first), 8-14 = 5V, GND, 3V3, D10, D9, D8, D7</description><pad name="1" x="-7.620" y="7.620" drill="1.0" diameter="1.8" shape="square"/><pad name="8" x="7.620" y="7.620" drill="1.0" diameter="1.8"/><pad name="2" x="-7.620" y="5.080" drill="1.0" diameter="1.8"/><pad name="9" x="7.620" y="5.080" drill="1.0" diameter="1.8"/><pad name="3" x="-7.620" y="2.540" drill="1.0" diameter="1.8"/><pad name="10" x="7.620" y="2.540" drill="1.0" diameter="1.8"/><pad name="4" x="-7.620" y="0.000" drill="1.0" diameter="1.8"/><pad name="11" x="7.620" y="0.000" drill="1.0" diameter="1.8"/><pad name="5" x="-7.620" y="-2.540" drill="1.0" diameter="1.8"/><pad name="12" x="7.620" y="-2.540" drill="1.0" diameter="1.8"/><pad name="6" x="-7.620" y="-5.080" drill="1.0" diameter="1.8"/><pad name="13" x="7.620" y="-5.080" drill="1.0" diameter="1.8"/><pad name="7" x="-7.620" y="-7.620" drill="1.0" diameter="1.8"/><pad name="14" x="7.620" y="-7.620" drill="1.0" diameter="1.8"/><wire x1="-8.900" y1="10.500" x2="8.900" y2="10.500" width="0.254" layer="21"/><wire x1="8.900" y1="10.500" x2="8.900" y2="-10.500" width="0.254" layer="21"/><wire x1="8.900" y1="-10.500" x2="-8.900" y2="-10.500" width="0.254" layer="21"/><wire x1="-8.900" y1="-10.500" x2="-8.900" y2="10.500" width="0.254" layer="21"/><wire x1="-4.500" y1="10.500" x2="-4.500" y2="8.000" width="0.254" layer="21"/><wire x1="-4.500" y1="8.000" x2="4.500" y2="8.000" width="0.254" layer="21"/><wire x1="4.500" y1="8.000" x2="4.500" y2="10.500" width="0.254" layer="21"/><text x="-3" y="8.6" size="1" layer="21">USB</text><text x="-8.9" y="11" size="1" layer="25">&gt;NAME</text></package>
+<package name="XIAO-THT"><description>Seeed Studio XIAO ESP32-S3, through-hole. Geometry from Seeed's OPL KiCad library footprint XIAO-ESP32-S3-DIP: 2x7 pins at 2.54 mm pitch, rows 15.24 mm apart; module 21 x 17.8 mm, its outline offset 0.06 mm toward the USB end; USB-C overhangs the module edge by 1.5 mm. Pads 1-7 = D0-D6 (pad 1 at the USB end), 8-14 = 5V, GND, 3V3, D10, D9, D8, D7. Pads enlarged from Seeed's 0.889/1.524 mm to 1.0/1.8 mm so they take both the XIAO's own header pins (direct solder) and the tails of 2x 1x7 2.54 mm female headers (socketed); the inner silkscreen strips show the header bodies</description><pad name="1" x="-7.620" y="7.620" drill="1.0" diameter="1.8" shape="square"/><pad name="8" x="7.620" y="7.620" drill="1.0" diameter="1.8"/><pad name="2" x="-7.620" y="5.080" drill="1.0" diameter="1.8"/><pad name="9" x="7.620" y="5.080" drill="1.0" diameter="1.8"/><pad name="3" x="-7.620" y="2.540" drill="1.0" diameter="1.8"/><pad name="10" x="7.620" y="2.540" drill="1.0" diameter="1.8"/><pad name="4" x="-7.620" y="0.000" drill="1.0" diameter="1.8"/><pad name="11" x="7.620" y="0.000" drill="1.0" diameter="1.8"/><pad name="5" x="-7.620" y="-2.540" drill="1.0" diameter="1.8"/><pad name="12" x="7.620" y="-2.540" drill="1.0" diameter="1.8"/><pad name="6" x="-7.620" y="-5.080" drill="1.0" diameter="1.8"/><pad name="13" x="7.620" y="-5.080" drill="1.0" diameter="1.8"/><pad name="7" x="-7.620" y="-7.620" drill="1.0" diameter="1.8"/><pad name="14" x="7.620" y="-7.620" drill="1.0" diameter="1.8"/><wire x1="-8.900" y1="-10.425" x2="8.900" y2="-10.425" width="0.2" layer="21"/><wire x1="8.900" y1="-10.425" x2="8.900" y2="10.550" width="0.2" layer="21"/><wire x1="8.900" y1="10.550" x2="-8.900" y2="10.550" width="0.2" layer="21"/><wire x1="-8.900" y1="10.550" x2="-8.900" y2="-10.425" width="0.2" layer="21"/><wire x1="-4.500" y1="10.550" x2="-4.500" y2="12.050" width="0.2" layer="21"/><wire x1="-4.500" y1="12.050" x2="4.500" y2="12.050" width="0.2" layer="21"/><wire x1="4.500" y1="12.050" x2="4.500" y2="10.550" width="0.2" layer="21"/><wire x1="-6.350" y1="-8.890" x2="-6.350" y2="8.890" width="0.2" layer="21"/><wire x1="-8.900" y1="8.890" x2="-6.350" y2="8.890" width="0.2" layer="21"/><wire x1="-8.900" y1="-8.890" x2="-6.350" y2="-8.890" width="0.2" layer="21"/><wire x1="6.350" y1="-8.890" x2="6.350" y2="8.890" width="0.2" layer="21"/><wire x1="8.900" y1="8.890" x2="6.350" y2="8.890" width="0.2" layer="21"/><wire x1="8.900" y1="-8.890" x2="6.350" y2="-8.890" width="0.2" layer="21"/><circle x="-7.62" y="10.0" radius="0.3" width="0.6" layer="21"/><text x="-2.2" y="9.0" size="1" layer="21">USB-C</text><text x="-8.9" y="-11.9" size="1" layer="25">&gt;NAME</text></package>
 <package name="HDR-1X5"><description>1x5 2.54 mm header</description><pad name="1" x="0.000" y="5.080" drill="1.0" diameter="1.7" shape="square"/><pad name="2" x="0.000" y="2.540" drill="1.0" diameter="1.7"/><pad name="3" x="0.000" y="0.000" drill="1.0" diameter="1.7"/><pad name="4" x="0.000" y="-2.540" drill="1.0" diameter="1.7"/><pad name="5" x="0.000" y="-5.080" drill="1.0" diameter="1.7"/><wire x1="-1.270" y1="6.350" x2="1.270" y2="6.350" width="0.254" layer="21"/><wire x1="1.270" y1="6.350" x2="1.270" y2="-6.350" width="0.254" layer="21"/><wire x1="1.270" y1="-6.350" x2="-1.270" y2="-6.350" width="0.254" layer="21"/><wire x1="-1.270" y1="-6.350" x2="-1.270" y2="6.350" width="0.254" layer="21"/><text x="-1.27" y="7" size="1" layer="25">&gt;NAME</text></package>
 <package name="DIN5-TC-20-0551"><description>TruConnect 20-0551 right-angle 5-pin 180 degree DIN socket (Rapid 20-0551), datasheet recommended PCB layout. Origin = middle of the socket mouth; mouth faces -x (put it on the board edge). Pads 1-5 = DIN pins; 6-8 = shield/retention legs (function unconfirmed, unconnected); two unplated location holes. Pin-to-signal mapping TO CONFIRM after the cable readout</description><pad name="1" x="12.500" y="-7.500" drill="1.5" diameter="2.5" shape="square"/><pad name="2" x="12.500" y="0.000" drill="1.5" diameter="2.5"/><pad name="3" x="12.500" y="7.500" drill="1.5" diameter="2.5"/><pad name="4" x="15.000" y="-5.000" drill="1.5" diameter="2.5"/><pad name="5" x="15.000" y="5.000" drill="1.5" diameter="2.5"/><pad name="6" x="17.500" y="-7.500" drill="1.5" diameter="2.5"/><pad name="8" x="17.500" y="0.000" drill="1.5" diameter="2.5"/><pad name="7" x="17.500" y="7.500" drill="1.5" diameter="2.5"/><hole x="3.000" y="-5.000" drill="1.5"/><hole x="3.000" y="5.000" drill="1.5"/><wire x1="0" y1="-10.5" x2="19" y2="-10.5" width="0.254" layer="21"/><wire x1="19" y1="-10.5" x2="19" y2="10.5" width="0.254" layer="21"/><wire x1="19" y1="10.5" x2="0" y2="10.5" width="0.254" layer="21"/><wire x1="0" y1="10.5" x2="0" y2="-10.5" width="0.254" layer="21"/><wire x1="0" y1="-10.5" x2="0" y2="10.5" width="0.6" layer="51"/><text x="2" y="11.2" size="1" layer="25">&gt;NAME</text></package>
 <package name="HDR-1X6"><description>1x6 2.54 mm header</description><pad name="1" x="0.000" y="6.350" drill="1.0" diameter="1.7" shape="square"/><pad name="2" x="0.000" y="3.810" drill="1.0" diameter="1.7"/><pad name="3" x="0.000" y="1.270" drill="1.0" diameter="1.7"/><pad name="4" x="0.000" y="-1.270" drill="1.0" diameter="1.7"/><pad name="5" x="0.000" y="-3.810" drill="1.0" diameter="1.7"/><pad name="6" x="0.000" y="-6.350" drill="1.0" diameter="1.7"/><wire x1="-1.270" y1="7.620" x2="1.270" y2="7.620" width="0.254" layer="21"/><wire x1="1.270" y1="7.620" x2="1.270" y2="-7.620" width="0.254" layer="21"/><wire x1="1.270" y1="-7.620" x2="-1.270" y2="-7.620" width="0.254" layer="21"/><wire x1="-1.270" y1="-7.620" x2="-1.270" y2="7.620" width="0.254" layer="21"/><text x="-1.27" y="8.2" size="1" layer="25">&gt;NAME</text></package>
@@ -87,75 +84,75 @@
 <attributes/><variantdefs/><classes><class number="0" name="default" width="0" drill="0"/></classes>
 <designrules name="OSHPark-2layer"><param name="layerSetup" value="(1*16)"/><param name="mdWireWire" value="6mil"/><param name="mdWirePad" value="6mil"/><param name="mdWireVia" value="6mil"/><param name="mdPadPad" value="6mil"/><param name="mdPadVia" value="6mil"/><param name="mdViaVia" value="6mil"/><param name="mdCopperDimension" value="15mil"/><param name="msWidth" value="6mil"/><param name="msDrill" value="13mil"/><param name="rlMinViaOuter" value="7mil"/></designrules>
 <autorouter/><elements>
-<element name="U1" library="fog_controller" package="XIAO-THT" value="XIAO ESP32-S3" x="56.00" y="10.50" rot="R180"/>
-<element name="J1" library="fog_controller" package="HDR-1X5" value="Remote port header (1x5)" x="36.00" y="4.00" rot="R270"/>
-<element name="J2" library="fog_controller" package="DIN5-TC-20-0551" value="DIN socket TruConnect 20-0551 (fit J1 or J2; pinout to confirm)" x="17.50" y="0.00" rot="R90"/>
-<element name="LED1" library="fog_controller" package="LED-5MM" value="Red (heating)" x="46.00" y="42.00" rot="R0"/>
-<element name="LED2" library="fog_controller" package="LED-5MM" value="Green (trigger)" x="54.00" y="42.00" rot="R0"/>
-<element name="LED3" library="fog_controller" package="LED-5MM" value="Blue (ready)" x="62.00" y="42.00" rot="R0"/>
-<element name="LED4" library="fog_controller" package="LED-5MM" value="Yellow (error)" x="70.00" y="42.00" rot="R0"/>
-<element name="LED5" library="fog_controller" package="LED-5MM" value="White (power)" x="78.00" y="42.00" rot="R0"/>
-<element name="R1" library="fog_controller" package="AXIAL-0.4IN" value="330" x="46.00" y="33.00" rot="R90"/>
-<element name="R2" library="fog_controller" package="AXIAL-0.4IN" value="330" x="54.00" y="33.00" rot="R90"/>
-<element name="R3" library="fog_controller" package="AXIAL-0.4IN" value="100" x="62.00" y="33.00" rot="R90"/>
-<element name="R4" library="fog_controller" package="AXIAL-0.4IN" value="330" x="70.00" y="33.00" rot="R90"/>
-<element name="R5" library="fog_controller" package="AXIAL-0.4IN" value="100" x="78.00" y="33.00" rot="R90"/>
-<element name="R10" library="fog_controller" package="AXIAL-0.4IN" value="5.1k" x="14.00" y="38.00" rot="R0"/>
-<element name="R11" library="fog_controller" package="AXIAL-0.4IN" value="10k" x="30.00" y="38.00" rot="R0"/>
-<element name="R12" library="fog_controller" package="AXIAL-0.4IN" value="5.1k" x="14.00" y="33.00" rot="R0"/>
-<element name="R13" library="fog_controller" package="AXIAL-0.4IN" value="10k" x="30.00" y="33.00" rot="R0"/>
-<element name="R8" library="fog_controller" package="AXIAL-0.4IN" value="1k" x="14.00" y="28.00" rot="R0"/>
-<element name="R9" library="fog_controller" package="AXIAL-0.4IN" value="10k" x="30.00" y="28.00" rot="R0"/>
-<element name="R6" library="fog_controller" package="AXIAL-0.4IN" value="10k" x="14.00" y="23.00" rot="R0"/>
-<element name="R7" library="fog_controller" package="AXIAL-0.4IN" value="10k" x="30.00" y="23.00" rot="R0"/>
-<element name="Q1" library="fog_controller" package="TO92-INLINE" value="2N2222A" x="35.00" y="9.50" rot="R0"/>
-<element name="D1" library="fog_controller" package="DO35" value="1N4148 (optional, not used)" x="35.00" y="16.50" rot="R0"/>
-<element name="Q2" library="fog_controller" package="TO92-INLINE" value="BS170" x="42.50" y="9.50" rot="R0"/>
-<element name="C1" library="fog_controller" package="CAP-RADIAL-5.08" value="optional, not used (GPIO6 filter)" x="42.50" y="16.50" rot="R0"/>
+<element name="U1" library="fog_controller" package="XIAO-THT" value="XIAO ESP32-S3" x="38.00" y="12.05" rot="R180"/>
+<element name="J1" library="fog_controller" package="HDR-1X5" value="Remote port header (1x5)" x="17.00" y="21.50" rot="R270"/>
+<element name="J2" library="fog_controller" package="DIN5-TC-20-0551" value="DIN socket TruConnect 20-0551 (fit J1 or J2; pinout to confirm)" x="17.00" y="0.00" rot="R90"/>
+<element name="LED1" library="fog_controller" package="LED-5MM" value="Red (heating)" x="43.00" y="41.80" rot="R0"/>
+<element name="LED2" library="fog_controller" package="LED-5MM" value="Green (trigger)" x="49.00" y="41.80" rot="R0"/>
+<element name="LED3" library="fog_controller" package="LED-5MM" value="Blue (ready)" x="55.00" y="41.80" rot="R0"/>
+<element name="LED4" library="fog_controller" package="LED-5MM" value="Yellow (error)" x="61.00" y="41.80" rot="R0"/>
+<element name="LED5" library="fog_controller" package="LED-5MM" value="White (power)" x="67.00" y="41.80" rot="R0"/>
+<element name="R9" library="fog_controller" package="AXIAL-0.4IN" value="330" x="60.50" y="3.50" rot="R0"/>
+<element name="R10" library="fog_controller" package="AXIAL-0.4IN" value="330" x="60.50" y="7.50" rot="R0"/>
+<element name="R11" library="fog_controller" package="AXIAL-0.4IN" value="100" x="60.50" y="11.50" rot="R0"/>
+<element name="R12" library="fog_controller" package="AXIAL-0.4IN" value="330" x="60.50" y="15.50" rot="R0"/>
+<element name="R13" library="fog_controller" package="AXIAL-0.4IN" value="100" x="60.50" y="19.50" rot="R0"/>
+<element name="R5" library="fog_controller" package="AXIAL-0.4IN" value="5.1k" x="11.50" y="29.50" rot="R0"/>
+<element name="R6" library="fog_controller" package="AXIAL-0.4IN" value="10k" x="24.00" y="29.50" rot="R0"/>
+<element name="R7" library="fog_controller" package="AXIAL-0.4IN" value="5.1k" x="11.50" y="25.50" rot="R0"/>
+<element name="R8" library="fog_controller" package="AXIAL-0.4IN" value="10k" x="24.00" y="25.50" rot="R0"/>
+<element name="R3" library="fog_controller" package="AXIAL-0.4IN" value="1k" x="11.50" y="33.50" rot="R0"/>
+<element name="R4" library="fog_controller" package="AXIAL-0.4IN" value="10k" x="24.00" y="33.50" rot="R0"/>
+<element name="R1" library="fog_controller" package="AXIAL-0.4IN" value="10k" x="11.50" y="37.50" rot="R0"/>
+<element name="R2" library="fog_controller" package="AXIAL-0.4IN" value="10k" x="24.00" y="37.50" rot="R0"/>
+<element name="Q1" library="fog_controller" package="TO92-INLINE" value="2N2222A" x="35.00" y="37.30" rot="R0"/>
+<element name="D1" library="fog_controller" package="DO35" value="1N4148 (optional, not used)" x="35.00" y="29.50" rot="R0"/>
+<element name="Q2" library="fog_controller" package="TO92-INLINE" value="BS170" x="35.00" y="33.30" rot="R0"/>
+<element name="C1" library="fog_controller" package="CAP-RADIAL-5.08" value="optional, not used (GPIO6 filter)" x="35.00" y="25.50" rot="R0"/>
 </elements><signals>
-<signal name="LED_RED_IO"><contactref element="U1" pad="1"/><contactref element="R1" pad="1"/>
+<signal name="LED_RED_IO"><contactref element="U1" pad="1"/><contactref element="R9" pad="1"/>
 </signal>
-<signal name="LED_GREEN_IO"><contactref element="U1" pad="2"/><contactref element="R2" pad="1"/>
+<signal name="LED_GREEN_IO"><contactref element="U1" pad="2"/><contactref element="R10" pad="1"/>
 </signal>
-<signal name="LED_BLUE_IO"><contactref element="U1" pad="3"/><contactref element="R3" pad="1"/>
+<signal name="LED_BLUE_IO"><contactref element="U1" pad="3"/><contactref element="R11" pad="1"/>
 </signal>
-<signal name="LED_YELLOW_IO"><contactref element="U1" pad="4"/><contactref element="R4" pad="1"/>
+<signal name="LED_YELLOW_IO"><contactref element="U1" pad="4"/><contactref element="R12" pad="1"/>
 </signal>
-<signal name="LED_WHITE_IO"><contactref element="U1" pad="5"/><contactref element="R5" pad="1"/>
+<signal name="LED_WHITE_IO"><contactref element="U1" pad="5"/><contactref element="R13" pad="1"/>
 </signal>
-<signal name="ZC"><contactref element="U1" pad="6"/><contactref element="Q1" pad="3"/><contactref element="R7" pad="2"/><contactref element="C1" pad="2"/>
+<signal name="ZC"><contactref element="U1" pad="6"/><contactref element="Q1" pad="3"/><contactref element="R2" pad="2"/><contactref element="C1" pad="2"/>
 </signal>
-<signal name="GND"><contactref element="U1" pad="9"/><contactref element="J1" pad="5"/><contactref element="J2" pad="5"/><contactref element="LED1" pad="K"/><contactref element="LED2" pad="K"/><contactref element="LED3" pad="K"/><contactref element="LED4" pad="K"/><contactref element="LED5" pad="K"/><contactref element="Q1" pad="1"/><contactref element="D1" pad="A"/><contactref element="C1" pad="1"/><contactref element="R9" pad="2"/><contactref element="Q2" pad="3"/><contactref element="R11" pad="2"/><contactref element="R13" pad="2"/>
-<polygon width="0.254" layer="16" isolate="0.3"><vertex x="0.5" y="0.5"/><vertex x="87.5" y="0.5"/><vertex x="87.5" y="44.5"/><vertex x="0.5" y="44.5"/></polygon>
+<signal name="GND"><contactref element="U1" pad="9"/><contactref element="J1" pad="5"/><contactref element="J2" pad="5"/><contactref element="LED1" pad="K"/><contactref element="LED2" pad="K"/><contactref element="LED3" pad="K"/><contactref element="LED4" pad="K"/><contactref element="LED5" pad="K"/><contactref element="Q1" pad="1"/><contactref element="D1" pad="A"/><contactref element="C1" pad="1"/><contactref element="R4" pad="2"/><contactref element="Q2" pad="3"/><contactref element="R6" pad="2"/><contactref element="R8" pad="2"/>
+<polygon width="0.254" layer="16" isolate="0.3"><vertex x="0.5" y="0.5"/><vertex x="75.5" y="0.5"/><vertex x="75.5" y="43.5"/><vertex x="0.5" y="43.5"/></polygon>
 </signal>
-<signal name="+3V3"><contactref element="U1" pad="10"/><contactref element="R7" pad="1"/>
+<signal name="+3V3"><contactref element="U1" pad="10"/><contactref element="R2" pad="1"/>
 </signal>
-<signal name="PWR_SENSE"><contactref element="U1" pad="11"/><contactref element="R12" pad="2"/><contactref element="R13" pad="1"/>
+<signal name="PWR_SENSE"><contactref element="U1" pad="11"/><contactref element="R7" pad="2"/><contactref element="R8" pad="1"/>
 </signal>
-<signal name="READY"><contactref element="U1" pad="12"/><contactref element="R10" pad="2"/><contactref element="R11" pad="1"/>
+<signal name="READY"><contactref element="U1" pad="12"/><contactref element="R5" pad="2"/><contactref element="R6" pad="1"/>
 </signal>
-<signal name="TRIG"><contactref element="U1" pad="13"/><contactref element="R8" pad="1"/>
+<signal name="TRIG"><contactref element="U1" pad="13"/><contactref element="R3" pad="1"/>
 </signal>
-<signal name="ZERO_IN"><contactref element="J1" pad="1"/><contactref element="J2" pad="1"/><contactref element="R6" pad="1"/>
+<signal name="ZERO_IN"><contactref element="J1" pad="1"/><contactref element="J2" pad="1"/><contactref element="R1" pad="1"/>
 </signal>
 <signal name="CON"><contactref element="J1" pad="2"/><contactref element="J2" pad="2"/><contactref element="Q2" pad="1"/>
 </signal>
-<signal name="READY_IN"><contactref element="J1" pad="3"/><contactref element="J2" pad="3"/><contactref element="R10" pad="1"/>
+<signal name="READY_IN"><contactref element="J1" pad="3"/><contactref element="J2" pad="3"/><contactref element="R5" pad="1"/>
 </signal>
-<signal name="PWR_IN"><contactref element="J1" pad="4"/><contactref element="J2" pad="4"/><contactref element="R12" pad="1"/>
+<signal name="PWR_IN"><contactref element="J1" pad="4"/><contactref element="J2" pad="4"/><contactref element="R7" pad="1"/>
 </signal>
-<signal name="LED_RED"><contactref element="R1" pad="2"/><contactref element="LED1" pad="A"/>
+<signal name="LED_RED"><contactref element="R9" pad="2"/><contactref element="LED1" pad="A"/>
 </signal>
-<signal name="LED_GREEN"><contactref element="R2" pad="2"/><contactref element="LED2" pad="A"/>
+<signal name="LED_GREEN"><contactref element="R10" pad="2"/><contactref element="LED2" pad="A"/>
 </signal>
-<signal name="LED_BLUE"><contactref element="R3" pad="2"/><contactref element="LED3" pad="A"/>
+<signal name="LED_BLUE"><contactref element="R11" pad="2"/><contactref element="LED3" pad="A"/>
 </signal>
-<signal name="LED_YELLOW"><contactref element="R4" pad="2"/><contactref element="LED4" pad="A"/>
+<signal name="LED_YELLOW"><contactref element="R12" pad="2"/><contactref element="LED4" pad="A"/>
 </signal>
-<signal name="LED_WHITE"><contactref element="R5" pad="2"/><contactref element="LED5" pad="A"/>
+<signal name="LED_WHITE"><contactref element="R13" pad="2"/><contactref element="LED5" pad="A"/>
 </signal>
-<signal name="Q1_BASE"><contactref element="R6" pad="2"/><contactref element="Q1" pad="2"/><contactref element="D1" pad="C"/>
+<signal name="Q1_BASE"><contactref element="R1" pad="2"/><contactref element="Q1" pad="2"/><contactref element="D1" pad="C"/>
 </signal>
-<signal name="GATE"><contactref element="R8" pad="2"/><contactref element="R9" pad="1"/><contactref element="Q2" pad="2"/>
+<signal name="GATE"><contactref element="R3" pad="2"/><contactref element="R4" pad="1"/><contactref element="Q2" pad="2"/>
 </signal>
 </signals></board></drawing></eagle>

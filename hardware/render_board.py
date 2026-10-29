@@ -93,6 +93,14 @@ for el in board.find("plain"):
         text(P(float(el.get("x")), float(el.get("y"))), el.text or "", float(el.get("size")), SILK, rot_of(el.get("rot")))
 
 padpos = {}
+boxes = {}
+
+
+def grow(name, x, y, r=0.0):
+    b = boxes.setdefault(name, [x - r, y - r, x + r, y + r])
+    b[0], b[1], b[2], b[3] = min(b[0], x - r), min(b[1], y - r), max(b[2], x + r), max(b[3], y + r)
+
+
 for e in board.find("elements"):
     pk = pkgs[e.get("package")]
     ex, ey, ang = float(e.get("x")), float(e.get("y")), rot_of(e.get("rot"))
@@ -101,8 +109,11 @@ for e in board.find("elements"):
             a = xf(float(g.get("x1")), float(g.get("y1")), ex, ey, ang)
             b = xf(float(g.get("x2")), float(g.get("y2")), ex, ey, ang)
             d.line([P(*a), P(*b)], fill=SILK, width=max(1, int(float(g.get("width")) * S)))
+            grow(e.get("name"), *a)
+            grow(e.get("name"), *b)
         elif g.tag == "circle" and g.get("layer") == "21":
             c = xf(float(g.get("x")), float(g.get("y")), ex, ey, ang)
+            grow(e.get("name"), c[0], c[1], float(g.get("radius")))
             r = float(g.get("radius")) * S
             cx, cy = P(*c)
             d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=SILK, width=max(1, int(float(g.get("width")) * S)))
@@ -114,6 +125,7 @@ for e in board.find("elements"):
         elif g.tag == "pad":
             c = xf(float(g.get("x")), float(g.get("y")), ex, ey, ang)
             padpos[(e.get("name"), g.get("name"))] = c
+            grow(e.get("name"), c[0], c[1], float(g.get("diameter")) / 2)
             r = float(g.get("diameter")) / 2 * S
             dr = float(g.get("drill")) / 2 * S
             cx, cy = P(*c)
@@ -145,5 +157,28 @@ for sig in board.find("signals"):
 
 d.text((8, H - 8), f"{maxx - minx:.0f} x {maxy - miny:.0f} mm  ·  top view  ·  yellow = ratsnest, blue = GND ratsnest",
        fill="#dddddd", font=font(1.2), anchor="ls")
+# overlap check: part outlines (pads + silkscreen), screw-head keep-outs, board edge
+CLR = 0.25
+problems = []
+names = sorted(boxes)
+for i, a in enumerate(names):
+    for b in names[i + 1:]:
+        A, B = boxes[a], boxes[b]
+        if A[0] < B[2] + CLR and B[0] < A[2] + CLR and A[1] < B[3] + CLR and B[1] < A[3] + CLR:
+            problems.append(f"overlap: {a} / {b}")
+for el in board.find("plain"):
+    if el.tag == "hole":
+        hx, hy, keep = float(el.get("x")), float(el.get("y")), 2.5
+        for n, A in boxes.items():
+            nx, ny = min(max(hx, A[0]), A[2]), min(max(hy, A[1]), A[3])
+            if math.dist((hx, hy), (nx, ny)) < keep:
+                problems.append(f"screw keep-out: {n} near hole at ({hx}, {hy})")
+for n, A in boxes.items():
+    if A[0] < minx - 0.01 or A[2] > maxx + 0.01 or A[1] < miny - 0.01 or A[3] > maxy + 0.01:
+        problems.append(f"past board edge: {n} ({A[0]:.1f}, {A[1]:.1f})-({A[2]:.1f}, {A[3]:.1f})")
+for p in problems:
+    print(p)
+print("no overlaps" if not problems else f"{len(problems)} issue(s)")
+
 img.save(OUT)
 print(OUT, img.size)
