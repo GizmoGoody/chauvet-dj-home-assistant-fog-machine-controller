@@ -42,7 +42,7 @@ ESPHome controller (Seeed XIAO ESP32-S3) for a Chauvet DJ Hurricane 1600 fog mac
 
 ## Environment
 
-- Develop on the branch the session names (currently `claude/amazing-goldberg-tmtupp`).
+- Single branch: commit and push straight to `main` until the repo goes public. Don't leave extra branches or open PRs.
 - The session proxy blocks tag pushes and release creation. The owner creates **v0.1.0** from GitHub's Releases page on `main`. The README's `releases/tag/v0.1.0` links are dead until then.
 - Don't put model names or IDs in commits, code, or docs.
 - Check the firmware with `esphome config firmware/fogmachinecontroller.yaml` (copy `secrets.example.yaml` to `secrets.yaml` first; never commit it). ESPHome isn't installed by default: `pip install esphome`.
