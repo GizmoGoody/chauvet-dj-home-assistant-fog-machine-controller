@@ -79,18 +79,24 @@ def text(pt, t, mm, col, ang=0.0):
 
 d.rectangle([P(minx, maxy), P(maxx, miny)], fill=BOARD, outline="#cccccc", width=2)
 
-# board-level silkscreen and holes
+COPPER, DOCU = "#e8b04a", "#9a9a9a"
+SCREW = 2.4     # drills this size or larger are M2 screw holes with a head keep-out
+LAYER_COL = {"21": SILK, "1": COPPER, "51": DOCU}
+
+# board-level silkscreen, copper text and holes
 for el in board.find("plain"):
     if el.tag == "hole":
         x, y, r = float(el.get("x")), float(el.get("y")), float(el.get("drill")) / 2
         cx, cy = P(x, y)
-        d.ellipse([cx - 2.5 * S, cy - 2.5 * S, cx + 2.5 * S, cy + 2.5 * S], outline="#9fd0a8", width=1)
+        if r * 2 >= SCREW:
+            d.ellipse([cx - 2.5 * S, cy - 2.5 * S, cx + 2.5 * S, cy + 2.5 * S], outline="#9fd0a8", width=1)
         d.ellipse([cx - r * S, cy - r * S, cx + r * S, cy + r * S], fill=HOLE, outline="#cccccc")
-    elif el.tag == "wire" and el.get("layer") == "21":
+    elif el.tag == "wire" and el.get("layer") in LAYER_COL:
         d.line([P(float(el.get("x1")), float(el.get("y1"))), P(float(el.get("x2")), float(el.get("y2")))],
-               fill=SILK, width=max(1, int(float(el.get("width")) * S)))
-    elif el.tag == "text" and el.get("layer") == "21":
-        text(P(float(el.get("x")), float(el.get("y"))), el.text or "", float(el.get("size")), SILK, rot_of(el.get("rot")))
+               fill=LAYER_COL[el.get("layer")], width=max(1, int(float(el.get("width")) * S)))
+    elif el.tag == "text" and el.get("layer") in LAYER_COL:
+        text(P(float(el.get("x")), float(el.get("y"))), el.text or "", float(el.get("size")),
+             LAYER_COL[el.get("layer")], rot_of(el.get("rot")))
 
 padpos = {}
 boxes = {}
@@ -111,6 +117,10 @@ for e in board.find("elements"):
             d.line([P(*a), P(*b)], fill=SILK, width=max(1, int(float(g.get("width")) * S)))
             grow(e.get("name"), *a)
             grow(e.get("name"), *b)
+        elif g.tag == "wire" and g.get("layer") == "51":   # assembly outline, may hang past the edge
+            a = xf(float(g.get("x1")), float(g.get("y1")), ex, ey, ang)
+            b = xf(float(g.get("x2")), float(g.get("y2")), ex, ey, ang)
+            d.line([P(*a), P(*b)], fill=DOCU, width=max(1, int(float(g.get("width")) * S)))
         elif g.tag == "circle" and g.get("layer") == "21":
             c = xf(float(g.get("x")), float(g.get("y")), ex, ey, ang)
             grow(e.get("name"), c[0], c[1], float(g.get("radius")))
@@ -168,11 +178,16 @@ for i, a in enumerate(names):
             problems.append(f"overlap: {a} / {b}")
 for el in board.find("plain"):
     if el.tag == "hole":
-        hx, hy, keep = float(el.get("x")), float(el.get("y")), 2.5
-        for n, A in boxes.items():
-            nx, ny = min(max(hx, A[0]), A[2]), min(max(hy, A[1]), A[3])
-            if math.dist((hx, hy), (nx, ny)) < keep:
-                problems.append(f"screw keep-out: {n} near hole at ({hx}, {hy})")
+        hx, hy, dr = float(el.get("x")), float(el.get("y")), float(el.get("drill"))
+        if dr >= SCREW:     # screw head: nothing within 2.5 mm
+            for n, A in boxes.items():
+                nx, ny = min(max(hx, A[0]), A[2]), min(max(hy, A[1]), A[3])
+                if math.dist((hx, hy), (nx, ny)) < 2.5:
+                    problems.append(f"screw keep-out: {n} near hole at ({hx}, {hy})")
+        else:               # small hole (e.g. cable tie): keep 0.5 mm clear of every pad
+            for (n, pad), (px, py) in padpos.items():
+                if math.dist((hx, hy), (px, py)) < dr / 2 + 0.5 + 1.25:
+                    problems.append(f"hole at ({hx}, {hy}) too close to {n} pad {pad}")
 for n, A in boxes.items():
     if A[0] < minx - 0.01 or A[2] > maxx + 0.01 or A[1] < miny - 0.01 or A[3] > maxy + 0.01:
         problems.append(f"past board edge: {n} ({A[0]:.1f}, {A[1]:.1f})-({A[2]:.1f}, {A[3]:.1f})")

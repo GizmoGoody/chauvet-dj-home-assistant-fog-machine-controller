@@ -5,7 +5,8 @@
 | File | What it is |
 | --- | --- |
 | `FogMachineController.sch` | Schematic (EAGLE 9 format) with its parts library embedded |
-| `FogMachineController.brd` | Matching 76 × 44 mm two-layer board, OSH Park design rules, GND pour on the bottom layer. 25 parts, 22 nets. Four M2 corner holes (2.4 mm) |
+| `FogMachineController.brd` | Matching 51.5 × 55.5 mm two-layer board, OSH Park design rules, GND pour on the bottom layer. 31 parts, 22 nets. Four M2 corner holes (2.4 mm) |
+| `pcb-checklist.md` | Pre-order checks a professional designer would make, with status |
 | `render_board.py` | Draws the `.brd` to `docs/images/board-placement.png` for a quick look without Fusion: `python3 hardware/render_board.py` (needs Pillow) |
 
 Both open in Autodesk Fusion (upload them together so they stay linked) and import into KiCad.
@@ -26,6 +27,7 @@ The schematic uses net labels instead of drawn wires: every pin has a short stub
 | R5, R6 | 5.1k / 10k Ready divider | |
 | R7, R8 | 5.1k / 10k 5V sense divider | |
 | R9–R13 | LED resistors: 330 red, 330 green, 100 blue, 330 yellow, 100 white | |
+| TP1–TP6 | Test points: GND, 3V3, ZC (GPIO6), TRIG (GPIO7), RDY (GPIO8), 5VS (GPIO9), labelled on the board | 1.0 mm hole, 1.8 mm pad. Fits a Keystone 5000-series loop (optional) or a bare probe |
 | LED1–LED5 | 5 mm LEDs: red, green, blue, yellow, white (silkscreen RED GRN BLU YEL WHT) | 2.54 mm pitch, leads bent 90° so the LED points past the top edge; + marks the anode, the bar the cathode (flat side) |
 
 ## Circuit validation (2026-10-28)
@@ -67,6 +69,15 @@ Unknown. The XIAO's USB ground is tied to the remote-port Gnd, so if the machine
 
 ### Placement (2026-10-29)
 
-Revised the same day after review. Board 76 × 44 mm (from 88 × 45), XIAO centred left to right with its USB-C face flush with the bottom edge. Bottom left: J2 DIN socket with J1 header just above it, centred on it. Above them, one group: R1-R8 in channel order (Zero, trigger, Ready, 5V; one row each) with Q1, Q2, D1 and C1 beside them. Right of the XIAO: R9-R13 next to the LED pins. LEDs along the top edge. Title text "Fog Machine Controller by GizmoGoody (v0.1.0)" on the right. `render_board.py` checks for overlaps, screw-head keep-outs and parts past the edge (none). No GPIO changes were needed.
+Rev 3, 51.5 × 55.5 mm (rev 1: 88 × 45, rev 2: 76 × 44).
+
+- **Bottom edge:** J2 DIN socket on the left, J1 header just above it and centred on it. The XIAO sits just right of J2. Its module edge is on the board edge, so the USB-C face sticks out 1.5 mm. That's the most possible: Seeed's drawing puts the USB-C face only 1.5 mm past the module, and the module and its pins must stay on the board.
+- **Resistor grid** above J1 and the XIAO, all horizontal on one grid, numbered top-down: R1-R8 in channel order (Zero, trigger, Ready, 5V; one row each), R9-R13 (LEDs) in the next column, then Q1, Q2, D1, C1.
+- **LEDs** along the top edge, centred on the combined width of J2 and the XIAO.
+- **Test points** TP1-TP6 in the strip right of the XIAO.
+- **Strain relief:** two cable-tie holes ("TIE") for J1's wires, inside the J2 outline.
+- **Title:** three rows, "Fog Machine Controller" / "by GizmoGoody" / "v0.1.0". The revision is also etched in copper beside it.
+
+`render_board.py` checks for overlaps, screw-head keep-outs and parts past the edge (none; the USB-C overhang is intentional and drawn as an assembly outline). No GPIO changes were needed.
 
 **Optional parts leave no gap.** D1 (Q1 base to Gnd) and C1 (GPIO6 to Gnd) each sit *across* a signal and ground, not in line with it. An empty spot is simply not there; nothing needs a wire link.

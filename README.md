@@ -90,6 +90,8 @@ I couldn't find a pinout anywhere, so I worked it out with a multimeter, then co
 | 5 mm LEDs | 5 | Red, green, blue, yellow, white |
 | 5-pin DIN cable | 1 | All 5 pins wired. Most MIDI cables only wire 3! |
 | 1×5 female header (or 5-pin DIN socket) | 1 | Remote port connection on the circuit board. You solder whichever suits you |
+| Cable tie, 2.5 mm wide (optional) | 1 | Strain relief for the wires on the 1×5 header |
+| Keystone 5000-series test point loops (optional) | up to 6 | The board's test points also work with a bare probe |
 | Perfboard | 1 | Until the PCB is ready |
 
 ## Circuit
@@ -138,9 +140,10 @@ The XIAO and LEDs sit in female headers on top; the resistors and wiring are on 
 
 ## Circuit board
 
-🛠️ **In progress.** Parts are placed on a 76 × 44 mm two-layer board, matching firmware 0.1.0's GPIO map; traces aren't routed yet. It includes the Zero input stage.
+🛠️ **In progress.** Parts are placed on a 51.5 × 55.5 mm two-layer board, matching firmware 0.1.0's GPIO map; traces aren't routed yet. It includes the Zero input stage.
 
-- **Layout:** USB-C and the remote port face the bottom edge; the five LEDs sit along the top edge with their leads bent 90° so they point up. M2 screws in the four corners. The XIAO can be soldered straight to the board or plugged into female headers.
+- **Layout:** USB-C and the remote port face the bottom edge; the five LEDs sit along the top edge with their leads bent 90° so they point up. M2 screws in the four corners. The XIAO can be soldered straight to the board or plugged into female headers; its USB-C port sticks out 1.5 mm past the edge.
+- **Extras:** six labelled test points (GND, 3V3, ZC, TRIG, RDY, 5VS), cable-tie holes for the header wires, and the revision etched in copper.
 - **Remote port:** the board has pads for both a 1×5 pin header and a 5-pin DIN socket (TruConnect 20-0551, right-angle), wired to the same five signals. Solder one or the other, not both. The DIN socket needs a fully wired 5-pin cable. Its pin-to-signal mapping is still to be confirmed against my cable.
 - **Optional spots, left empty and not used:** a 1N4148 across the transistor's base–emitter (D1) and a small filter capacitor on GPIO6 (C1). Neither was needed in testing.
 - **Left out for 0.1.0:** static-shock protection on the remote port pins (my perfboard has run daily without it) and capacitors on the machine's 5V line (the board only senses that pin, it takes no power from it).
