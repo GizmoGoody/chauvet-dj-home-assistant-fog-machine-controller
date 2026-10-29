@@ -887,10 +887,10 @@ output:
     pin: GPIO1
     id: led_red_out
   - platform: ledc
-    pin: GPIO3
+    pin: GPIO2
     id: led_green_out
   - platform: ledc
-    pin: GPIO2
+    pin: GPIO3
     id: led_blue_out
   - platform: ledc
     pin: GPIO4
@@ -1174,7 +1174,7 @@ interval:
           } else if (test == "All On") {
             r = r_on; g = g_on; b = b_on; w = w_on; y = y_on;
           } else if (test == "Sequence Steady" || test == "Sequence Blinking") {
-            // 3 s each: red, green, blue, white, yellow
+            // 3 s each, in GPIO order: red, green, blue, white, yellow
             const float k = (test == "Sequence Steady" || fast) ? 1.0f : 0.0f;
             switch (((t - id(led_test_start_ms)) / 3000) % 5) {
               case 0: r = r_on * k; break;

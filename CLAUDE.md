@@ -2,7 +2,7 @@
 
 ESPHome controller (Seeed XIAO ESP32-S3) for a Chauvet DJ Hurricane 1600 fog machine. It plugs into the machine's 5-pin DIN remote port and integrates with Home Assistant.
 
-**Status:** firmware 0.1.0 is done and published here. Hardware (PCB, case) is in progress.
+**Status:** firmware 0.1.0 (perfboard, `firmware/fogmachinecontroller.yaml`) is done and published here. Circuit-board firmware 0.1.1 (`firmware/fogmachinecontroller-pcb.yaml`) wraps it and swaps the blue/green LED pins; not flashed until the PCB exists. Hardware (PCB, case) is in progress.
 
 ## Read first
 
@@ -43,14 +43,14 @@ ESPHome controller (Seeed XIAO ESP32-S3) for a Chauvet DJ Hurricane 1600 fog mac
 ## Environment
 
 - Single branch: commit and push straight to `main` until the repo goes public. Don't leave extra branches or open PRs.
-- The session proxy blocks tag pushes and release creation. The owner creates **v0.1.0** from GitHub's Releases page on `main`. The README's `releases/tag/v0.1.0` links are dead until then.
+- The session proxy blocks tag pushes and release creation. The owner creates releases from GitHub's Releases page on `main`; the next baseline release comes when the boards are ordered. The README's `releases/tag/v0.1.0` links are dead until then.
 - Don't put model names or IDs in commits, code, or docs.
-- Check the firmware with `esphome config firmware/fogmachinecontroller.yaml` (copy `secrets.example.yaml` to `secrets.yaml` first; never commit it). ESPHome isn't installed by default: `pip install esphome`.
+- Check both firmware builds with `esphome config firmware/fogmachinecontroller.yaml` and `esphome config firmware/fogmachinecontroller-pcb.yaml` (copy `secrets.example.yaml` to `secrets.yaml` first; never commit it). ESPHome isn't installed by default; the system pip can't build it, so use a venv: `python3 -m venv esp && esp/bin/pip install -U pip setuptools wheel && esp/bin/pip install esphome`.
+- The perfboard build stays as released 0.1.0; any change for the circuit board goes in the PCB wrapper only.
 
 ## Open items (not started)
 
 - PCB: circuit and placement are final (board rev 7, 2026-10-29). Next: confirm the J2 DIN pin mapping (DIN socket session, cable test), the isolation check (isolation session), then route, check (`hardware/pcb-checklist.md`) and order.
-- Firmware: the repo has the blue/green LED pin swap (GPIO2 blue/Ready, GPIO3 green/trigger) that board rev 4+ needs; the owner decides the version (0.1.1?).
 - Fog Through Reheat
 - Perceived output curve
 - Phase quick check

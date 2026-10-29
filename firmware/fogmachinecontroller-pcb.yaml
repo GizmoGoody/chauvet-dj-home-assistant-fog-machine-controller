@@ -1,0 +1,18 @@
+# Fog Machine Controller by GizmoGoody, circuit-board build. Firmware 0.1.1, 2026-10-29.
+#   - Same as fogmachinecontroller.yaml (the perfboard build, 0.1.0) except the blue and green LED pins are
+#     swapped to match the circuit board (rev 4 and later): GPIO2 (D1) = blue / Ready, GPIO3 (D2) = green / trigger.
+#   - Flash this only on the circuit board. The perfboard keeps fogmachinecontroller.yaml.
+#   - Same device name and entities, so Home Assistant keeps everything when the board replaces the perfboard.
+
+packages:
+  base: !include fogmachinecontroller.yaml
+
+esphome:
+  project:
+    version: "0.1.1"
+
+output:
+  - id: !extend led_green_out
+    pin: GPIO3
+  - id: !extend led_blue_out
+    pin: GPIO2

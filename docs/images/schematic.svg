@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="1250" viewBox="0 0 680 625" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="1282" viewBox="0 0 680 641" role="img">
 <title>Fog Machine Controller schematic</title>
 <desc>Circuit for firmware 0.1.0. XIAO ESP32-S3: LEDs on IO1-IO5, 2N2222A zero-cross input on IO6 with optional D1 and C1, BS170 trigger on IO7, ready divider on IO8, power-sense divider on IO9.</desc>
 <style>
@@ -6,7 +6,7 @@ text{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1a1a1
 .t{font-size:14px}.ts{font-size:12px;fill:#444}.th{font-size:14px;font-weight:600}
 .box{fill:#fff;stroke:#444;stroke-width:1}
 </style>
-<rect width="680" height="625" fill="#fff"/>
+<rect width="680" height="641" fill="#fff"/>
 <g fill="none" stroke="#222" stroke-width="1">
 <path d="M300 70H250M200 70H172M142 70H80V85M300 140H250M200 140H172M142 140H80V155M300 210H250M200 210H172M142 210H80V225M300 280H250M200 280H172M142 280H80V295M300 350H250M200 350H172M142 350H80V365"/>
 <path d="M70 85H90M74 89H86M78 93H82M70 155H90M74 159H86M78 163H82M70 225H90M74 229H86M78 233H82M70 295H90M74 299H86M78 303H82M70 365H90M74 369H86M78 373H82"/>
@@ -30,10 +30,10 @@ text{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1a1a1
 </g>
 <rect class="box" x="200" y="62" width="50" height="16" rx="2"/><text class="ts" x="225" y="56" text-anchor="middle">330Ω</text>
 <polygon points="172,60 172,80 144,70" fill="#E24B4A" stroke="#222"/><text class="ts" x="157" y="100" text-anchor="middle">Heater on (red)</text>
-<rect class="box" x="200" y="132" width="50" height="16" rx="2"/><text class="ts" x="225" y="126" text-anchor="middle">100Ω</text>
-<polygon points="172,130 172,150 144,140" fill="#378ADD" stroke="#222"/><text class="ts" x="157" y="170" text-anchor="middle">Ready (blue)</text>
-<rect class="box" x="200" y="202" width="50" height="16" rx="2"/><text class="ts" x="225" y="196" text-anchor="middle">330Ω</text>
-<polygon points="172,200 172,220 144,210" fill="#639922" stroke="#222"/><text class="ts" x="157" y="240" text-anchor="middle">Trigger (green)</text>
+<rect class="box" x="200" y="132" width="50" height="16" rx="2"/><text class="ts" x="225" y="126" text-anchor="middle">330Ω</text>
+<polygon points="172,130 172,150 144,140" fill="#639922" stroke="#222"/><text class="ts" x="157" y="170" text-anchor="middle">Trigger (green)</text>
+<rect class="box" x="200" y="202" width="50" height="16" rx="2"/><text class="ts" x="225" y="196" text-anchor="middle">100Ω</text>
+<polygon points="172,200 172,220 144,210" fill="#378ADD" stroke="#222"/><text class="ts" x="157" y="240" text-anchor="middle">Ready (blue)</text>
 <rect class="box" x="200" y="272" width="50" height="16" rx="2"/><text class="ts" x="225" y="266" text-anchor="middle">330Ω</text>
 <polygon points="172,270 172,290 144,280" fill="#EF9F27" stroke="#222"/><text class="ts" x="157" y="310" text-anchor="middle">Error (yellow)</text>
 <rect class="box" x="200" y="342" width="50" height="16" rx="2"/><text class="ts" x="225" y="336" text-anchor="middle">100Ω</text>
@@ -56,7 +56,7 @@ text{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1a1a1
 <text class="ts" x="560" y="460" text-anchor="middle">G</text><text class="th" x="560" y="480" text-anchor="middle">BS170</text>
 <text class="ts" x="536" y="498">S</text><text class="ts" x="584" y="498" text-anchor="end">D</text>
 <circle cx="643" cy="475" r="3" fill="none" stroke="#222"/><text class="t" x="665" y="526" text-anchor="end">Con (white)</text>
-<text class="ts" x="20" y="542" font-weight="600">Fog Machine Controller · circuit for firmware 0.1.0</text><text class="ts" x="20" y="558">Remote port pin names are from the FC-T remote's board; lead colors are the adapter cable's.</text><text class="ts" x="20" y="574">Optional, not used: D1 1N4148 across Q1 base–emitter (stripe to B); C1 on IO6 (start at 1 nF).</text><text class="ts" x="20" y="590">Perfboard: the Q1 emitter borrows the green LED's ground, so the green LED is disconnected.</text><text class="ts" x="20" y="606">PCB: the Q1 emitter ties into the ground pour; every LED has its own ground pad.</text><text class="ts" x="20" y="622">PCB: the five remote port pins go to both a 1x5 header and a DIN socket (fit one).</text>
+<text class="ts" x="20" y="542" font-weight="600">Fog Machine Controller · circuit for firmware 0.1.0</text><text class="ts" x="20" y="558">Remote port pin names are from the FC-T remote's board; lead colors are the adapter cable's.</text><text class="ts" x="20" y="574">Optional, not used: D1 1N4148 across Q1 base–emitter (stripe to B); C1 on IO6 (start at 1 nF).</text><text class="ts" x="20" y="590">Perfboard: the Q1 emitter borrows the green LED's ground, so the green LED is disconnected.</text><text class="ts" x="20" y="606">PCB: the Q1 emitter ties into the ground pour; every LED has its own ground pad.</text><text class="ts" x="20" y="622">PCB: the five remote port pins go to both a 1x5 header and a DIN socket (fit one).</text><text class="ts" x="20" y="638">PCB: blue and green LEDs are swapped (IO2 blue, IO3 green); use the circuit-board firmware 0.1.1.</text>
 <g fill="none" stroke="#222" stroke-width="1">
 <path d="M225 420V433M215 433H235M215 439H235M225 439V452M217 452H233M220 456H230M223 460H227"/>
 <path d="M130 440V452M124 452H136M130 464V474M122 474H138M125 478H135M128 482H132"/>

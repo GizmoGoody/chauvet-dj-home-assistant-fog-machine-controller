@@ -3,7 +3,7 @@
 🛠️ **Work in progress:** placement is done (rev 7, 2026-10-29); traces are not routed yet. Preview it with `python3 hardware/render_board.py`.
 
 > [!IMPORTANT]
-> Rev 4 swaps the blue and green LEDs: IO2 (D1) now drives **blue (Ready)** and IO3 (D2) **green (trigger)**. The firmware in `firmware/` has the new order; released 0.1.0 has them the other way.
+> Rev 4 swaps the blue and green LEDs: IO2 (D1) drives **blue (Ready)** and IO3 (D2) **green (trigger)**. Flash the board with the circuit-board firmware, [`firmware/fogmachinecontroller-pcb.yaml`](../firmware/fogmachinecontroller-pcb.yaml) (0.1.1). The perfboard firmware (0.1.0) has the old order.
 
 | File | What it is |
 | --- | --- |
