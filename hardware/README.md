@@ -5,7 +5,8 @@
 | File | What it is |
 | --- | --- |
 | `FogMachineController.sch` | Schematic (EAGLE 9 format) with its parts library embedded |
-| `FogMachineController.brd` | Matching 88 × 45 mm two-layer board, OSH Park design rules, GND pour on the bottom layer. 25 parts, 22 nets |
+| `FogMachineController.brd` | Matching 88 × 45 mm two-layer board, OSH Park design rules, GND pour on the bottom layer. 25 parts, 22 nets. Four M2 corner holes (2.4 mm) |
+| `render_board.py` | Draws the `.brd` to `docs/images/board-placement.png` for a quick look without Fusion: `python3 hardware/render_board.py` (needs Pillow) |
 
 Both open in Autodesk Fusion (upload them together so they stay linked) and import into KiCad.
 
@@ -15,7 +16,7 @@ The schematic uses net labels instead of drawn wires: every pin has a short stub
 | --- | --- | --- |
 | U1 | Seeed XIAO ESP32-S3 | 2×7 through-hole, 15.24 mm row spacing |
 | J1 | Remote port, header option | 1×5 header: Zero, Con, Ready, 5V, Gnd |
-| J2 | Remote port, DIN socket option | 5-pin DIN socket on the same five signals as J1. Generic placeholder footprint; swap for the chosen socket and match its pin numbers to the signals before routing. Fit J1 **or** J2 |
+| J2 | Remote port, DIN socket option | TruConnect 20-0551 right-angle 5-pin DIN socket (datasheet layout, 1.5 mm holes), mouth on the bottom edge. Same five signals as J1. **Pin-to-signal mapping to confirm** after the cable readout; pads 6-8 (shield legs) unconnected for now. Fit J1 **or** J2 |
 | Q1 | 2N2222A (what the perfboard uses) | TO-92, E-B-C |
 | Q2 | BS170 | TO-92, D-G-S |
 | D1 | 1N4148, optional, not used: empty spot, not in the shopping list | DO-35 |
@@ -57,5 +58,9 @@ Unknown. The XIAO's USB ground is tied to the remote-port Gnd, so if the machine
 
 ### Not done yet
 
-- DIN socket footprint is a placeholder; choose the socket and set the real footprint and pin numbers.
-- Routing. The board outline changed to 88 × 45 mm; the DIN socket sits at the right edge.
+- J2 pin-to-signal mapping and whether its shield legs go to Gnd (DIN socket session).
+- Routing.
+
+### Placement (2026-10-29)
+
+USB-C and the remote port (J2 DIN, J1 header) face the bottom edge. LEDs run along the top edge, leads bent 90° so they point up; their resistors sit just below. The Ready, 5V and trigger parts are on the left, next to the XIAO's 5V/GND/3V3/D8-D10 side. The Zero stage sits between the connectors and the XIAO. Resistor values are printed on the silkscreen. The title block (Title, Revision) is bottom right. No GPIO changes were needed.

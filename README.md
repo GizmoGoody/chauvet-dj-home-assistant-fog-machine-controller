@@ -140,11 +140,12 @@ The XIAO and LEDs sit in female headers on top; the resistors and wiring are on 
 
 🛠️ **In progress.** Parts are placed on an 88 × 45 mm two-layer board, matching firmware 0.1.0's GPIO map; traces aren't routed yet. It includes the Zero input stage.
 
-- **Remote port:** the board has pads for both a 1×5 pin header and a 5-pin DIN socket, wired to the same five signals. Solder one or the other, not both. The DIN footprint is a generic placeholder until I choose the socket, and it needs a fully wired 5-pin cable.
+- **Layout:** USB-C and the remote port face the bottom edge; the five LEDs sit along the top edge with their leads bent 90° so they point up. M2 screws in the four corners.
+- **Remote port:** the board has pads for both a 1×5 pin header and a 5-pin DIN socket (TruConnect 20-0551, right-angle), wired to the same five signals. Solder one or the other, not both. The DIN socket needs a fully wired 5-pin cable. Its pin-to-signal mapping is still to be confirmed against my cable.
 - **Optional spots, left empty and not used:** a 1N4148 across the transistor's base–emitter (D1) and a small filter capacitor on GPIO6 (C1). Neither was needed in testing.
 - **Left out for 0.1.0:** static-shock protection on the remote port pins (my perfboard has run daily without it) and capacitors on the machine's 5V line (the board only senses that pin, it takes no power from it).
 
-The image below shows the earlier 64 × 45 mm placement, before the DIN socket was added.
+Current placement (rendered from the `.brd` by `hardware/render_board.py`; yellow lines are connections still to route):
 
 ![Board placement](docs/images/board-placement.png)
 
