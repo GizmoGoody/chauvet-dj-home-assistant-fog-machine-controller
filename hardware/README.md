@@ -21,8 +21,8 @@ The schematic uses net labels instead of drawn wires: every pin has a short stub
 | U1 | Seeed XIAO ESP32-S3: solder it directly (on its own pin headers) **or** plug it into 2× 1×7 2.54 mm female headers soldered to the board | 2×7 through-hole per Seeed's `XIAO-ESP32-S3-DIP` footprint: 2.54 mm pitch, rows 15.24 mm apart, 21 × 17.8 mm module, USB-C overhangs the module by 1.5 mm. Pads 1.0 mm drill / 1.8 mm (Seeed: 0.889 / 1.524) so they take header pins and female-header tails. The module edge is on the board's bottom edge, so the USB-C face sticks out 1.5 mm (the most possible with the module and its pins on the board) |
 | J1 | Remote port, header option | 1×5 header: ZERO, CON, READY, 5V, GND (FC-T names on the silkscreen). Sits just below the resistor grid, centred on J2. Two pairs of cable-tie slots below it, for a standard 2.5 mm tie around a 6 mm MIDI cable |
 | J2 | Remote port, DIN socket option | TruConnect 20-0551 right-angle 5-pin DIN socket (datasheet layout, 1.5 mm holes), front face 0.5 mm past the bottom edge (silkscreen body outline, overhang on the assembly layer, pins 1-5 numbered). Same five signals as J1. **Pin-to-signal mapping to confirm** after the cable readout; pads 6-8 (shield legs) unconnected for now. Fit J1 **or** J2 |
-| Q1 | 2N2222A (what the perfboard uses) | TO-92, E-B-C |
-| Q2 | BS170 | TO-92, D-G-S |
+| Q1 | 2N2222A (what the perfboard uses) | TO-92, E-B-C (pads lettered) |
+| Q2 | BS170 | TO-92, D-G-S (pads lettered) |
 | D1 | 1N4148, optional, not used: empty spot, not in the shopping list | DO-35. Polarised: square pad and heavy band = cathode (pin 1, IPC-7351) |
 | C1 | GPIO6 filter capacitor, optional, not used: empty spot, not in the shopping list. Ceramic (C0G or X7R), not polarised | Radial, 5.08 mm |
 | R5, R6 | 10k Zero base, 10k GPIO6 pull-up | Axial DIN0207, 0.4" pitch (same for all resistors; values printed on the board). Numbered by position: columns left to right, each bottom to top |
@@ -71,20 +71,20 @@ Unknown. The XIAO's USB ground is tied to the remote-port Gnd, so if the machine
 
 ### Placement (2026-10-29)
 
-Rev 6, 50.0 × 50.0 mm with 2.8 mm rounded corners, concentric with the screw holes (rev 1: 88 × 45, rev 2: 76 × 44, rev 3: 51.5 × 55.5, rev 4-5: 50 × 50).
+Rev 7, 50.0 × 50.0 mm with 2.8 mm rounded corners, concentric with the screw holes (rev 1: 88 × 45, rev 2: 76 × 44, rev 3: 51.5 × 55.5, rev 4-5: 50 × 50).
 
 - **Bottom edge:**
   - The XIAO's USB-C face sticks out 1.5 mm. The J2 DIN socket's front face sticks out 0.5 mm, leaving about 1.75 mm of board around its peg holes.
-  - J1 sits just below the resistor grid, with the FC-T names (ZERO, CON, READY, 5V, GND) under its pins.
-  - Under J1: two pairs of cable-tie slots ("TIE", 3.0 × 1.5 mm, milled) for a 6 mm MIDI cable, 6 mm between the inner edges of each pair. The low pair sits about 3.7 mm above the edge; the upper pair is 12.5 mm higher. It can't go 10 mm higher because J2's pins 4 and 5 are in the way. Both pairs sit inside the J2 outline, which is empty when J1 is used.
+  - J1 sits just below the resistor grid, with the FC-T names (ZERO, CON, READY, 5V, GND) above its pins.
+  - Under J1: two pairs of cable-tie slots ("TIE", 3.0 × 1.5 mm, milled) for a 6 mm MIDI cable, 6 mm between the inner edges of each pair. The low pair sits about 3.7 mm above the edge; the upper pair is 6.1 mm higher, just below J2's pins 4 and 5 with about 0.6 mm of board between slot and pad. Both pairs sit inside the J2 outline, which is empty when J1 is used.
 - **Title:** rotated, left of J2: "Fog Machine Controller" / "by GizmoGoody" in silkscreen, and "v0.1.0" etched in copper.
 - **Parts:**
-  - One resistor grid; Q1, Q2, D1 and C1 sit in a column beside it.
-  - Part arrangement as in rev 4 (rev 5's re-shuffle was undone). `render_board.py` counts 26 ratsnest crossings (rev 3: 83).
+  - One resistor grid; Q1, D1, C1 and Q2 (bottom to top) sit evenly spaced in a column beside it, labels on the right. Transistor pads are lettered (Q1 E B C, Q2 D G S). D1's label is inside its outline.
+  - Part arrangement as in rev 4 (rev 5's re-shuffle was undone). `render_board.py` counts 28 ratsnest crossings (rev 3: 83).
   - **Numbering by position:** complete columns left to right, each column bottom to top: R1-R4, R5-R8, then R9-R13, which also match LED1-LED5.
   - **J2 and U1 are 0.3 mm apart** (both outlines are datasheet sizes). The owner chose to keep it; fit them carefully.
   - Where a resistor connects better turned round, its two pins are swapped in the netlist instead. The copper is the same and every label is upright.
-  - Resistor footprint: standard DIN0207 (0.8 mm drill, 1.6 mm pads, 10.16 mm pitch). The silkscreen outline matches the real 2.5 mm body, the refdes is centred above it and the value centred inside, on a 3.7 mm row pitch.
+  - Resistor footprint: standard DIN0207 (0.8 mm drill, 1.6 mm pads, 10.16 mm pitch). The silkscreen outline matches the real 2.5 mm body; refdes and value are centred inside it, refdes on top, on a 3.7 mm row pitch.
 - **LEDs** along the top edge, 8 mm apart, centred on J2 + XIAO, pads about 4 mm in from the edge. Refdes above the pads, colour names below. Left to right LED1-LED5: RED, BLUE, GREEN, YELLOW, WHITE.
 - **Routing:** two copper layers are enough, with a few vias where traces cross.
 
