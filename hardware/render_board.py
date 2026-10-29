@@ -82,21 +82,60 @@ d.rectangle([P(minx, maxy), P(maxx, miny)], fill=BOARD, outline="#cccccc", width
 COPPER, DOCU = "#e8b04a", "#9a9a9a"
 SCREW = 2.4     # drills this size or larger are M2 screw holes with a head keep-out
 LAYER_COL = {"21": SILK, "1": COPPER, "51": DOCU}
+items = {}      # board-level texts and slots, for the overlap check
 
-# board-level silkscreen, copper text and holes
-for el in board.find("plain"):
+
+def item(name, x0, y0, x1, y1):
+    items[name] = [min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1)]
+
+
+def arc_points(x1, y1, x2, y2, curve, n=12):
+    """Points along an EAGLE arc wire (curve in degrees, positive = counter-clockwise)."""
+    a = math.radians(curve)
+    ch = math.dist((x1, y1), (x2, y2))
+    r = ch / 2 / math.sin(a / 2)
+    mx, my = (x1 + x2) / 2, (y1 + y2) / 2
+    h = math.sqrt(max(r * r - (ch / 2) ** 2, 0)) * (1 if curve > 0 else -1)
+    cx, cy = mx - h * (y2 - y1) / ch, my + h * (x2 - x1) / ch
+    a0 = math.atan2(y1 - cy, x1 - cx)
+    return [(cx + abs(r) * math.cos(a0 + a * i / n), cy + abs(r) * math.sin(a0 + a * i / n)) for i in range(n + 1)]
+
+
+# board-level silkscreen, copper text, milling slots and holes
+for k, el in enumerate(board.find("plain")):
     if el.tag == "hole":
         x, y, r = float(el.get("x")), float(el.get("y")), float(el.get("drill")) / 2
         cx, cy = P(x, y)
         if r * 2 >= SCREW:
             d.ellipse([cx - 2.5 * S, cy - 2.5 * S, cx + 2.5 * S, cy + 2.5 * S], outline="#9fd0a8", width=1)
         d.ellipse([cx - r * S, cy - r * S, cx + r * S, cy + r * S], fill=HOLE, outline="#cccccc")
+    elif el.tag == "wire" and el.get("layer") == "46":      # milled slot outline
+        x1, y1, x2, y2 = (float(el.get(a)) for a in ("x1", "y1", "x2", "y2"))
+        pts = arc_points(x1, y1, x2, y2, float(el.get("curve"))) if el.get("curve") else [(x1, y1), (x2, y2)]
+        d.line([P(*p) for p in pts], fill="#000000", width=3)
     elif el.tag == "wire" and el.get("layer") in LAYER_COL:
         d.line([P(float(el.get("x1")), float(el.get("y1"))), P(float(el.get("x2")), float(el.get("y2")))],
                fill=LAYER_COL[el.get("layer")], width=max(1, int(float(el.get("width")) * S)))
     elif el.tag == "text" and el.get("layer") in LAYER_COL:
-        text(P(float(el.get("x")), float(el.get("y"))), el.text or "", float(el.get("size")),
-             LAYER_COL[el.get("layer")], rot_of(el.get("rot")))
+        x, y, sz, ang = float(el.get("x")), float(el.get("y")), float(el.get("size")), rot_of(el.get("rot"))
+        text(P(x, y), el.text or "", sz, LAYER_COL[el.get("layer")], ang)
+        ln = 0.8 * sz * len(el.text or "")       # approximate vector-font width
+        if ang % 180 == 90:
+            item(f"text '{el.text}'", x - sz, y, x, y + ln)
+        else:
+            item(f"text '{el.text}'", x, y, x + ln, y + sz)
+# group each milled slot (consecutive layer-46 wires) into one box
+slots, cur = [], []
+for el in board.find("plain"):
+    if el.tag == "wire" and el.get("layer") == "46":
+        cur += [(float(el.get("x1")), float(el.get("y1"))), (float(el.get("x2")), float(el.get("y2")))]
+        if len(cur) == 8:
+            slots.append(cur)
+            cur = []
+for i, s in enumerate(slots):          # vertical slots: arcs add half the width above and below
+    xs_, ys_ = [p[0] for p in s], [p[1] for p in s]
+    half = (max(xs_) - min(xs_)) / 2
+    item(f"slot {i + 1}", min(xs_), min(ys_) - half, max(xs_), max(ys_) + half)
 
 padpos = {}
 boxes = {}
@@ -188,12 +227,54 @@ for el in board.find("plain"):
             for (n, pad), (px, py) in padpos.items():
                 if math.dist((hx, hy), (px, py)) < dr / 2 + 0.5 + 1.25:
                     problems.append(f"hole at ({hx}, {hy}) too close to {n} pad {pad}")
-for n, A in boxes.items():
+for n, A in list(boxes.items()) + list(items.items()):
     if A[0] < minx - 0.01 or A[2] > maxx + 0.01 or A[1] < miny - 0.01 or A[3] > maxy + 0.01:
         problems.append(f"past board edge: {n} ({A[0]:.1f}, {A[1]:.1f})-({A[2]:.1f}, {A[3]:.1f})")
+# board-level texts and slots against parts and each other
+inames = sorted(items)
+for i, a in enumerate(inames):
+    A = items[a]
+    for n, B in boxes.items():
+        if A[0] < B[2] and B[0] < A[2] and A[1] < B[3] and B[1] < A[3]:
+            if not (a.startswith("slot") or a == "text 'TIE'") or n != "J2":   # tie slots sit inside J2 on purpose
+                problems.append(f"overlap: {a} / {n}")
+    for b in inames[i + 1:]:
+        B = items[b]
+        if A[0] < B[2] and B[0] < A[2] and A[1] < B[3] and B[1] < A[3]:
+            problems.append(f"overlap: {a} / {b}")
+    if a.startswith("slot"):
+        for (n, pad), (px, py) in padpos.items():
+            nx, ny = min(max(px, A[0]), A[2]), min(max(py, A[1]), A[3])
+            if math.dist((px, py), (nx, ny)) < 1.25 + 0.5:
+                problems.append(f"{a} too close to {n} pad {pad}")
 for p in problems:
     print(p)
 print("no overlaps" if not problems else f"{len(problems)} issue(s)")
+
+# routability: crossings between different nets' ratsnest lines (GND goes to the bottom pour, so it is left out)
+segs = []
+for sig in board.find("signals"):
+    if sig.get("name") == "GND":
+        continue
+    pts = [padpos[(c.get("element"), c.get("pad"))] for c in sig.findall("contactref")
+           if (c.get("element"), c.get("pad")) in padpos]
+    done, rest = pts[:1], pts[1:]
+    while rest:
+        a, b = min(((p, q) for p in done for q in rest), key=lambda pq: math.dist(*pq))
+        segs.append((sig.get("name"), a, b))
+        done.append(b)
+        rest.remove(b)
+
+
+def _o(a, b, c):
+    return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+
+crossings = sum(1 for i in range(len(segs)) for j in range(i + 1, len(segs))
+                if segs[i][0] != segs[j][0]
+                and _o(segs[j][1], segs[j][2], segs[i][1]) * _o(segs[j][1], segs[j][2], segs[i][2]) < 0
+                and _o(segs[i][1], segs[i][2], segs[j][1]) * _o(segs[i][1], segs[i][2], segs[j][2]) < 0)
+print(f"routability: {crossings} ratsnest crossings, {sum(math.dist(a, b) for _, a, b in segs):.0f} mm of connections (GND excluded)")
 
 img.save(OUT)
 print(OUT, img.size)
