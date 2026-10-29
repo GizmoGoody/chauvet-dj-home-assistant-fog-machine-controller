@@ -101,16 +101,16 @@
 <part name="LED5" library="fog_controller" deviceset="LED" device="" value="White (power)"/>
 <part name="R5" library="fog_controller" deviceset="RESISTOR" device="" value="10k"/>
 <part name="Q1" library="fog_controller" deviceset="2N2222A" device="" value="2N2222A"/>
-<part name="R8" library="fog_controller" deviceset="RESISTOR" device="" value="10k"/>
+<part name="R6" library="fog_controller" deviceset="RESISTOR" device="" value="10k"/>
 <part name="D1" library="fog_controller" deviceset="DIODE" device="" value="1N4148 (optional, not used)"/>
 <part name="C1" library="fog_controller" deviceset="CAP" device="" value="optional, not used (GPIO6 filter)"/>
-<part name="R4" library="fog_controller" deviceset="RESISTOR" device="" value="1k"/>
-<part name="R2" library="fog_controller" deviceset="RESISTOR" device="" value="10k"/>
+<part name="R7" library="fog_controller" deviceset="RESISTOR" device="" value="1k"/>
+<part name="R8" library="fog_controller" deviceset="RESISTOR" device="" value="10k"/>
 <part name="Q2" library="fog_controller" deviceset="BS170" device="" value="BS170"/>
-<part name="R3" library="fog_controller" deviceset="RESISTOR" device="" value="5.1k"/>
-<part name="R1" library="fog_controller" deviceset="RESISTOR" device="" value="10k"/>
-<part name="R6" library="fog_controller" deviceset="RESISTOR" device="" value="5.1k"/>
-<part name="R7" library="fog_controller" deviceset="RESISTOR" device="" value="10k"/>
+<part name="R2" library="fog_controller" deviceset="RESISTOR" device="" value="5.1k"/>
+<part name="R4" library="fog_controller" deviceset="RESISTOR" device="" value="10k"/>
+<part name="R1" library="fog_controller" deviceset="RESISTOR" device="" value="5.1k"/>
+<part name="R3" library="fog_controller" deviceset="RESISTOR" device="" value="10k"/>
 </parts><sheets><sheet><plain>
 <text x="-101.6" y="50.8" size="3.81" layer="97">Fog Machine Controller - GizmoGoody</text>
 <text x="-101.6" y="45.72" size="1.778" layer="97">Remote port: Zero=red, Con=white, Ready=blue, 5V=black, Gnd=green (adapter cable colors). Q1/Q2 TO-92 pinouts: 2N2222A E-B-C, BS170 D-G-S. J1 (header) and J2 (DIN socket) are wired in parallel: fit one. D1 and C1 are optional and not used. LED1-5 left to right: red, blue, green, yellow, white.</text>
@@ -130,16 +130,16 @@
 <instance part="LED5" gate="G$1" x="-93.980" y="-15.240"/>
 <instance part="R5" gate="G$1" x="-60.960" y="-45.720"/>
 <instance part="Q1" gate="G$1" x="-35.560" y="-45.720"/>
-<instance part="R8" gate="G$1" x="-10.160" y="-35.560"/>
+<instance part="R6" gate="G$1" x="-10.160" y="-35.560"/>
 <instance part="D1" gate="G$1" x="-60.960" y="-60.960"/>
 <instance part="C1" gate="G$1" x="-10.160" y="-55.880"/>
-<instance part="R4" gate="G$1" x="45.720" y="-40.640"/>
-<instance part="R2" gate="G$1" x="45.720" y="-55.880"/>
+<instance part="R7" gate="G$1" x="45.720" y="-40.640"/>
+<instance part="R8" gate="G$1" x="45.720" y="-55.880"/>
 <instance part="Q2" gate="G$1" x="76.200" y="-40.640"/>
-<instance part="R3" gate="G$1" x="45.720" y="25.400"/>
-<instance part="R1" gate="G$1" x="45.720" y="15.240"/>
-<instance part="R6" gate="G$1" x="45.720" y="0.000"/>
-<instance part="R7" gate="G$1" x="45.720" y="-10.160"/>
+<instance part="R2" gate="G$1" x="45.720" y="25.400"/>
+<instance part="R4" gate="G$1" x="45.720" y="15.240"/>
+<instance part="R1" gate="G$1" x="45.720" y="0.000"/>
+<instance part="R3" gate="G$1" x="45.720" y="-10.160"/>
 </instances><busses/><nets>
 <net name="LED_RED_IO" class="0">
 <segment><pinref part="U1" gate="G$1" pin="IO1"/><wire x1="-15.240" y1="7.620" x2="-20.320" y2="7.620" width="0.1524" layer="91"/><label x="-20.320" y="7.620" size="1.27" layer="95" rot="R180" xref="no"/></segment>
@@ -164,7 +164,7 @@
 <net name="ZC" class="0">
 <segment><pinref part="U1" gate="G$1" pin="IO6"/><wire x1="-15.240" y1="-5.080" x2="-20.320" y2="-5.080" width="0.1524" layer="91"/><label x="-20.320" y="-5.080" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 <segment><pinref part="Q1" gate="G$1" pin="C"/><wire x1="-33.020" y1="-40.640" x2="-33.020" y2="-35.560" width="0.1524" layer="91"/><label x="-33.020" y="-35.560" size="1.27" layer="95" rot="R90" xref="no"/></segment>
-<segment><pinref part="R8" gate="G$1" pin="2"/><wire x1="-5.080" y1="-35.560" x2="0.000" y2="-35.560" width="0.1524" layer="91"/><label x="0.000" y="-35.560" size="1.27" layer="95" rot="R0" xref="no"/></segment>
+<segment><pinref part="R6" gate="G$1" pin="2"/><wire x1="-5.080" y1="-35.560" x2="0.000" y2="-35.560" width="0.1524" layer="91"/><label x="0.000" y="-35.560" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 <segment><pinref part="C1" gate="G$1" pin="2"/><wire x1="-5.080" y1="-55.880" x2="0.000" y2="-55.880" width="0.1524" layer="91"/><label x="0.000" y="-55.880" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 </net>
 <net name="GND" class="0">
@@ -178,29 +178,29 @@
 <segment><pinref part="Q1" gate="G$1" pin="E"/><wire x1="-33.020" y1="-50.800" x2="-33.020" y2="-55.880" width="0.1524" layer="91"/><label x="-33.020" y="-55.880" size="1.27" layer="95" rot="R270" xref="no"/></segment>
 <segment><pinref part="D1" gate="G$1" pin="A"/><wire x1="-66.040" y1="-60.960" x2="-71.120" y2="-60.960" width="0.1524" layer="91"/><label x="-71.120" y="-60.960" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 <segment><pinref part="C1" gate="G$1" pin="1"/><wire x1="-15.240" y1="-55.880" x2="-20.320" y2="-55.880" width="0.1524" layer="91"/><label x="-20.320" y="-55.880" size="1.27" layer="95" rot="R180" xref="no"/></segment>
-<segment><pinref part="R2" gate="G$1" pin="1"/><wire x1="50.800" y1="-55.880" x2="55.880" y2="-55.880" width="0.1524" layer="91"/><label x="55.880" y="-55.880" size="1.27" layer="95" rot="R0" xref="no"/></segment>
+<segment><pinref part="R8" gate="G$1" pin="1"/><wire x1="50.800" y1="-55.880" x2="55.880" y2="-55.880" width="0.1524" layer="91"/><label x="55.880" y="-55.880" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 <segment><pinref part="Q2" gate="G$1" pin="S"/><wire x1="78.740" y1="-45.720" x2="78.740" y2="-50.800" width="0.1524" layer="91"/><label x="78.740" y="-50.800" size="1.27" layer="95" rot="R270" xref="no"/></segment>
-<segment><pinref part="R1" gate="G$1" pin="1"/><wire x1="50.800" y1="15.240" x2="55.880" y2="15.240" width="0.1524" layer="91"/><label x="55.880" y="15.240" size="1.27" layer="95" rot="R0" xref="no"/></segment>
-<segment><pinref part="R7" gate="G$1" pin="2"/><wire x1="50.800" y1="-10.160" x2="55.880" y2="-10.160" width="0.1524" layer="91"/><label x="55.880" y="-10.160" size="1.27" layer="95" rot="R0" xref="no"/></segment>
+<segment><pinref part="R4" gate="G$1" pin="1"/><wire x1="50.800" y1="15.240" x2="55.880" y2="15.240" width="0.1524" layer="91"/><label x="55.880" y="15.240" size="1.27" layer="95" rot="R0" xref="no"/></segment>
+<segment><pinref part="R3" gate="G$1" pin="1"/><wire x1="50.800" y1="-10.160" x2="55.880" y2="-10.160" width="0.1524" layer="91"/><label x="55.880" y="-10.160" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 <segment><pinref part="J2" gate="G$1" pin="GND"/><wire x1="114.300" y1="-35.080" x2="119.380" y2="-35.080" width="0.1524" layer="91"/><label x="119.380" y="-35.080" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 </net>
 <net name="+3V3" class="0">
 <segment><pinref part="U1" gate="G$1" pin="3V3"/><wire x1="15.240" y1="2.540" x2="20.320" y2="2.540" width="0.1524" layer="91"/><label x="20.320" y="2.540" size="1.27" layer="95" rot="R0" xref="no"/></segment>
-<segment><pinref part="R8" gate="G$1" pin="1"/><wire x1="-15.240" y1="-35.560" x2="-20.320" y2="-35.560" width="0.1524" layer="91"/><label x="-20.320" y="-35.560" size="1.27" layer="95" rot="R180" xref="no"/></segment>
+<segment><pinref part="R6" gate="G$1" pin="1"/><wire x1="-15.240" y1="-35.560" x2="-20.320" y2="-35.560" width="0.1524" layer="91"/><label x="-20.320" y="-35.560" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 </net>
 <net name="PWR_SENSE" class="0">
 <segment><pinref part="U1" gate="G$1" pin="IO9"/><wire x1="15.240" y1="0.000" x2="20.320" y2="0.000" width="0.1524" layer="91"/><label x="20.320" y="0.000" size="1.27" layer="95" rot="R0" xref="no"/></segment>
-<segment><pinref part="R6" gate="G$1" pin="2"/><wire x1="50.800" y1="0.000" x2="55.880" y2="0.000" width="0.1524" layer="91"/><label x="55.880" y="0.000" size="1.27" layer="95" rot="R0" xref="no"/></segment>
-<segment><pinref part="R7" gate="G$1" pin="1"/><wire x1="40.640" y1="-10.160" x2="35.560" y2="-10.160" width="0.1524" layer="91"/><label x="35.560" y="-10.160" size="1.27" layer="95" rot="R180" xref="no"/></segment>
+<segment><pinref part="R1" gate="G$1" pin="1"/><wire x1="50.800" y1="0.000" x2="55.880" y2="0.000" width="0.1524" layer="91"/><label x="55.880" y="0.000" size="1.27" layer="95" rot="R0" xref="no"/></segment>
+<segment><pinref part="R3" gate="G$1" pin="2"/><wire x1="40.640" y1="-10.160" x2="35.560" y2="-10.160" width="0.1524" layer="91"/><label x="35.560" y="-10.160" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 </net>
 <net name="READY" class="0">
 <segment><pinref part="U1" gate="G$1" pin="IO8"/><wire x1="15.240" y1="-2.540" x2="20.320" y2="-2.540" width="0.1524" layer="91"/><label x="20.320" y="-2.540" size="1.27" layer="95" rot="R0" xref="no"/></segment>
-<segment><pinref part="R3" gate="G$1" pin="2"/><wire x1="50.800" y1="25.400" x2="55.880" y2="25.400" width="0.1524" layer="91"/><label x="55.880" y="25.400" size="1.27" layer="95" rot="R0" xref="no"/></segment>
-<segment><pinref part="R1" gate="G$1" pin="2"/><wire x1="40.640" y1="15.240" x2="35.560" y2="15.240" width="0.1524" layer="91"/><label x="35.560" y="15.240" size="1.27" layer="95" rot="R180" xref="no"/></segment>
+<segment><pinref part="R2" gate="G$1" pin="1"/><wire x1="50.800" y1="25.400" x2="55.880" y2="25.400" width="0.1524" layer="91"/><label x="55.880" y="25.400" size="1.27" layer="95" rot="R0" xref="no"/></segment>
+<segment><pinref part="R4" gate="G$1" pin="2"/><wire x1="40.640" y1="15.240" x2="35.560" y2="15.240" width="0.1524" layer="91"/><label x="35.560" y="15.240" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 </net>
 <net name="TRIG" class="0">
 <segment><pinref part="U1" gate="G$1" pin="IO7"/><wire x1="15.240" y1="-5.080" x2="20.320" y2="-5.080" width="0.1524" layer="91"/><label x="20.320" y="-5.080" size="1.27" layer="95" rot="R0" xref="no"/></segment>
-<segment><pinref part="R4" gate="G$1" pin="1"/><wire x1="40.640" y1="-40.640" x2="35.560" y2="-40.640" width="0.1524" layer="91"/><label x="35.560" y="-40.640" size="1.27" layer="95" rot="R180" xref="no"/></segment>
+<segment><pinref part="R7" gate="G$1" pin="1"/><wire x1="40.640" y1="-40.640" x2="35.560" y2="-40.640" width="0.1524" layer="91"/><label x="35.560" y="-40.640" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 </net>
 <net name="ZERO_IN" class="0">
 <segment><pinref part="J1" gate="G$1" pin="ZERO"/><wire x1="114.300" y1="5.080" x2="119.380" y2="5.080" width="0.1524" layer="91"/><label x="119.380" y="5.080" size="1.27" layer="95" rot="R0" xref="no"/></segment>
@@ -214,12 +214,12 @@
 </net>
 <net name="READY_IN" class="0">
 <segment><pinref part="J1" gate="G$1" pin="READY"/><wire x1="114.300" y1="0.000" x2="119.380" y2="0.000" width="0.1524" layer="91"/><label x="119.380" y="0.000" size="1.27" layer="95" rot="R0" xref="no"/></segment>
-<segment><pinref part="R3" gate="G$1" pin="1"/><wire x1="40.640" y1="25.400" x2="35.560" y2="25.400" width="0.1524" layer="91"/><label x="35.560" y="25.400" size="1.27" layer="95" rot="R180" xref="no"/></segment>
+<segment><pinref part="R2" gate="G$1" pin="2"/><wire x1="40.640" y1="25.400" x2="35.560" y2="25.400" width="0.1524" layer="91"/><label x="35.560" y="25.400" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 <segment><pinref part="J2" gate="G$1" pin="READY"/><wire x1="114.300" y1="-30.000" x2="119.380" y2="-30.000" width="0.1524" layer="91"/><label x="119.380" y="-30.000" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 </net>
 <net name="PWR_IN" class="0">
 <segment><pinref part="J1" gate="G$1" pin="5V"/><wire x1="114.300" y1="-2.540" x2="119.380" y2="-2.540" width="0.1524" layer="91"/><label x="119.380" y="-2.540" size="1.27" layer="95" rot="R0" xref="no"/></segment>
-<segment><pinref part="R6" gate="G$1" pin="1"/><wire x1="40.640" y1="0.000" x2="35.560" y2="0.000" width="0.1524" layer="91"/><label x="35.560" y="0.000" size="1.27" layer="95" rot="R180" xref="no"/></segment>
+<segment><pinref part="R1" gate="G$1" pin="2"/><wire x1="40.640" y1="0.000" x2="35.560" y2="0.000" width="0.1524" layer="91"/><label x="35.560" y="0.000" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 <segment><pinref part="J2" gate="G$1" pin="5V"/><wire x1="114.300" y1="-32.540" x2="119.380" y2="-32.540" width="0.1524" layer="91"/><label x="119.380" y="-32.540" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 </net>
 <net name="LED_RED" class="0">
@@ -248,8 +248,8 @@
 <segment><pinref part="D1" gate="G$1" pin="C"/><wire x1="-55.880" y1="-60.960" x2="-50.800" y2="-60.960" width="0.1524" layer="91"/><label x="-50.800" y="-60.960" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 </net>
 <net name="GATE" class="0">
-<segment><pinref part="R4" gate="G$1" pin="2"/><wire x1="50.800" y1="-40.640" x2="55.880" y2="-40.640" width="0.1524" layer="91"/><label x="55.880" y="-40.640" size="1.27" layer="95" rot="R0" xref="no"/></segment>
-<segment><pinref part="R2" gate="G$1" pin="2"/><wire x1="40.640" y1="-55.880" x2="35.560" y2="-55.880" width="0.1524" layer="91"/><label x="35.560" y="-55.880" size="1.27" layer="95" rot="R180" xref="no"/></segment>
+<segment><pinref part="R7" gate="G$1" pin="2"/><wire x1="50.800" y1="-40.640" x2="55.880" y2="-40.640" width="0.1524" layer="91"/><label x="55.880" y="-40.640" size="1.27" layer="95" rot="R0" xref="no"/></segment>
+<segment><pinref part="R8" gate="G$1" pin="2"/><wire x1="40.640" y1="-55.880" x2="35.560" y2="-55.880" width="0.1524" layer="91"/><label x="35.560" y="-55.880" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 <segment><pinref part="Q2" gate="G$1" pin="G"/><wire x1="71.120" y1="-40.640" x2="66.040" y2="-40.640" width="0.1524" layer="91"/><label x="66.040" y="-40.640" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 </net>
 </nets></sheet></sheets></schematic></drawing></eagle>

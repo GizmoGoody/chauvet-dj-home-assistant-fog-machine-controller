@@ -49,10 +49,14 @@
 <layer number="98" name="Guide" color="7" fill="1" visible="yes" active="yes"/>
 </layers><board>
 <plain>
-<wire x1="0.000" y1="0.000" x2="50.000" y2="0.000" width="0" layer="20"/>
-<wire x1="50.000" y1="0.000" x2="50.000" y2="50.000" width="0" layer="20"/>
-<wire x1="50.000" y1="50.000" x2="0.000" y2="50.000" width="0" layer="20"/>
-<wire x1="0.000" y1="50.000" x2="0.000" y2="0.000" width="0" layer="20"/>
+<wire x1="2.800" y1="0.000" x2="47.200" y2="0.000" width="0" layer="20"/>
+<wire x1="47.200" y1="0.000" x2="50.000" y2="2.800" width="0" layer="20" curve="90"/>
+<wire x1="50.000" y1="2.800" x2="50.000" y2="47.200" width="0" layer="20"/>
+<wire x1="50.000" y1="47.200" x2="47.200" y2="50.000" width="0" layer="20" curve="90"/>
+<wire x1="47.200" y1="50.000" x2="2.800" y2="50.000" width="0" layer="20"/>
+<wire x1="2.800" y1="50.000" x2="0.000" y2="47.200" width="0" layer="20" curve="90"/>
+<wire x1="0.000" y1="47.200" x2="0.000" y2="2.800" width="0" layer="20"/>
+<wire x1="0.000" y1="2.800" x2="2.800" y2="0.000" width="0" layer="20" curve="90"/>
 <hole x="2.8" y="2.8" drill="2.4"/>
 <hole x="47.2" y="2.8" drill="2.4"/>
 <hole x="2.8" y="47.2" drill="2.4"/>
@@ -109,18 +113,18 @@
 <element name="R11" library="fog_controller" package="AXIAL-0.4IN" value="330" x="32.00" y="34.05" rot="R0"/>
 <element name="R12" library="fog_controller" package="AXIAL-0.4IN" value="330" x="32.00" y="37.75" rot="R0"/>
 <element name="R13" library="fog_controller" package="AXIAL-0.4IN" value="100" x="32.00" y="41.45" rot="R0"/>
-<element name="R3" library="fog_controller" package="AXIAL-0.4IN" value="5.1k" x="7.00" y="37.75" rot="R0"/>
-<element name="R1" library="fog_controller" package="AXIAL-0.4IN" value="10k" x="7.00" y="41.45" rot="R0"/>
-<element name="R6" library="fog_controller" package="AXIAL-0.4IN" value="5.1k" x="7.00" y="30.35" rot="R0"/>
-<element name="R7" library="fog_controller" package="AXIAL-0.4IN" value="10k" x="19.50" y="30.35" rot="R0"/>
-<element name="R4" library="fog_controller" package="AXIAL-0.4IN" value="1k" x="19.50" y="37.75" rot="R0"/>
-<element name="R2" library="fog_controller" package="AXIAL-0.4IN" value="10k" x="19.50" y="41.45" rot="R0"/>
-<element name="R5" library="fog_controller" package="AXIAL-0.4IN" value="10k" x="19.50" y="34.05" rot="R0"/>
-<element name="R8" library="fog_controller" package="AXIAL-0.4IN" value="10k" x="19.50" y="26.65" rot="R0"/>
-<element name="Q1" library="fog_controller" package="TO92-INLINE" value="2N2222A" x="44.00" y="30.05" rot="R180"/>
-<element name="D1" library="fog_controller" package="DO35" value="1N4148 (optional, not used)" x="44.00" y="34.05" rot="R180"/>
-<element name="Q2" library="fog_controller" package="TO92-INLINE" value="BS170" x="44.00" y="41.15" rot="R0"/>
-<element name="C1" library="fog_controller" package="CAP-RADIAL-5.08" value="optional, not used (GPIO6 filter)" x="44.00" y="26.65" rot="R180"/>
+<element name="R2" library="fog_controller" package="AXIAL-0.4IN" value="5.1k" x="7.00" y="34.05" rot="R0"/>
+<element name="R4" library="fog_controller" package="AXIAL-0.4IN" value="10k" x="7.00" y="41.45" rot="R0"/>
+<element name="R1" library="fog_controller" package="AXIAL-0.4IN" value="5.1k" x="7.00" y="30.35" rot="R0"/>
+<element name="R3" library="fog_controller" package="AXIAL-0.4IN" value="10k" x="7.00" y="37.75" rot="R0"/>
+<element name="R7" library="fog_controller" package="AXIAL-0.4IN" value="1k" x="19.50" y="37.75" rot="R0"/>
+<element name="R8" library="fog_controller" package="AXIAL-0.4IN" value="10k" x="19.50" y="41.45" rot="R0"/>
+<element name="R5" library="fog_controller" package="AXIAL-0.4IN" value="10k" x="19.50" y="30.35" rot="R0"/>
+<element name="R6" library="fog_controller" package="AXIAL-0.4IN" value="10k" x="19.50" y="34.05" rot="R0"/>
+<element name="Q1" library="fog_controller" package="TO92-INLINE" value="2N2222A" x="44.00" y="26.35" rot="R0"/>
+<element name="D1" library="fog_controller" package="DO35" value="1N4148 (optional, not used)" x="44.00" y="30.35" rot="R180"/>
+<element name="Q2" library="fog_controller" package="TO92-INLINE" value="BS170" x="44.00" y="37.45" rot="R0"/>
+<element name="C1" library="fog_controller" package="CAP-RADIAL-5.08" value="optional, not used (GPIO6 filter)" x="44.00" y="34.05" rot="R180"/>
 </elements><signals>
 <signal name="LED_RED_IO"><contactref element="U1" pad="1"/><contactref element="R9" pad="2"/>
 </signal>
@@ -132,26 +136,26 @@
 </signal>
 <signal name="LED_WHITE_IO"><contactref element="U1" pad="5"/><contactref element="R13" pad="2"/>
 </signal>
-<signal name="ZC"><contactref element="U1" pad="6"/><contactref element="Q1" pad="3"/><contactref element="R8" pad="2"/><contactref element="C1" pad="2"/>
+<signal name="ZC"><contactref element="U1" pad="6"/><contactref element="Q1" pad="3"/><contactref element="R6" pad="2"/><contactref element="C1" pad="2"/>
 </signal>
-<signal name="GND"><contactref element="U1" pad="9"/><contactref element="J1" pad="5"/><contactref element="J2" pad="5"/><contactref element="LED1" pad="K"/><contactref element="LED2" pad="K"/><contactref element="LED3" pad="K"/><contactref element="LED4" pad="K"/><contactref element="LED5" pad="K"/><contactref element="Q1" pad="1"/><contactref element="D1" pad="A"/><contactref element="C1" pad="1"/><contactref element="R2" pad="1"/><contactref element="Q2" pad="3"/><contactref element="R1" pad="1"/><contactref element="R7" pad="2"/>
-<polygon width="0.254" layer="16" isolate="0.3"><vertex x="0.5" y="0.5"/><vertex x="49.5" y="0.5"/><vertex x="49.5" y="49.5"/><vertex x="0.5" y="49.5"/></polygon>
+<signal name="GND"><contactref element="U1" pad="9"/><contactref element="J1" pad="5"/><contactref element="J2" pad="5"/><contactref element="LED1" pad="K"/><contactref element="LED2" pad="K"/><contactref element="LED3" pad="K"/><contactref element="LED4" pad="K"/><contactref element="LED5" pad="K"/><contactref element="Q1" pad="1"/><contactref element="D1" pad="A"/><contactref element="C1" pad="1"/><contactref element="R8" pad="1"/><contactref element="Q2" pad="3"/><contactref element="R4" pad="1"/><contactref element="R3" pad="1"/>
+<polygon width="0.254" layer="16" isolate="0.3"><vertex x="2.8" y="0.5"/><vertex x="47.2" y="0.5" curve="90"/><vertex x="49.5" y="2.8"/><vertex x="49.5" y="47.2" curve="90"/><vertex x="47.2" y="49.5"/><vertex x="2.8" y="49.5" curve="90"/><vertex x="0.5" y="47.2"/><vertex x="0.5" y="2.8" curve="90"/></polygon>
 </signal>
-<signal name="+3V3"><contactref element="U1" pad="10"/><contactref element="R8" pad="1"/>
+<signal name="+3V3"><contactref element="U1" pad="10"/><contactref element="R6" pad="1"/>
 </signal>
-<signal name="PWR_SENSE"><contactref element="U1" pad="11"/><contactref element="R6" pad="2"/><contactref element="R7" pad="1"/>
+<signal name="PWR_SENSE"><contactref element="U1" pad="11"/><contactref element="R1" pad="1"/><contactref element="R3" pad="2"/>
 </signal>
-<signal name="READY"><contactref element="U1" pad="12"/><contactref element="R3" pad="2"/><contactref element="R1" pad="2"/>
+<signal name="READY"><contactref element="U1" pad="12"/><contactref element="R2" pad="1"/><contactref element="R4" pad="2"/>
 </signal>
-<signal name="TRIG"><contactref element="U1" pad="13"/><contactref element="R4" pad="1"/>
+<signal name="TRIG"><contactref element="U1" pad="13"/><contactref element="R7" pad="1"/>
 </signal>
 <signal name="ZERO_IN"><contactref element="J1" pad="1"/><contactref element="J2" pad="1"/><contactref element="R5" pad="1"/>
 </signal>
 <signal name="CON"><contactref element="J1" pad="2"/><contactref element="J2" pad="2"/><contactref element="Q2" pad="1"/>
 </signal>
-<signal name="READY_IN"><contactref element="J1" pad="3"/><contactref element="J2" pad="3"/><contactref element="R3" pad="1"/>
+<signal name="READY_IN"><contactref element="J1" pad="3"/><contactref element="J2" pad="3"/><contactref element="R2" pad="2"/>
 </signal>
-<signal name="PWR_IN"><contactref element="J1" pad="4"/><contactref element="J2" pad="4"/><contactref element="R6" pad="1"/>
+<signal name="PWR_IN"><contactref element="J1" pad="4"/><contactref element="J2" pad="4"/><contactref element="R1" pad="2"/>
 </signal>
 <signal name="LED_RED"><contactref element="R9" pad="1"/><contactref element="LED1" pad="A"/>
 </signal>
@@ -165,6 +169,6 @@
 </signal>
 <signal name="Q1_BASE"><contactref element="R5" pad="2"/><contactref element="Q1" pad="2"/><contactref element="D1" pad="C"/>
 </signal>
-<signal name="GATE"><contactref element="R4" pad="2"/><contactref element="R2" pad="2"/><contactref element="Q2" pad="2"/>
+<signal name="GATE"><contactref element="R7" pad="2"/><contactref element="R8" pad="2"/><contactref element="Q2" pad="2"/>
 </signal>
 </signals></board></drawing></eagle>

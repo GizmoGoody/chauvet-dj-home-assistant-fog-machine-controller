@@ -87,7 +87,6 @@ def text(x, y, t, mm, col, ang=0.0, align="bottom-left"):
     return [min(xs_), min(ys_), max(xs_), max(ys_)]
 
 
-d.rectangle([P(minx, maxy), P(maxx, miny)], fill=BOARD, outline="#cccccc", width=2)
 
 COPPER, DOCU = "#e8b04a", "#9a9a9a"
 SCREW = 2.4     # drills this size or larger are M2 screw holes with a head keep-out
@@ -111,6 +110,18 @@ def arc_points(x1, y1, x2, y2, curve, n=12):
     return [(cx + abs(r) * math.cos(a0 + a * i / n), cy + abs(r) * math.sin(a0 + a * i / n)) for i in range(n + 1)]
 
 
+def wire_points(w):
+    x1, y1, x2, y2 = (float(w.get(k)) for k in ("x1", "y1", "x2", "y2"))
+    return arc_points(x1, y1, x2, y2, float(w.get("curve"))) if w.get("curve") else [(x1, y1), (x2, y2)]
+
+
+# board outline (straight edges and rounded corners), drawn in the order the wires join up
+edge = []
+for w in outline:
+    edge += wire_points(w)
+d.polygon([P(*p) for p in edge], fill=BOARD, outline="#cccccc")
+
+
 # board-level silkscreen, copper text, milling slots and holes
 for k, el in enumerate(board.find("plain")):
     if el.tag == "hole":
@@ -119,10 +130,6 @@ for k, el in enumerate(board.find("plain")):
         if r * 2 >= SCREW:
             d.ellipse([cx - 2.5 * S, cy - 2.5 * S, cx + 2.5 * S, cy + 2.5 * S], outline="#9fd0a8", width=1)
         d.ellipse([cx - r * S, cy - r * S, cx + r * S, cy + r * S], fill=HOLE, outline="#cccccc")
-    elif el.tag == "wire" and el.get("layer") == "46":      # milled slot outline
-        x1, y1, x2, y2 = (float(el.get(a)) for a in ("x1", "y1", "x2", "y2"))
-        pts = arc_points(x1, y1, x2, y2, float(el.get("curve"))) if el.get("curve") else [(x1, y1), (x2, y2)]
-        d.line([P(*p) for p in pts], fill="#000000", width=3)
     elif el.tag == "wire" and el.get("layer") in LAYER_COL:
         d.line([P(float(el.get("x1")), float(el.get("y1"))), P(float(el.get("x2")), float(el.get("y2")))],
                fill=LAYER_COL[el.get("layer")], width=max(1, int(float(el.get("width")) * S)))
@@ -133,18 +140,18 @@ for k, el in enumerate(board.find("plain")):
         while name in items:
             name += "'"
         item(name, *b)
-# group each milled slot (consecutive layer-46 wires) into one box
+# each milled slot is 4 consecutive layer-46 wires: fill it as a hole and box it for the overlap check
 slots, cur = [], []
 for el in board.find("plain"):
     if el.tag == "wire" and el.get("layer") == "46":
-        cur += [(float(el.get("x1")), float(el.get("y1"))), (float(el.get("x2")), float(el.get("y2")))]
-        if len(cur) == 8:
-            slots.append(cur)
+        cur.append(el)
+        if len(cur) == 4:
+            slots.append([p for w in cur for p in wire_points(w)])
             cur = []
-for i, s in enumerate(slots):          # vertical slots: arcs add half the width above and below
+for i, s in enumerate(slots):
+    d.polygon([P(*p) for p in s], fill=HOLE, outline="#cccccc")
     xs_, ys_ = [p[0] for p in s], [p[1] for p in s]
-    half = (max(xs_) - min(xs_)) / 2
-    item(f"slot {i + 1}", min(xs_), min(ys_) - half, max(xs_), max(ys_) + half)
+    item(f"slot {i + 1}", min(xs_), min(ys_), max(xs_), max(ys_))
 
 padpos = {}
 boxes = {}
