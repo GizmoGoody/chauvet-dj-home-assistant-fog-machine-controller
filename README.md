@@ -18,7 +18,7 @@ _📷 Photo coming soon: the controller on the fog machine._
 | Heater detection | ✅ Working |
 | Breadboard prototype | ✅ Done |
 | Perfboard build | ✅ Done, in daily use |
-| Circuit board (PCB) | 🛠️ Designing: parts placed, not yet routed |
+| Circuit board (PCB) | 🛠️ Parts placed (50 × 50 mm), routing next |
 | Case | 🛠️ Designing (will be on Printables) |
 | Board ordering link | ⏳ After the PCB is tested |
 
@@ -139,7 +139,7 @@ The XIAO and LEDs sit in female headers on top; the resistors and wiring are on 
 
 ## Circuit board
 
-🛠️ **In progress.** Parts are placed on a 50 × 50 mm two-layer board, matching the GPIO map above (blue and green swapped since firmware 0.1.0); traces aren't routed yet. It includes the Zero input stage.
+🛠️ **In progress.** Placement is done on a 50 × 50 mm two-layer board, matching the GPIO map above (blue and green swapped since firmware 0.1.0); traces aren't routed yet. It includes the Zero input stage.
 
 - **Layout:** USB-C and the remote port face the bottom edge; the five LEDs sit along the top edge with their leads bent 90° so they point up. M2 screws in the four corners. The XIAO can be soldered straight to the board or plugged into female headers; its USB-C port sticks out 1.5 mm past the edge and the DIN socket 0.5 mm.
 - **LEDs on the board:** red, blue, green, yellow, white, left to right. (Rev 4 swaps blue and green; the firmware in this repo has the new order, not yet released as a version.)
@@ -380,6 +380,8 @@ This is built and tested only for the Chauvet DJ Hurricane 1600.
 ## What's next
 
 - [ ] **Isolation check:** measure whether the machine's remote-port ground is separated from mains (matters for the case, because the USB port shares that ground)
+- [ ] Confirm the DIN socket's pin-to-signal mapping against my cable
+- [ ] Release the firmware with the blue/green LED pin swap (0.1.1?)
 - [ ] Route, check, and order the PCB
 - [ ] Design and print the case, then publish it on Printables
 - [ ] Photos of the finished build and Home Assistant screens

@@ -1,6 +1,6 @@
 # Hardware files
 
-🛠️ **Work in progress:** parts are placed; traces are not routed yet.
+🛠️ **Work in progress:** placement is done (rev 7, 2026-10-29); traces are not routed yet. Preview it with `python3 hardware/render_board.py`.
 
 > [!IMPORTANT]
 > Rev 4 swaps the blue and green LEDs: IO2 (D1) now drives **blue (Ready)** and IO3 (D2) **green (trigger)**. The firmware in `firmware/` has the new order; released 0.1.0 has them the other way.
@@ -66,8 +66,10 @@ Unknown. The XIAO's USB ground is tied to the remote-port Gnd, so if the machine
 
 ### Not done yet
 
-- J2 pin-to-signal mapping and whether its shield legs go to Gnd (DIN socket session).
-- Routing.
+- J2 pin-to-signal mapping and whether its shield legs go to Gnd (DIN socket session, waiting on the cable test).
+- Isolation check (see above); it decides the case's USB opening.
+- Firmware version for the blue/green LED swap.
+- Routing, then the checks in `pcb-checklist.md`.
 
 ### Placement (2026-10-29)
 

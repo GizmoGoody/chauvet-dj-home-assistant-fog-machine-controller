@@ -6,7 +6,7 @@ ESPHome controller (Seeed XIAO ESP32-S3) for a Chauvet DJ Hurricane 1600 fog mac
 
 ## Read first
 
-1. This repo: `README.md`, `firmware/`, `homeassistant/`, `hardware/` (`.sch` / `.brd`, 24 parts, unrouted), `docs/`.
+1. This repo: `README.md`, `firmware/`, `homeassistant/`, `hardware/` (`.sch` / `.brd`, 25 parts, 50 × 50 mm, placed but unrouted; `render_board.py` previews and checks it; `pcb-checklist.md` tracks pre-order checks), `docs/`.
 2. **Findings Log** (Claude Docs): https://claude.ai/artifact/5Sn3kTdLt2LpT6ntSge2MV
    - Read the **Findings (0.1.0)** tab only. **Archive** is the old development log, kept word for word; don't read or edit it.
    - Findings holds every current measurement, decision, the 0.1.0 schematic, PCB requirements P1–P6, open items, and the Publishing inputs Log.
@@ -49,7 +49,8 @@ ESPHome controller (Seeed XIAO ESP32-S3) for a Chauvet DJ Hurricane 1600 fog mac
 
 ## Open items (not started)
 
-- Finalize the circuit, then modify layout, route, check and order the PCB (see P1–P6 in Findings). The Fusion PCB session was marked done but isn't: the circuit comes first.
+- PCB: circuit and placement are final (board rev 7, 2026-10-29). Next: confirm the J2 DIN pin mapping (DIN socket session, cable test), the isolation check (isolation session), then route, check (`hardware/pcb-checklist.md`) and order.
+- Firmware: the repo has the blue/green LED pin swap (GPIO2 blue/Ready, GPIO3 green/trigger) that board rev 4+ needs; the owner decides the version (0.1.1?).
 - Fog Through Reheat
 - Perceived output curve
 - Phase quick check
