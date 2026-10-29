@@ -71,10 +71,10 @@
 <text x="16.10" y="10.1" size="0.8" layer="21" font="vector" ratio="12" align="center">TIE</text>
 <wire x1="13.300" y1="10.100" x2="15.000" y2="10.100" width="0.15" layer="21"/>
 <wire x1="17.200" y1="10.100" x2="18.900" y2="10.100" width="0.15" layer="21"/>
-<text x="1.45" y="13.60" size="0.9" layer="21" font="vector" ratio="15" rot="R90" align="center">Fog Machine Controller</text>
-<text x="2.85" y="13.60" size="0.8" layer="21" font="vector" ratio="12" rot="R90" align="center">by GizmoGoody</text>
-<text x="4.15" y="13.60" size="0.8" layer="1" font="vector" ratio="20" rot="R90" align="center">v0.1.0</text>
-<rectangle x1="3.55" y1="11.30" x2="4.75" y2="15.90" layer="41"/>
+<text x="1.75" y="5.60" size="0.9" layer="21" font="vector" ratio="15" rot="R90">Fog Machine Controller</text>
+<text x="3.15" y="5.60" size="0.8" layer="21" font="vector" ratio="12" rot="R90">by GizmoGoody</text>
+<text x="4.45" y="5.60" size="0.8" layer="1" font="vector" ratio="20" rot="R90">v0.1.0</text>
+<rectangle x1="3.45" y1="5.30" x2="4.75" y2="10.60" layer="41"/>
 <text x="9.15" y="44.85" size="0.8" layer="21" font="vector" ratio="12" align="top-center">RED</text>
 <text x="17.15" y="44.85" size="0.8" layer="21" font="vector" ratio="12" align="top-center">BLUE</text>
 <text x="25.15" y="44.85" size="0.8" layer="21" font="vector" ratio="12" align="top-center">GREEN</text>

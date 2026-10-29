@@ -65,7 +65,7 @@ def text(x, y, t, mm, col, ang=0.0, align="bottom-left"):
     v, _, h = (align or "bottom-left").partition("-")
     if not h:                                    # "center"
         v, h = "center", "center"
-    ln = 0.8 * mm * len(t)                       # approximate vector-font width
+    ln = d.textlength(t, font=font(mm)) / S      # drawn width, so start and end line up as in EAGLE
     dx = {"left": 0, "center": -ln / 2, "right": -ln}[h]
     dy = {"bottom": 0, "center": -mm / 2, "top": -mm}[v]
     a = math.radians(ang)
