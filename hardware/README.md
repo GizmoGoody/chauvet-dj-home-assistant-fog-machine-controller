@@ -79,14 +79,14 @@ Checked against the netlist in `FogMachineController.sch`, the firmware's GPIO6 
 
 **User rule (decided 2026-10-30):** power the controller from a normal USB wall adapter, and don't connect a computer to its USB while it is plugged into the machine (unplug the remote cable first to flash; later updates are over Wi-Fi). A precaution, not a warning: the measured risk is low.
 
-**Case and USB recommendation (owner's call):** an exposed USB-C port is acceptable on this evidence. For extra margin, a USB isolator or an isolated USB supply costs little. If a bare reading above a few volts ever appears in LoZ mode (in this machine or another), treat Gnd as live and keep USB disconnected. A pad change cannot separate the USB shell from Gnd; any fix is at system level (isolated supply, USB isolator, no exposed USB in the case, or an isolating interface on the remote port).
+**Case and USB (decided 2026-10-30):** the USB-C port stays accessible on the case's bottom edge, and the docs do not recommend a USB isolator; the user rule above covers the one case where it would matter. If a bare reading above a few volts ever appears in LoZ mode (in this machine or another), treat Gnd as live and keep USB disconnected. A pad change cannot separate the USB shell from Gnd; any fix is at system level (isolated supply, USB isolator, no exposed USB in the case, or an isolating interface on the remote port).
 
 Other machines: repeat the checks. Do not assume the same result.
 
 ### Not done yet
 
 - J2 footprint: redraw for the uxcell 5-pin DIN PCB socket (5 signal pins + 2 metal front legs, no rear shield legs) once one is measured. Pin mapping is done (2026-10-30): DIN 1 5V, 2 Ready, 3 Zero, 4 Con, 5 Gnd.
-- Isolation check done 2026-10-30 (see above): no hard mains tie; owner decides whether the case exposes USB-C and whether to recommend a USB isolator.
+- Isolation check done 2026-10-30 (see above): no hard mains tie. Decided: USB-C stays accessible on the case's bottom edge; no USB isolator recommendation.
 - Firmware version for the blue/green LED swap.
 - Routing, then the checks in `pcb-checklist.md`.
 

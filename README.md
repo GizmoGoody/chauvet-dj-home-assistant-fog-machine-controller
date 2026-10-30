@@ -400,7 +400,7 @@ This is built and tested only for the Chauvet DJ Hurricane 1600.
 
 ## What's next
 
-- [x] **Isolation check:** the machine's remote-port ground has no direct connection to mains; only a weak leak, about 0 V in LoZ mode ([details](hardware/README.md#is-the-remote-port-ground-isolated-from-mains-checked-2026-10-30)). Decide whether the case exposes USB-C and whether to recommend a USB isolator
+- [x] **Isolation check:** the machine's remote-port ground has no direct connection to mains; only a weak leak, about 0 V in LoZ mode ([details](hardware/README.md#is-the-remote-port-ground-isolated-from-mains-checked-2026-10-30)). Decided: USB-C stays accessible on the case's bottom edge; no USB isolator recommendation
 - [x] Confirm the DIN socket's pin-to-signal mapping against my cable
 - [ ] Measure the uxcell DIN socket and fit the board's footprint to it
 - [ ] Route, check, and order the PCB
