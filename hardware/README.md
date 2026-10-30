@@ -101,7 +101,7 @@ Rev 7, 50.0 × 50.0 mm with 2.8 mm rounded corners, concentric with the screw ho
 - **Title:** rotated, left of J2: "Fog Machine Controller" / "by GizmoGoody" in silkscreen, and "v0.1.0" etched in copper.
 - **Parts:**
   - One resistor grid; Q1, D1, C1 and Q2 (bottom to top) sit evenly spaced in a column beside it, labels on the right. Transistor pads are lettered (Q1 E B C, Q2 D G S). D1's label is inside its outline.
-  - Part arrangement as in rev 4 (rev 5's re-shuffle was undone). `render_board.py` counts 28 ratsnest crossings (rev 3: 83).
+  - Part arrangement as in rev 4 (rev 5's re-shuffle was undone). `render_board.py` counts 31 ratsnest crossings after the J2 pin mapping (rev 3: 83).
   - **Numbering by position:** complete columns left to right, each column bottom to top: R1-R4, R5-R8, then R9-R13, which also match LED1-LED5.
   - **J2 and U1 are 0.3 mm apart** (both outlines are datasheet sizes). The owner chose to keep it; fit them carefully.
   - Where a resistor connects better turned round, its two pins are swapped in the netlist instead. The copper is the same and every label is upright.
