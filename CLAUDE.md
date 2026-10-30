@@ -50,7 +50,7 @@ ESPHome controller (Seeed XIAO ESP32-S3) for a Chauvet DJ Hurricane 1600 fog mac
 
 ## Open items (not started)
 
-- PCB: circuit and placement are final (board rev 7, 2026-10-29). Next: confirm the J2 DIN pin mapping (DIN socket session, cable test), the isolation check (isolation session), then route, check (`hardware/pcb-checklist.md`) and order.
+- PCB: circuit and placement are final (board rev 7, 2026-10-29). J2 DIN pin mapping done 2026-10-30 (1 5V, 2 Ready, 3 Zero, 4 Con, 5 Gnd). Next: redraw J2 for the uxcell socket once measured (DIN socket session), the isolation check (isolation session), then route, check (`hardware/pcb-checklist.md`) and order.
 - Fog Through Reheat
 - Perceived output curve
 - Phase quick check

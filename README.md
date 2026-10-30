@@ -61,16 +61,28 @@ Everything here is 5 V or less. Nothing touches the machine's mains wiring; the 
 
 I couldn't find a pinout anywhere, so I worked it out with a multimeter, then confirmed the names from the labels printed on the FC-T remote's circuit board.
 
-| FC-T label | Function | My cable's lead | Measured |
-| --- | --- | --- | --- |
-| Gnd | Ground | Green | |
-| 5V | 5 V from the machine (low current; can't power an ESP32) | Black | ~5.0 V when the machine is on |
-| Ready | High when the heater is ready | Blue | ~700 Ω source impedance |
-| Con | Fog trigger | White | ~5 V at idle |
-| Zero | Mains zero-cross reference | Red | 1.51 VAC unloaded, 1.37 VAC into 10k, 60 Hz, 0 VDC |
+| DIN pin | FC-T label | Function | My cable's lead | Measured |
+| --- | --- | --- | --- | --- |
+| 1 | 5V | 5 V from the machine (low current; can't power an ESP32) | Black | ~5.0 V when the machine is on |
+| 2 | Ready | High when the heater is ready | Blue | ~700 Ω source impedance |
+| 3 | Zero | Mains zero-cross reference | Red | 1.51 VAC unloaded, 1.37 VAC into 10k, 60 Hz, 0 VDC |
+| 4 | Con | Fog trigger | White | ~5 V at idle |
+| 5 | Gnd | Ground | Green | |
+
+DIN pin numbers are the standard 5-pin 180° numbering (as on a MIDI cable). With the notch up:
+
+```
+Plug, looking at the pins:      1   4   2   5   3
+Socket, looking into the holes: 3   5   2   4   1
+```
+
+A plug face is the mirror image of a socket face. A normal straight-through MIDI cable connects pin 1 to pin 1 and so on, so both of its plugs read the same.
 
 > [!TIP]
-> Wire colors differ between cables (the FC-T's internal wires don't match mine). Always go by pin function.
+> Wire colors differ between cables (the FC-T's internal wires don't match mine). Always go by pin number.
+
+> [!WARNING]
+> Pin 2 carries Ready here, not a shield as in MIDI. Some MIDI cables tie pin 2 to the metal plug shell. Check yours with a meter (pin 2 to shell should be open) before using it, especially with the DIN socket.
 
 **Con** is the trigger. The machine holds it at about 5 V; pull it to ground and the pump runs. A small MOSFET (BS170) does the pulling.
 
@@ -146,7 +158,7 @@ The XIAO and LEDs sit in female headers on top; the resistors and wiring are on 
 - **LEDs on the board:** red, blue, green, yellow, white, left to right. Blue and green are swapped compared with the perfboard, so the board needs the circuit-board firmware ([`firmware/fogmachinecontroller-pcb.yaml`](firmware/fogmachinecontroller-pcb.yaml), 0.1.1).
 - **Extras:** two pairs of cable-tie slots that hold the remote cable (a standard 2.5 mm tie around a 6 mm MIDI cable) when the header is used, and the revision etched in copper.
 - **Fitting the LEDs:** bend the leads at least 2 mm from the LED body and solder the LEDs with a printed alignment comb that holds them straight and evenly spaced. Then mount the board and fix each LED in its case hole with clear epoxy or hot glue; superglue can fog clear LEDs. Optional: snap-in 5 mm LED clips in the case wall instead of glue.
-- **Remote port:** the board has pads for both a 1×5 pin header and a 5-pin DIN socket (TruConnect 20-0551, right-angle), wired to the same five signals. Solder one or the other, not both. The DIN socket needs a fully wired 5-pin cable. Its pin-to-signal mapping is still to be confirmed against my cable.
+- **Remote port:** the board has pads for both a 1×5 pin header and a 5-pin DIN socket (right-angle), wired to the same five signals in the standard pin order above. Solder one or the other, not both. The DIN socket needs a fully wired 5-pin cable. The footprint is currently the TruConnect 20-0551's; it will be redrawn for the uxcell 5-pin DIN PCB socket (Amazon) once I've measured one.
 - **Optional spots, left empty and not used:** a 1N4148 across the transistor's base–emitter (D1) and a small filter capacitor on GPIO6 (C1). Neither was needed in testing.
 - **Left out for 0.1.0:** static-shock protection on the remote port pins (my perfboard has run daily without it) and capacitors on the machine's 5V line (the board only senses that pin, it takes no power from it).
 
@@ -388,7 +400,8 @@ This is built and tested only for the Chauvet DJ Hurricane 1600.
 ## What's next
 
 - [ ] **Isolation check:** measure whether the machine's remote-port ground is separated from mains (matters for the case, because the USB port shares that ground)
-- [ ] Confirm the DIN socket's pin-to-signal mapping against my cable
+- [x] Confirm the DIN socket's pin-to-signal mapping against my cable
+- [ ] Measure the uxcell DIN socket and fit the board's footprint to it
 - [ ] Route, check, and order the PCB
 - [ ] Design and print the case, then publish it on Printables
 - [ ] Photos of the finished build and Home Assistant screens

@@ -20,7 +20,7 @@ The schematic uses net labels instead of drawn wires: every pin has a short stub
 | --- | --- | --- |
 | U1 | Seeed XIAO ESP32-S3: solder it directly (on its own pin headers) **or** plug it into 2× 1×7 2.54 mm female headers soldered to the board | 2×7 through-hole per Seeed's `XIAO-ESP32-S3-DIP` footprint: 2.54 mm pitch, rows 15.24 mm apart, 21 × 17.8 mm module, USB-C overhangs the module by 1.5 mm. Pads 1.0 mm drill / 1.8 mm (Seeed: 0.889 / 1.524) so they take header pins and female-header tails. The module edge is on the board's bottom edge, so the USB-C face sticks out 1.5 mm (the most possible with the module and its pins on the board) |
 | J1 | Remote port, header option | 1×5 header: ZERO, CON, READY, 5V, GND (FC-T names on the silkscreen). Sits just below the resistor grid, centred on J2. Two pairs of cable-tie slots below it, for a standard 2.5 mm tie around a 6 mm MIDI cable |
-| J2 | Remote port, DIN socket option | TruConnect 20-0551 right-angle 5-pin DIN socket (datasheet layout, 1.5 mm holes), front face 0.5 mm past the bottom edge (silkscreen body outline, overhang on the assembly layer, pins 1-5 numbered). Same five signals as J1. **Pin-to-signal mapping to confirm** after the cable readout; pads 6-8 (shield legs) unconnected for now. Fit J1 **or** J2 |
+| J2 | Remote port, DIN socket option | TruConnect 20-0551 right-angle 5-pin DIN socket (datasheet layout, 1.5 mm holes), front face 0.5 mm past the bottom edge (silkscreen body outline, overhang on the assembly layer, pins 1-5 numbered). Same five signals as J1. Pins (standard DIN numbering, cable test 2026-10-30): **1 5V, 2 Ready, 3 Zero, 4 Con, 5 Gnd**. Pads 6-8 (shield legs) unconnected. To be redrawn for the uxcell socket (7 legs) after measuring one. Fit J1 **or** J2 |
 | Q1 | 2N2222A (what the perfboard uses) | TO-92, E-B-C (pads lettered) |
 | Q2 | BS170 | TO-92, D-G-S (pads lettered) |
 | D1 | 1N4148, optional, not used: empty spot, not in the shopping list | DO-35. Polarised: square pad and heavy band = cathode (pin 1, IPC-7351) |
@@ -66,7 +66,7 @@ Unknown. The XIAO's USB ground is tied to the remote-port Gnd, so if the machine
 
 ### Not done yet
 
-- J2 pin-to-signal mapping and whether its shield legs go to Gnd (DIN socket session, waiting on the cable test).
+- J2 footprint: redraw for the uxcell 5-pin DIN PCB socket (5 signal pins + 2 metal front legs, no rear shield legs) once one is measured. Pin mapping is done (2026-10-30): DIN 1 5V, 2 Ready, 3 Zero, 4 Con, 5 Gnd.
 - Isolation check (see above); it decides the case's USB opening.
 - Firmware version for the blue/green LED swap.
 - Routing, then the checks in `pcb-checklist.md`.
