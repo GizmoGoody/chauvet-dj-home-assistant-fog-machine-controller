@@ -82,7 +82,7 @@ A plug face is the mirror image of a socket face. A normal straight-through MIDI
 > Wire colors differ between cables (the FC-T's internal wires don't match mine). Always go by pin number.
 
 > [!IMPORTANT]
-> Use a cable with all 5 pins wired. Known good: [Cable Matters 5-pin DIN MIDI cable](https://www.amazon.com/dp/B07RLLJ91J) (each pin has its own wire, and the shield goes to the plug shell, not to pin 2). If Ready never turns on with a MIDI cable, try a different cable. That's harmless: Ready just reads "not ready" and nothing fogs.
+> Use a cable with all 5 pins wired. Known good: [Cable Matters 5-pin DIN MIDI cable](https://a.co/d/002A4YY9) (each pin has its own wire, and the shield goes to the plug shell, not to pin 2). If Ready never turns on with a MIDI cable, try a different cable. That's harmless: Ready just reads "not ready" and nothing fogs.
 
 ![Inside the FC-T remote: its circuit board's silkscreen labels the five pins Zero, Con, Ready, 5V and Gnd](docs/images/fct-board-pinout.jpg)
 
@@ -105,7 +105,7 @@ _The FC-T's circuit board, with the pin names printed on it._
 | 330 Ω resistor | 3 | Red, green, yellow LEDs |
 | 100 Ω resistor | 2 | Blue, white LEDs |
 | 5 mm LEDs | 5 | Red, green, blue, yellow, white |
-| 5-pin DIN cable | 1 | All 5 pins wired. Most MIDI cables only wire 3! Known good: [Cable Matters 5-pin DIN MIDI cable](https://www.amazon.com/dp/B07RLLJ91J) |
+| 5-pin DIN cable | 1 | All 5 pins wired. Most MIDI cables only wire 3! Known good: [Cable Matters 5-pin DIN MIDI cable](https://a.co/d/002A4YY9) |
 | 1×5 female header (or 5-pin DIN socket) | 1 | Remote port connection on the circuit board. You solder whichever suits you |
 | Cable tie, 2.5 mm wide (optional) | 1 | Strain relief for the wires on the 1×5 header |
 | Perfboard | 1 | Until the PCB is ready |
