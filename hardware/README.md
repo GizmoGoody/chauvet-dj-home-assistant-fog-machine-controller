@@ -53,7 +53,9 @@ Checked against the netlist in `FogMachineController.sch`, the firmware's GPIO6 
 
 ### Open: is the remote-port ground isolated from mains?
 
-Unknown. The XIAO's USB ground is tied to the remote-port Gnd, so if the machine's low-voltage ground is not isolated, the USB port's metal could be live. Meter check: machine plugged in and on, meter on AC volts (VAC), one probe on the remote port's Gnd pin, the other in the outlet's round ground hole. Near 0 V is good; anything more than a few volts means do not connect USB and a computer or charger. The case needs an answer before it is finished.
+**Check A done (2026-10-30, machine unplugged and off, meter verified by touching probes together):** open (OL) between the cable's green Gnd lead and the plug's ground pin, hot blade and neutral blade; same for the cable's bare wire; green to bare wire also open. So there is no direct wire or low-resistance path to the mains prongs. Not proven: a path through the power switch (machine was off), or through a capacitor or high-value resistor, which continuity mode cannot see. **Check B (machine on, VAC) is still needed**, and the answer is still "unknown" until then. The USB-C shell is part of the XIAO and is tied to its GND, which is the same net as DIN Gnd, so a mains-tied Gnd could only be fixed at system level (isolated USB supply or USB isolator, no exposed USB in the case, or an isolating interface on the remote port), not by a pad change.
+
+Original note: the XIAO's USB ground is tied to the remote-port Gnd, so if the machine's low-voltage ground is not isolated, the USB port's metal could be live. Meter check: machine plugged in and on, meter on AC volts (VAC), one probe on the remote port's Gnd pin, the other in the outlet's round ground hole. Near 0 V is good; anything more than a few volts means do not connect USB and a computer or charger. The case needs an answer before it is finished.
 
 ### Not done yet
 
