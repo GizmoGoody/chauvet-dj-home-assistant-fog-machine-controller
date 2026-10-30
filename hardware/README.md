@@ -60,16 +60,29 @@ Checked against the netlist in `FogMachineController.sch`, the firmware's GPIO6 
 | 10 µF + 100 nF on 5V | Dropped. The board only senses the machine's 5V through a divider and draws no power from it; the XIAO runs from USB |
 | Q1 part | 2N2222A stays. Check the leg order of the exact part you buy |
 
-### Open: is the remote-port ground isolated from mains?
+### Is the remote-port ground isolated from mains? (checked 2026-10-30)
 
-**Check A done (2026-10-30, machine unplugged and off, meter verified by touching probes together):** open (OL) between the cable's green Gnd lead and the plug's ground pin, hot blade and neutral blade; same for the cable's bare wire; green to bare wire also open. So there is no direct wire or low-resistance path to the mains prongs. Not proven: a path through the power switch (machine was off), or through a capacitor or high-value resistor, which continuity mode cannot see. **Check B (machine on, VAC) is still needed**, and the answer is still "unknown" until then. The USB-C shell is part of the XIAO and is tied to its GND, which is the same net as DIN Gnd, so a mains-tied Gnd could only be fixed at system level (isolated USB supply or USB isolator, no exposed USB in the case, or an isolating interface on the remote port), not by a pad change.
+**Result: no direct connection to mains; only a weak leak, no measurable AC under load.** The USB-C shell is part of the XIAO and is tied to its GND, which is the same net as DIN Gnd, so the question mattered for the USB port. Measured on the author's machine (Hurricane 1600) through the remote cable's green Gnd lead and its bare wire, with a Fluke 117.
 
-Original note: the XIAO's USB ground is tied to the remote-port Gnd, so if the machine's low-voltage ground is not isolated, the USB port's metal could be live. Meter check: machine plugged in and on, meter on AC volts (VAC), one probe on the remote port's Gnd pin, the other in the outlet's round ground hole. Near 0 V is good; anything more than a few volts means do not connect USB and a computer or charger. The case needs an answer before it is finished.
+| Check | Setup | Result |
+| --- | --- | --- |
+| A: continuity | Machine unplugged and off; meter verified by touching probes together. Green lead and bare wire to the plug's ground pin, hot blade and neutral blade; green to bare wire | All open (OL) |
+| B: normal AC volts | Machine plugged in and on, cable plugged in, no USB; probe in the round ground hole of a second socket (the machine's plug fills its own). Controller unplugged from the cable | Green 5.5–7.5 V drifting, bare 4.5–5.5 V drifting; a minute later 1.5 V on both |
+| B: normal AC volts | Same, controller plugged onto the cable | Green about 35 V steady, bare about 18 V steady |
+| B: LoZ (Fluke AUTO-V / LoZ) | Same, controller plugged on, machine on | Green 0.1 V (display showed DC), bare 0.0 V |
+
+**What this shows:** the voltages on the normal high-impedance meter are ghost voltage, a weak capacitive leak through the machine's transformer or noise filter with almost no current behind it. The LoZ reading loads the wire with roughly 3 kΩ (per Fluke) and it collapsed to about 0 V, so the leak current is on the order of tens of microamps at most. The Gnd lead has no hard connection to mains.
+
+**What is not proven:** the ~35 V steady reading with the controller attached was higher than expected and is unexplained. The test was one machine, one outlet, one state (machine on, probably not mid-heat), and the outlet's ground quality was assumed. A failed noise-filter part inside the machine could change this. Not tested: LoZ with the controller unplugged, with the heater on, or with the USB side attached to a computer or charger.
+
+**Case and USB recommendation (owner's call):** an exposed USB-C port is acceptable on this evidence. For extra margin, a USB isolator or an isolated USB supply costs little. If a bare reading above a few volts ever appears in LoZ mode (in this machine or another), treat Gnd as live and keep USB disconnected. A pad change cannot separate the USB shell from Gnd; any fix is at system level (isolated supply, USB isolator, no exposed USB in the case, or an isolating interface on the remote port).
+
+Other machines: repeat the checks. Do not assume the same result.
 
 ### Not done yet
 
 - J2 footprint: redraw for the uxcell 5-pin DIN PCB socket (5 signal pins + 2 metal front legs, no rear shield legs) once one is measured. Pin mapping is done (2026-10-30): DIN 1 5V, 2 Ready, 3 Zero, 4 Con, 5 Gnd.
-- Isolation check (see above); it decides the case's USB opening.
+- Isolation check done 2026-10-30 (see above): no hard mains tie; owner decides whether the case exposes USB-C and whether to recommend a USB isolator.
 - Firmware version for the blue/green LED swap.
 - Routing, then the checks in `pcb-checklist.md`.
 
