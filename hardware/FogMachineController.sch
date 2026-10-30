@@ -53,14 +53,14 @@
 <libraries><library name="fog_controller">
 <description>Parts for the Fog Machine Controller</description>
 <packages>
-<package name="AXIAL-0.4IN"><description>Axial resistor, 10.16 mm pitch</description><pad name="1" x="-5.080" y="0.000" drill="0.8" diameter="1.6"/><pad name="2" x="5.080" y="0.000" drill="0.8" diameter="1.6"/><wire x1="-3.175" y1="1.000" x2="3.175" y2="1.000" width="0.254" layer="21"/><wire x1="3.175" y1="1.000" x2="3.175" y2="-1.000" width="0.254" layer="21"/><wire x1="3.175" y1="-1.000" x2="-3.175" y2="-1.000" width="0.254" layer="21"/><wire x1="-3.175" y1="-1.000" x2="-3.175" y2="1.000" width="0.254" layer="21"/><text x="-3.175" y="1.5" size="1" layer="25">&gt;NAME</text></package>
-<package name="LED-5MM"><description>5 mm LED, 2.54 mm pitch</description><pad name="A" x="-1.270" y="0.000" drill="0.8" diameter="1.6" shape="square"/><pad name="K" x="1.270" y="0.000" drill="0.8" diameter="1.6"/><circle x="0" y="0" radius="2.54" width="0.254" layer="21"/><text x="-2.5" y="3" size="1" layer="25">&gt;NAME</text></package>
-<package name="TO92-INLINE"><description>TO-92, inline 2.54 mm pitch (flat face toward -Y)</description><pad name="1" x="-2.540" y="0.000" drill="0.8" diameter="1.6"/><pad name="2" x="0.000" y="0.000" drill="0.8" diameter="1.6"/><pad name="3" x="2.540" y="0.000" drill="0.8" diameter="1.6"/><wire x1="-3.200" y1="-1.300" x2="3.200" y2="-1.300" width="0.254" layer="21"/><wire x1="-3.2" y1="-1.3" x2="3.2" y2="-1.3" width="0.254" layer="21" curve="-140"/><text x="-3" y="2.5" size="1" layer="25">&gt;NAME</text></package>
-<package name="DO35"><description>DO-35 axial diode, 7.62 mm pitch (band = cathode)</description><pad name="A" x="-3.810" y="0.000" drill="0.8" diameter="1.6"/><pad name="C" x="3.810" y="0.000" drill="0.8" diameter="1.6"/><wire x1="-2.000" y1="0.900" x2="2.000" y2="0.900" width="0.254" layer="21"/><wire x1="2.000" y1="0.900" x2="2.000" y2="-0.900" width="0.254" layer="21"/><wire x1="2.000" y1="-0.900" x2="-2.000" y2="-0.900" width="0.254" layer="21"/><wire x1="-2.000" y1="-0.900" x2="-2.000" y2="0.900" width="0.254" layer="21"/><wire x1="1.400" y1="0.900" x2="1.400" y2="-0.900" width="0.254" layer="21"/><text x="-2" y="1.4" size="1" layer="25">&gt;NAME</text></package>
-<package name="CAP-RADIAL-5.08"><description>Radial ceramic/film capacitor, 5.08 mm pitch (2.54 mm parts fit with legs bent out)</description><pad name="1" x="-2.540" y="0.000" drill="0.8" diameter="1.6"/><pad name="2" x="2.540" y="0.000" drill="0.8" diameter="1.6"/><wire x1="-3.600" y1="1.300" x2="3.600" y2="1.300" width="0.254" layer="21"/><wire x1="3.600" y1="1.300" x2="3.600" y2="-1.300" width="0.254" layer="21"/><wire x1="3.600" y1="-1.300" x2="-3.600" y2="-1.300" width="0.254" layer="21"/><wire x1="-3.600" y1="-1.300" x2="-3.600" y2="1.300" width="0.254" layer="21"/><text x="-3.6" y="1.7" size="1" layer="25">&gt;NAME</text></package>
-<package name="XIAO-THT"><description>Seeed XIAO (21 x 17.8 mm), 2x7 through-hole, 15.24 mm row spacing. Pads 1-7 = D0-D6 (left, USB end first), 8-14 = 5V, GND, 3V3, D10, D9, D8, D7</description><pad name="1" x="-7.620" y="7.620" drill="1.0" diameter="1.8" shape="square"/><pad name="8" x="7.620" y="7.620" drill="1.0" diameter="1.8"/><pad name="2" x="-7.620" y="5.080" drill="1.0" diameter="1.8"/><pad name="9" x="7.620" y="5.080" drill="1.0" diameter="1.8"/><pad name="3" x="-7.620" y="2.540" drill="1.0" diameter="1.8"/><pad name="10" x="7.620" y="2.540" drill="1.0" diameter="1.8"/><pad name="4" x="-7.620" y="0.000" drill="1.0" diameter="1.8"/><pad name="11" x="7.620" y="0.000" drill="1.0" diameter="1.8"/><pad name="5" x="-7.620" y="-2.540" drill="1.0" diameter="1.8"/><pad name="12" x="7.620" y="-2.540" drill="1.0" diameter="1.8"/><pad name="6" x="-7.620" y="-5.080" drill="1.0" diameter="1.8"/><pad name="13" x="7.620" y="-5.080" drill="1.0" diameter="1.8"/><pad name="7" x="-7.620" y="-7.620" drill="1.0" diameter="1.8"/><pad name="14" x="7.620" y="-7.620" drill="1.0" diameter="1.8"/><wire x1="-8.900" y1="10.500" x2="8.900" y2="10.500" width="0.254" layer="21"/><wire x1="8.900" y1="10.500" x2="8.900" y2="-10.500" width="0.254" layer="21"/><wire x1="8.900" y1="-10.500" x2="-8.900" y2="-10.500" width="0.254" layer="21"/><wire x1="-8.900" y1="-10.500" x2="-8.900" y2="10.500" width="0.254" layer="21"/><wire x1="-4.500" y1="10.500" x2="-4.500" y2="8.000" width="0.254" layer="21"/><wire x1="-4.500" y1="8.000" x2="4.500" y2="8.000" width="0.254" layer="21"/><wire x1="4.500" y1="8.000" x2="4.500" y2="10.500" width="0.254" layer="21"/><text x="-3" y="8.6" size="1" layer="21">USB</text><text x="-8.9" y="11" size="1" layer="25">&gt;NAME</text></package>
-<package name="HDR-1X5"><description>1x5 2.54 mm header</description><pad name="1" x="0.000" y="5.080" drill="1.0" diameter="1.7" shape="square"/><pad name="2" x="0.000" y="2.540" drill="1.0" diameter="1.7"/><pad name="3" x="0.000" y="0.000" drill="1.0" diameter="1.7"/><pad name="4" x="0.000" y="-2.540" drill="1.0" diameter="1.7"/><pad name="5" x="0.000" y="-5.080" drill="1.0" diameter="1.7"/><wire x1="-1.270" y1="6.350" x2="1.270" y2="6.350" width="0.254" layer="21"/><wire x1="1.270" y1="6.350" x2="1.270" y2="-6.350" width="0.254" layer="21"/><wire x1="1.270" y1="-6.350" x2="-1.270" y2="-6.350" width="0.254" layer="21"/><wire x1="-1.270" y1="-6.350" x2="-1.270" y2="6.350" width="0.254" layer="21"/><text x="-1.27" y="7" size="1" layer="25">&gt;NAME</text></package>
-<package name="DIN5-PLACEHOLDER"><description>5-pin DIN socket, generic placeholder: pads on a 7.5 mm radius arc at 45 degree steps. Replace with the chosen socket's exact footprint and match pad numbers to its pin numbers before routing</description><pad name="1" x="-7.500" y="0.000" drill="1.3" diameter="2.4" shape="square"/><pad name="2" x="-5.303" y="5.303" drill="1.3" diameter="2.4"/><pad name="3" x="0.000" y="7.500" drill="1.3" diameter="2.4"/><pad name="4" x="5.303" y="5.303" drill="1.3" diameter="2.4"/><pad name="5" x="7.500" y="0.000" drill="1.3" diameter="2.4"/><circle x="0" y="0" radius="10.5" width="0.254" layer="21"/><text x="-4" y="-3" size="1" layer="21">DIN5</text></package>
+<package name="AXIAL-0.4IN"><description>Axial resistor, 1/4 W, 10.16 mm (0.4 in) pitch: DIN0207 (6.3 x 2.5 mm body), 0.8 mm drill, 1.6 mm pads. Refdes and value centred inside the body, refdes on top</description><pad name="1" x="-5.080" y="0.000" drill="0.8" diameter="1.6"/><pad name="2" x="5.080" y="0.000" drill="0.8" diameter="1.6"/><wire x1="-3.150" y1="1.300" x2="3.150" y2="1.300" width="0.2" layer="21"/><wire x1="3.150" y1="1.300" x2="3.150" y2="-1.300" width="0.2" layer="21"/><wire x1="3.150" y1="-1.300" x2="-3.150" y2="-1.300" width="0.2" layer="21"/><wire x1="-3.150" y1="-1.300" x2="-3.150" y2="1.300" width="0.2" layer="21"/><text x="0" y="0.12" size="0.75" layer="25" align="bottom-center">&gt;NAME</text><text x="0" y="-0.12" size="0.75" layer="21" align="top-center">&gt;VALUE</text></package>
+<package name="LED-5MM"><description>5 mm LED, 2.54 mm pitch. Square pad = cathode (pin 1, IPC-7351). Leads bent 90 degrees, body past the board edge (+y side): silkscreen shows polarity only (+ = anode, bar = cathode / flat side)</description><pad name="A" x="-1.270" y="0.000" drill="0.8" diameter="1.6"/><pad name="K" x="1.270" y="0.000" drill="0.8" diameter="1.6" shape="square"/><text x="-2.35" y="0" size="0.8" layer="21" align="center-right">+</text><wire x1="2.550" y1="-1.000" x2="2.550" y2="1.000" width="0.3" layer="21"/><text x="0" y="1.05" size="0.7" layer="25" align="bottom-center">&gt;NAME</text></package>
+<package name="TO92-EBC"><description>TO-92, inline 2.54 mm pitch, flat face toward -Y. Pads 1-3 = E, B, C (2N2222A, PN2222A, 2N3904)</description><pad name="1" x="-2.540" y="0.000" drill="0.8" diameter="1.6"/><pad name="2" x="0.000" y="0.000" drill="0.8" diameter="1.6"/><pad name="3" x="2.540" y="0.000" drill="0.8" diameter="1.6"/><wire x1="-3.200" y1="-1.300" x2="3.200" y2="-1.300" width="0.254" layer="21"/><wire x1="-3.2" y1="-1.3" x2="3.2" y2="-1.3" width="0.254" layer="21" curve="-140"/><text x="-2.54" y="-1.55" size="0.7" layer="21" align="top-center">E</text><text x="0.00" y="-1.55" size="0.7" layer="21" align="top-center">B</text><text x="2.54" y="-1.55" size="0.7" layer="21" align="top-center">C</text><text x="3.7" y="0" size="1" layer="25" align="center-left">&gt;NAME</text></package><package name="TO92-DGS"><description>TO-92, inline 2.54 mm pitch, flat face toward -Y. Pads 1-3 = D, G, S (BS170)</description><pad name="1" x="-2.540" y="0.000" drill="0.8" diameter="1.6"/><pad name="2" x="0.000" y="0.000" drill="0.8" diameter="1.6"/><pad name="3" x="2.540" y="0.000" drill="0.8" diameter="1.6"/><wire x1="-3.200" y1="-1.300" x2="3.200" y2="-1.300" width="0.254" layer="21"/><wire x1="-3.2" y1="-1.3" x2="3.2" y2="-1.3" width="0.254" layer="21" curve="-140"/><text x="-2.54" y="-1.55" size="0.7" layer="21" align="top-center">D</text><text x="0.00" y="-1.55" size="0.7" layer="21" align="top-center">G</text><text x="2.54" y="-1.55" size="0.7" layer="21" align="top-center">S</text><text x="3.7" y="0" size="1" layer="25" align="center-left">&gt;NAME</text></package>
+<package name="DO35"><description>DO-35 axial diode, 7.62 mm pitch. Square pad and heavy band = cathode (pin 1, IPC-7351)</description><pad name="A" x="-3.810" y="0.000" drill="0.8" diameter="1.6"/><pad name="C" x="3.810" y="0.000" drill="0.8" diameter="1.6" shape="square"/><wire x1="-2.000" y1="0.900" x2="2.000" y2="0.900" width="0.2" layer="21"/><wire x1="2.000" y1="0.900" x2="2.000" y2="-0.900" width="0.2" layer="21"/><wire x1="2.000" y1="-0.900" x2="-2.000" y2="-0.900" width="0.2" layer="21"/><wire x1="-2.000" y1="-0.900" x2="-2.000" y2="0.900" width="0.2" layer="21"/><rectangle x1="1.1" y1="-0.9" x2="1.7" y2="0.9" layer="21"/><text x="-0.45" y="0" size="0.75" layer="25" align="center">&gt;NAME</text></package>
+<package name="CAP-RADIAL-5.08"><description>Radial ceramic/film capacitor, 5.08 mm pitch (2.54 mm parts fit with legs bent out)</description><pad name="1" x="-2.540" y="0.000" drill="0.8" diameter="1.6"/><pad name="2" x="2.540" y="0.000" drill="0.8" diameter="1.6"/><wire x1="-3.600" y1="1.300" x2="3.600" y2="1.300" width="0.254" layer="21"/><wire x1="3.600" y1="1.300" x2="3.600" y2="-1.300" width="0.254" layer="21"/><wire x1="3.600" y1="-1.300" x2="-3.600" y2="-1.300" width="0.254" layer="21"/><wire x1="-3.600" y1="-1.300" x2="-3.600" y2="1.300" width="0.254" layer="21"/><text x="4.0" y="0" size="1" layer="25" align="center-left">&gt;NAME</text></package>
+<package name="XIAO-THT"><description>Seeed Studio XIAO ESP32-S3, through-hole. Geometry from Seeed's OPL KiCad library footprint XIAO-ESP32-S3-DIP: 2x7 pins at 2.54 mm pitch, rows 15.24 mm apart; module 21 x 17.8 mm, its outline offset 0.06 mm toward the USB end; USB-C overhangs the module edge by 1.5 mm. Pads 1-7 = D0-D6 (pad 1 at the USB end), 8-14 = 5V, GND, 3V3, D10, D9, D8, D7. Pads enlarged from Seeed's 0.889/1.524 mm to 1.0/1.8 mm so they take both the XIAO's own header pins (direct solder) and the tails of 2x 1x7 2.54 mm female headers (socketed); the inner silkscreen strips show the header bodies</description><pad name="1" x="-7.620" y="7.620" drill="1.0" diameter="1.8" shape="square"/><pad name="8" x="7.620" y="7.620" drill="1.0" diameter="1.8"/><pad name="2" x="-7.620" y="5.080" drill="1.0" diameter="1.8"/><pad name="9" x="7.620" y="5.080" drill="1.0" diameter="1.8"/><pad name="3" x="-7.620" y="2.540" drill="1.0" diameter="1.8"/><pad name="10" x="7.620" y="2.540" drill="1.0" diameter="1.8"/><pad name="4" x="-7.620" y="0.000" drill="1.0" diameter="1.8"/><pad name="11" x="7.620" y="0.000" drill="1.0" diameter="1.8"/><pad name="5" x="-7.620" y="-2.540" drill="1.0" diameter="1.8"/><pad name="12" x="7.620" y="-2.540" drill="1.0" diameter="1.8"/><pad name="6" x="-7.620" y="-5.080" drill="1.0" diameter="1.8"/><pad name="13" x="7.620" y="-5.080" drill="1.0" diameter="1.8"/><pad name="7" x="-7.620" y="-7.620" drill="1.0" diameter="1.8"/><pad name="14" x="7.620" y="-7.620" drill="1.0" diameter="1.8"/><wire x1="-8.900" y1="-10.425" x2="8.900" y2="-10.425" width="0.2" layer="21"/><wire x1="8.900" y1="-10.425" x2="8.900" y2="10.550" width="0.2" layer="21"/><wire x1="8.900" y1="10.550" x2="-8.900" y2="10.550" width="0.2" layer="21"/><wire x1="-8.900" y1="10.550" x2="-8.900" y2="-10.425" width="0.2" layer="21"/><wire x1="-4.500" y1="10.550" x2="-4.500" y2="12.050" width="0.2" layer="51"/><wire x1="-4.500" y1="12.050" x2="4.500" y2="12.050" width="0.2" layer="51"/><wire x1="4.500" y1="12.050" x2="4.500" y2="10.550" width="0.2" layer="51"/><wire x1="-6.350" y1="-8.890" x2="-6.350" y2="8.890" width="0.2" layer="21"/><wire x1="-8.900" y1="8.890" x2="-6.350" y2="8.890" width="0.2" layer="21"/><wire x1="-8.900" y1="-8.890" x2="-6.350" y2="-8.890" width="0.2" layer="21"/><wire x1="6.350" y1="-8.890" x2="6.350" y2="8.890" width="0.2" layer="21"/><wire x1="8.900" y1="8.890" x2="6.350" y2="8.890" width="0.2" layer="21"/><wire x1="8.900" y1="-8.890" x2="6.350" y2="-8.890" width="0.2" layer="21"/><text x="0" y="0.06" size="1" layer="25" rot="R180" align="center">&gt;NAME</text></package>
+<package name="HDR-1X5"><description>1x5 2.54 mm header</description><pad name="1" x="0.000" y="5.080" drill="1.0" diameter="1.7" shape="square"/><pad name="2" x="0.000" y="2.540" drill="1.0" diameter="1.7"/><pad name="3" x="0.000" y="0.000" drill="1.0" diameter="1.7"/><pad name="4" x="0.000" y="-2.540" drill="1.0" diameter="1.7"/><pad name="5" x="0.000" y="-5.080" drill="1.0" diameter="1.7"/><wire x1="-1.270" y1="6.350" x2="1.270" y2="6.350" width="0.254" layer="21"/><wire x1="1.270" y1="6.350" x2="1.270" y2="-6.350" width="0.254" layer="21"/><wire x1="1.270" y1="-6.350" x2="-1.270" y2="-6.350" width="0.254" layer="21"/><wire x1="-1.270" y1="-6.350" x2="-1.270" y2="6.350" width="0.254" layer="21"/><text x="0" y="-7.0" size="1" layer="25" rot="R90" align="center-right">&gt;NAME</text></package>
+<package name="DIN5-TC-20-0551"><description>TruConnect 20-0551 right-angle 5-pin 180 degree DIN socket (Rapid 20-0551), datasheet recommended PCB layout. Origin = middle of the socket's front face, which faces -x. Placed 0.5 mm past the board edge: silkscreen from x = 0.5 (the edge) back, the overhanging front on tDocu. Pads 1-5 = DIN pins (numbered); 6-8 = shield/retention legs (unconnected for now); two unplated location-peg holes. Pins: 1 5V, 2 Ready, 3 Zero, 4 Con, 5 Gnd (cable test 2026-10-30)</description><pad name="1" x="12.500" y="-7.500" drill="1.5" diameter="2.5" shape="square"/><pad name="2" x="12.500" y="0.000" drill="1.5" diameter="2.5"/><pad name="3" x="12.500" y="7.500" drill="1.5" diameter="2.5"/><pad name="4" x="15.000" y="-5.000" drill="1.5" diameter="2.5"/><pad name="5" x="15.000" y="5.000" drill="1.5" diameter="2.5"/><pad name="6" x="17.500" y="-7.500" drill="1.5" diameter="2.5"/><pad name="8" x="17.500" y="0.000" drill="1.5" diameter="2.5"/><pad name="7" x="17.500" y="7.500" drill="1.5" diameter="2.5"/><hole x="3.000" y="-5.000" drill="1.5"/><hole x="3.000" y="5.000" drill="1.5"/><wire x1="0.500" y1="-10.500" x2="19.000" y2="-10.500" width="0.2" layer="21"/><wire x1="19.000" y1="-10.500" x2="19.000" y2="10.500" width="0.2" layer="21"/><wire x1="19.000" y1="10.500" x2="0.500" y2="10.500" width="0.2" layer="21"/><wire x1="0.000" y1="-10.500" x2="0.500" y2="-10.500" width="0.2" layer="51"/><wire x1="0.000" y1="10.500" x2="0.500" y2="10.500" width="0.2" layer="51"/><wire x1="0.000" y1="-10.500" x2="0.000" y2="10.500" width="0.6" layer="51"/><text x="10.900" y="-5.600" size="0.7" layer="21" rot="R270">1</text><text x="10.900" y="1.900" size="0.7" layer="21" rot="R270">2</text><text x="10.900" y="9.400" size="0.7" layer="21" rot="R270">3</text><text x="13.400" y="-3.100" size="0.7" layer="21" rot="R270">4</text><text x="13.400" y="6.900" size="0.7" layer="21" rot="R270">5</text><text x="8.5" y="0" size="1" layer="25" rot="R270" align="center">&gt;NAME</text></package>
 <package name="HDR-1X6"><description>1x6 2.54 mm header</description><pad name="1" x="0.000" y="6.350" drill="1.0" diameter="1.7" shape="square"/><pad name="2" x="0.000" y="3.810" drill="1.0" diameter="1.7"/><pad name="3" x="0.000" y="1.270" drill="1.0" diameter="1.7"/><pad name="4" x="0.000" y="-1.270" drill="1.0" diameter="1.7"/><pad name="5" x="0.000" y="-3.810" drill="1.0" diameter="1.7"/><pad name="6" x="0.000" y="-6.350" drill="1.0" diameter="1.7"/><wire x1="-1.270" y1="7.620" x2="1.270" y2="7.620" width="0.254" layer="21"/><wire x1="1.270" y1="7.620" x2="1.270" y2="-7.620" width="0.254" layer="21"/><wire x1="1.270" y1="-7.620" x2="-1.270" y2="-7.620" width="0.254" layer="21"/><wire x1="-1.270" y1="-7.620" x2="-1.270" y2="7.620" width="0.254" layer="21"/><text x="-1.27" y="8.2" size="1" layer="25">&gt;NAME</text></package>
 </packages><symbols>
 <symbol name="R"><pin name="1" x="-5.080" y="0.000" visible="off" length="short" direction="pas" rot="R0"/><pin name="2" x="5.080" y="0.000" visible="off" length="short" direction="pas" rot="R180"/><wire x1="-2.540" y1="0.889" x2="2.540" y2="0.889" width="0.254" layer="94"/><wire x1="2.540" y1="0.889" x2="2.540" y2="-0.889" width="0.254" layer="94"/><wire x1="2.540" y1="-0.889" x2="-2.540" y2="-0.889" width="0.254" layer="94"/><wire x1="-2.540" y1="-0.889" x2="-2.540" y2="0.889" width="0.254" layer="94"/><text x="-2.540" y="2.770" size="1.778" layer="95">&gt;NAME</text><text x="-2.540" y="-1.548" size="1.778" layer="96">&gt;VALUE</text></symbol>
@@ -77,95 +77,95 @@
 <deviceset name="LED" prefix="LED" uservalue="yes"><description>5 mm LED</description><gates><gate name="G$1" symbol="LED" x="0" y="0"/></gates><devices><device name="" package="LED-5MM"><connects><connect gate="G$1" pin="A" pad="A"/><connect gate="G$1" pin="C" pad="K"/></connects><technologies><technology name=""/></technologies></device></devices></deviceset>
 <deviceset name="DIODE" prefix="D" uservalue="yes"><description>Small-signal diode (optional clamp)</description><gates><gate name="G$1" symbol="DIODE" x="0" y="0"/></gates><devices><device name="" package="DO35"><connects><connect gate="G$1" pin="A" pad="A"/><connect gate="G$1" pin="C" pad="C"/></connects><technologies><technology name=""/></technologies></device></devices></deviceset>
 <deviceset name="CAP" prefix="C" uservalue="yes"><description>Capacitor, radial, 5.08 mm pitch</description><gates><gate name="G$1" symbol="C" x="0" y="0"/></gates><devices><device name="" package="CAP-RADIAL-5.08"><connects><connect gate="G$1" pin="1" pad="1"/><connect gate="G$1" pin="2" pad="2"/></connects><technologies><technology name=""/></technologies></device></devices></deviceset>
-<deviceset name="2N2222A" prefix="Q" uservalue="yes"><description>NPN, TO-92, pinout E-B-C</description><gates><gate name="G$1" symbol="NPN" x="0" y="0"/></gates><devices><device name="" package="TO92-INLINE"><connects><connect gate="G$1" pin="E" pad="1"/><connect gate="G$1" pin="B" pad="2"/><connect gate="G$1" pin="C" pad="3"/></connects><technologies><technology name=""/></technologies></device></devices></deviceset>
-<deviceset name="BS170" prefix="Q" uservalue="yes"><description>N-channel MOSFET, TO-92, pinout D-G-S</description><gates><gate name="G$1" symbol="NMOS" x="0" y="0"/></gates><devices><device name="" package="TO92-INLINE"><connects><connect gate="G$1" pin="D" pad="1"/><connect gate="G$1" pin="G" pad="2"/><connect gate="G$1" pin="S" pad="3"/></connects><technologies><technology name=""/></technologies></device></devices></deviceset>
+<deviceset name="2N2222A" prefix="Q" uservalue="yes"><description>NPN, TO-92, pinout E-B-C</description><gates><gate name="G$1" symbol="NPN" x="0" y="0"/></gates><devices><device name="" package="TO92-EBC"><connects><connect gate="G$1" pin="E" pad="1"/><connect gate="G$1" pin="B" pad="2"/><connect gate="G$1" pin="C" pad="3"/></connects><technologies><technology name=""/></technologies></device></devices></deviceset>
+<deviceset name="BS170" prefix="Q" uservalue="yes"><description>N-channel MOSFET, TO-92, pinout D-G-S</description><gates><gate name="G$1" symbol="NMOS" x="0" y="0"/></gates><devices><device name="" package="TO92-DGS"><connects><connect gate="G$1" pin="D" pad="1"/><connect gate="G$1" pin="G" pad="2"/><connect gate="G$1" pin="S" pad="3"/></connects><technologies><technology name=""/></technologies></device></devices></deviceset>
 <deviceset name="XIAO_ESP32S3" prefix="U" uservalue="yes"><description>Seeed Studio XIAO ESP32-S3 (on female headers)</description><gates><gate name="G$1" symbol="XIAO" x="0" y="0"/></gates><devices><device name="" package="XIAO-THT"><connects><connect gate="G$1" pin="IO1" pad="1"/><connect gate="G$1" pin="IO2" pad="2"/><connect gate="G$1" pin="IO3" pad="3"/><connect gate="G$1" pin="IO4" pad="4"/><connect gate="G$1" pin="IO5" pad="5"/><connect gate="G$1" pin="IO6" pad="6"/><connect gate="G$1" pin="IO43" pad="7"/><connect gate="G$1" pin="5V" pad="8"/><connect gate="G$1" pin="GND" pad="9"/><connect gate="G$1" pin="3V3" pad="10"/><connect gate="G$1" pin="IO9" pad="11"/><connect gate="G$1" pin="IO8" pad="12"/><connect gate="G$1" pin="IO7" pad="13"/><connect gate="G$1" pin="IO44" pad="14"/></connects><technologies><technology name=""/></technologies></device></devices></deviceset>
 <deviceset name="MACHINE_PORT" prefix="J" uservalue="yes"><description>Fog machine remote port leads: Zero (red), Con (white), Ready (blue), 5V (black), Gnd (green)</description><gates><gate name="G$1" symbol="MACHINE" x="0" y="0"/></gates><devices><device name="" package="HDR-1X5"><connects><connect gate="G$1" pin="ZERO" pad="1"/><connect gate="G$1" pin="CON" pad="2"/><connect gate="G$1" pin="READY" pad="3"/><connect gate="G$1" pin="5V" pad="4"/><connect gate="G$1" pin="GND" pad="5"/></connects><technologies><technology name=""/></technologies></device></devices></deviceset>
-<deviceset name="DIN_PORT" prefix="J" uservalue="yes"><description>Optional 5-pin DIN socket, wired in parallel with the 1x5 remote port header. Fit one or the other</description><gates><gate name="G$1" symbol="MACHINE" x="0" y="0"/></gates><devices><device name="" package="DIN5-PLACEHOLDER"><connects><connect gate="G$1" pin="ZERO" pad="1"/><connect gate="G$1" pin="CON" pad="2"/><connect gate="G$1" pin="READY" pad="3"/><connect gate="G$1" pin="5V" pad="4"/><connect gate="G$1" pin="GND" pad="5"/></connects><technologies><technology name=""/></technologies></device></devices></deviceset>
+<deviceset name="DIN_PORT" prefix="J" uservalue="yes"><description>Optional 5-pin DIN socket, wired in parallel with the 1x5 remote port header. Fit one or the other</description><gates><gate name="G$1" symbol="MACHINE" x="0" y="0"/></gates><devices><device name="" package="DIN5-TC-20-0551"><connects><connect gate="G$1" pin="ZERO" pad="3"/><connect gate="G$1" pin="CON" pad="4"/><connect gate="G$1" pin="READY" pad="2"/><connect gate="G$1" pin="5V" pad="1"/><connect gate="G$1" pin="GND" pad="5"/></connects><technologies><technology name=""/></technologies></device></devices></deviceset>
 <deviceset name="LED_PANEL" prefix="J" uservalue="yes"><description>Header to front-panel LEDs</description><gates><gate name="G$1" symbol="LEDHDR" x="0" y="0"/></gates><devices><device name="" package="HDR-1X6"><connects><connect gate="G$1" pin="RED" pad="1"/><connect gate="G$1" pin="GREEN" pad="2"/><connect gate="G$1" pin="BLUE" pad="3"/><connect gate="G$1" pin="YELLOW" pad="4"/><connect gate="G$1" pin="WHITE" pad="5"/><connect gate="G$1" pin="GND" pad="6"/></connects><technologies><technology name=""/></technologies></device></devices></deviceset>
 </devicesets></library></libraries>
 <attributes/><variantdefs/><classes><class number="0" name="default" width="0" drill="0"/></classes>
 <parts>
 <part name="U1" library="fog_controller" deviceset="XIAO_ESP32S3" device="" value="XIAO ESP32-S3"/>
 <part name="J1" library="fog_controller" deviceset="MACHINE_PORT" device="" value="Remote port header (1x5)"/>
-<part name="J2" library="fog_controller" deviceset="DIN_PORT" device="" value="Remote port DIN socket (fit J1 or J2)"/>
-<part name="R1" library="fog_controller" deviceset="RESISTOR" device="" value="330"/>
-<part name="R2" library="fog_controller" deviceset="RESISTOR" device="" value="330"/>
-<part name="R3" library="fog_controller" deviceset="RESISTOR" device="" value="100"/>
-<part name="R4" library="fog_controller" deviceset="RESISTOR" device="" value="330"/>
-<part name="R5" library="fog_controller" deviceset="RESISTOR" device="" value="100"/>
+<part name="J2" library="fog_controller" deviceset="DIN_PORT" device="" value="DIN socket TruConnect 20-0551 (fit J1 or J2; DIN 1=5V 2=Ready 3=Zero 4=Con 5=Gnd)"/>
+<part name="R9" library="fog_controller" deviceset="RESISTOR" device="" value="330"/>
+<part name="R10" library="fog_controller" deviceset="RESISTOR" device="" value="100"/>
+<part name="R11" library="fog_controller" deviceset="RESISTOR" device="" value="330"/>
+<part name="R12" library="fog_controller" deviceset="RESISTOR" device="" value="330"/>
+<part name="R13" library="fog_controller" deviceset="RESISTOR" device="" value="100"/>
 <part name="LED1" library="fog_controller" deviceset="LED" device="" value="Red (heating)"/>
-<part name="LED2" library="fog_controller" deviceset="LED" device="" value="Green (trigger)"/>
-<part name="LED3" library="fog_controller" deviceset="LED" device="" value="Blue (ready)"/>
+<part name="LED2" library="fog_controller" deviceset="LED" device="" value="Blue (ready)"/>
+<part name="LED3" library="fog_controller" deviceset="LED" device="" value="Green (trigger)"/>
 <part name="LED4" library="fog_controller" deviceset="LED" device="" value="Yellow (error)"/>
 <part name="LED5" library="fog_controller" deviceset="LED" device="" value="White (power)"/>
-<part name="R6" library="fog_controller" deviceset="RESISTOR" device="" value="10k"/>
+<part name="R5" library="fog_controller" deviceset="RESISTOR" device="" value="10k"/>
 <part name="Q1" library="fog_controller" deviceset="2N2222A" device="" value="2N2222A"/>
-<part name="R7" library="fog_controller" deviceset="RESISTOR" device="" value="10k"/>
+<part name="R6" library="fog_controller" deviceset="RESISTOR" device="" value="10k"/>
 <part name="D1" library="fog_controller" deviceset="DIODE" device="" value="1N4148 (optional, not used)"/>
 <part name="C1" library="fog_controller" deviceset="CAP" device="" value="optional, not used (GPIO6 filter)"/>
-<part name="R8" library="fog_controller" deviceset="RESISTOR" device="" value="1k"/>
-<part name="R9" library="fog_controller" deviceset="RESISTOR" device="" value="10k"/>
+<part name="R7" library="fog_controller" deviceset="RESISTOR" device="" value="1k"/>
+<part name="R8" library="fog_controller" deviceset="RESISTOR" device="" value="10k"/>
 <part name="Q2" library="fog_controller" deviceset="BS170" device="" value="BS170"/>
-<part name="R10" library="fog_controller" deviceset="RESISTOR" device="" value="5.1k"/>
-<part name="R11" library="fog_controller" deviceset="RESISTOR" device="" value="10k"/>
-<part name="R12" library="fog_controller" deviceset="RESISTOR" device="" value="5.1k"/>
-<part name="R13" library="fog_controller" deviceset="RESISTOR" device="" value="10k"/>
+<part name="R2" library="fog_controller" deviceset="RESISTOR" device="" value="5.1k"/>
+<part name="R4" library="fog_controller" deviceset="RESISTOR" device="" value="10k"/>
+<part name="R1" library="fog_controller" deviceset="RESISTOR" device="" value="5.1k"/>
+<part name="R3" library="fog_controller" deviceset="RESISTOR" device="" value="10k"/>
 </parts><sheets><sheet><plain>
 <text x="-101.6" y="50.8" size="3.81" layer="97">Fog Machine Controller - GizmoGoody</text>
-<text x="-101.6" y="45.72" size="1.778" layer="97">Remote port: Zero=red, Con=white, Ready=blue, 5V=black, Gnd=green (adapter cable colors). Q1/Q2 TO-92 pinouts: 2N2222A E-B-C, BS170 D-G-S. J1 (header) and J2 (DIN socket) are wired in parallel: fit one. D1 and C1 are optional and not used.</text>
+<text x="-101.6" y="45.72" size="1.778" layer="97">Remote port: Zero=red, Con=white, Ready=blue, 5V=black, Gnd=green (adapter cable colors). Q1/Q2 TO-92 pinouts: 2N2222A E-B-C, BS170 D-G-S. J1 (header) and J2 (DIN socket) are wired in parallel: fit one. D1 and C1 are optional and not used. LED1-5 left to right: red, blue, green, yellow, white.</text>
 </plain><instances>
 <instance part="U1" gate="G$1" x="0.000" y="0.000"/>
 <instance part="J1" gate="G$1" x="109.220" y="0.000"/>
 <instance part="J2" gate="G$1" x="109.220" y="-30.000"/>
-<instance part="R1" gate="G$1" x="-60.960" y="25.400"/>
-<instance part="R2" gate="G$1" x="-60.960" y="15.240"/>
-<instance part="R3" gate="G$1" x="-60.960" y="5.080"/>
-<instance part="R4" gate="G$1" x="-60.960" y="-5.080"/>
-<instance part="R5" gate="G$1" x="-60.960" y="-15.240"/>
+<instance part="R9" gate="G$1" x="-60.960" y="25.400"/>
+<instance part="R10" gate="G$1" x="-60.960" y="15.240"/>
+<instance part="R11" gate="G$1" x="-60.960" y="5.080"/>
+<instance part="R12" gate="G$1" x="-60.960" y="-5.080"/>
+<instance part="R13" gate="G$1" x="-60.960" y="-15.240"/>
 <instance part="LED1" gate="G$1" x="-93.980" y="25.400"/>
 <instance part="LED2" gate="G$1" x="-93.980" y="15.240"/>
 <instance part="LED3" gate="G$1" x="-93.980" y="5.080"/>
 <instance part="LED4" gate="G$1" x="-93.980" y="-5.080"/>
 <instance part="LED5" gate="G$1" x="-93.980" y="-15.240"/>
-<instance part="R6" gate="G$1" x="-60.960" y="-45.720"/>
+<instance part="R5" gate="G$1" x="-60.960" y="-45.720"/>
 <instance part="Q1" gate="G$1" x="-35.560" y="-45.720"/>
-<instance part="R7" gate="G$1" x="-10.160" y="-35.560"/>
+<instance part="R6" gate="G$1" x="-10.160" y="-35.560"/>
 <instance part="D1" gate="G$1" x="-60.960" y="-60.960"/>
 <instance part="C1" gate="G$1" x="-10.160" y="-55.880"/>
-<instance part="R8" gate="G$1" x="45.720" y="-40.640"/>
-<instance part="R9" gate="G$1" x="45.720" y="-55.880"/>
+<instance part="R7" gate="G$1" x="45.720" y="-40.640"/>
+<instance part="R8" gate="G$1" x="45.720" y="-55.880"/>
 <instance part="Q2" gate="G$1" x="76.200" y="-40.640"/>
-<instance part="R10" gate="G$1" x="45.720" y="25.400"/>
-<instance part="R11" gate="G$1" x="45.720" y="15.240"/>
-<instance part="R12" gate="G$1" x="45.720" y="0.000"/>
-<instance part="R13" gate="G$1" x="45.720" y="-10.160"/>
+<instance part="R2" gate="G$1" x="45.720" y="25.400"/>
+<instance part="R4" gate="G$1" x="45.720" y="15.240"/>
+<instance part="R1" gate="G$1" x="45.720" y="0.000"/>
+<instance part="R3" gate="G$1" x="45.720" y="-10.160"/>
 </instances><busses/><nets>
 <net name="LED_RED_IO" class="0">
 <segment><pinref part="U1" gate="G$1" pin="IO1"/><wire x1="-15.240" y1="7.620" x2="-20.320" y2="7.620" width="0.1524" layer="91"/><label x="-20.320" y="7.620" size="1.27" layer="95" rot="R180" xref="no"/></segment>
-<segment><pinref part="R1" gate="G$1" pin="1"/><wire x1="-66.040" y1="25.400" x2="-71.120" y2="25.400" width="0.1524" layer="91"/><label x="-71.120" y="25.400" size="1.27" layer="95" rot="R180" xref="no"/></segment>
-</net>
-<net name="LED_GREEN_IO" class="0">
-<segment><pinref part="U1" gate="G$1" pin="IO2"/><wire x1="-15.240" y1="5.080" x2="-20.320" y2="5.080" width="0.1524" layer="91"/><label x="-20.320" y="5.080" size="1.27" layer="95" rot="R180" xref="no"/></segment>
-<segment><pinref part="R2" gate="G$1" pin="1"/><wire x1="-66.040" y1="15.240" x2="-71.120" y2="15.240" width="0.1524" layer="91"/><label x="-71.120" y="15.240" size="1.27" layer="95" rot="R180" xref="no"/></segment>
+<segment><pinref part="R9" gate="G$1" pin="2"/><wire x1="-66.040" y1="25.400" x2="-71.120" y2="25.400" width="0.1524" layer="91"/><label x="-71.120" y="25.400" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 </net>
 <net name="LED_BLUE_IO" class="0">
+<segment><pinref part="U1" gate="G$1" pin="IO2"/><wire x1="-15.240" y1="5.080" x2="-20.320" y2="5.080" width="0.1524" layer="91"/><label x="-20.320" y="5.080" size="1.27" layer="95" rot="R180" xref="no"/></segment>
+<segment><pinref part="R10" gate="G$1" pin="2"/><wire x1="-66.040" y1="15.240" x2="-71.120" y2="15.240" width="0.1524" layer="91"/><label x="-71.120" y="15.240" size="1.27" layer="95" rot="R180" xref="no"/></segment>
+</net>
+<net name="LED_GREEN_IO" class="0">
 <segment><pinref part="U1" gate="G$1" pin="IO3"/><wire x1="-15.240" y1="2.540" x2="-20.320" y2="2.540" width="0.1524" layer="91"/><label x="-20.320" y="2.540" size="1.27" layer="95" rot="R180" xref="no"/></segment>
-<segment><pinref part="R3" gate="G$1" pin="1"/><wire x1="-66.040" y1="5.080" x2="-71.120" y2="5.080" width="0.1524" layer="91"/><label x="-71.120" y="5.080" size="1.27" layer="95" rot="R180" xref="no"/></segment>
+<segment><pinref part="R11" gate="G$1" pin="2"/><wire x1="-66.040" y1="5.080" x2="-71.120" y2="5.080" width="0.1524" layer="91"/><label x="-71.120" y="5.080" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 </net>
 <net name="LED_YELLOW_IO" class="0">
 <segment><pinref part="U1" gate="G$1" pin="IO4"/><wire x1="-15.240" y1="0.000" x2="-20.320" y2="0.000" width="0.1524" layer="91"/><label x="-20.320" y="0.000" size="1.27" layer="95" rot="R180" xref="no"/></segment>
-<segment><pinref part="R4" gate="G$1" pin="1"/><wire x1="-66.040" y1="-5.080" x2="-71.120" y2="-5.080" width="0.1524" layer="91"/><label x="-71.120" y="-5.080" size="1.27" layer="95" rot="R180" xref="no"/></segment>
+<segment><pinref part="R12" gate="G$1" pin="2"/><wire x1="-66.040" y1="-5.080" x2="-71.120" y2="-5.080" width="0.1524" layer="91"/><label x="-71.120" y="-5.080" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 </net>
 <net name="LED_WHITE_IO" class="0">
 <segment><pinref part="U1" gate="G$1" pin="IO5"/><wire x1="-15.240" y1="-2.540" x2="-20.320" y2="-2.540" width="0.1524" layer="91"/><label x="-20.320" y="-2.540" size="1.27" layer="95" rot="R180" xref="no"/></segment>
-<segment><pinref part="R5" gate="G$1" pin="1"/><wire x1="-66.040" y1="-15.240" x2="-71.120" y2="-15.240" width="0.1524" layer="91"/><label x="-71.120" y="-15.240" size="1.27" layer="95" rot="R180" xref="no"/></segment>
+<segment><pinref part="R13" gate="G$1" pin="2"/><wire x1="-66.040" y1="-15.240" x2="-71.120" y2="-15.240" width="0.1524" layer="91"/><label x="-71.120" y="-15.240" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 </net>
 <net name="ZC" class="0">
 <segment><pinref part="U1" gate="G$1" pin="IO6"/><wire x1="-15.240" y1="-5.080" x2="-20.320" y2="-5.080" width="0.1524" layer="91"/><label x="-20.320" y="-5.080" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 <segment><pinref part="Q1" gate="G$1" pin="C"/><wire x1="-33.020" y1="-40.640" x2="-33.020" y2="-35.560" width="0.1524" layer="91"/><label x="-33.020" y="-35.560" size="1.27" layer="95" rot="R90" xref="no"/></segment>
-<segment><pinref part="R7" gate="G$1" pin="2"/><wire x1="-5.080" y1="-35.560" x2="0.000" y2="-35.560" width="0.1524" layer="91"/><label x="0.000" y="-35.560" size="1.27" layer="95" rot="R0" xref="no"/></segment>
-<segment><pinref part="C1" gate="G$1" pin="2"/><wire x1="-5.080" y1="-55.880" x2="0.000" y2="-55.880" width="0.1524" layer="91"/><label x="0.000" y="-55.880" size="1.27" layer="95" rot="R0" xref="no"/></segment>
+<segment><pinref part="R6" gate="G$1" pin="2"/><wire x1="-5.080" y1="-35.560" x2="0.000" y2="-35.560" width="0.1524" layer="91"/><label x="0.000" y="-35.560" size="1.27" layer="95" rot="R0" xref="no"/></segment>
+<segment><pinref part="C1" gate="G$1" pin="1"/><wire x1="-5.080" y1="-55.880" x2="0.000" y2="-55.880" width="0.1524" layer="91"/><label x="0.000" y="-55.880" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 </net>
 <net name="GND" class="0">
 <segment><pinref part="U1" gate="G$1" pin="GND"/><wire x1="15.240" y1="5.080" x2="20.320" y2="5.080" width="0.1524" layer="91"/><label x="20.320" y="5.080" size="1.27" layer="95" rot="R0" xref="no"/></segment>
@@ -177,34 +177,34 @@
 <segment><pinref part="LED5" gate="G$1" pin="C"/><wire x1="-88.900" y1="-15.240" x2="-83.820" y2="-15.240" width="0.1524" layer="91"/><label x="-83.820" y="-15.240" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 <segment><pinref part="Q1" gate="G$1" pin="E"/><wire x1="-33.020" y1="-50.800" x2="-33.020" y2="-55.880" width="0.1524" layer="91"/><label x="-33.020" y="-55.880" size="1.27" layer="95" rot="R270" xref="no"/></segment>
 <segment><pinref part="D1" gate="G$1" pin="A"/><wire x1="-66.040" y1="-60.960" x2="-71.120" y2="-60.960" width="0.1524" layer="91"/><label x="-71.120" y="-60.960" size="1.27" layer="95" rot="R180" xref="no"/></segment>
-<segment><pinref part="C1" gate="G$1" pin="1"/><wire x1="-15.240" y1="-55.880" x2="-20.320" y2="-55.880" width="0.1524" layer="91"/><label x="-20.320" y="-55.880" size="1.27" layer="95" rot="R180" xref="no"/></segment>
-<segment><pinref part="R9" gate="G$1" pin="2"/><wire x1="50.800" y1="-55.880" x2="55.880" y2="-55.880" width="0.1524" layer="91"/><label x="55.880" y="-55.880" size="1.27" layer="95" rot="R0" xref="no"/></segment>
+<segment><pinref part="C1" gate="G$1" pin="2"/><wire x1="-15.240" y1="-55.880" x2="-20.320" y2="-55.880" width="0.1524" layer="91"/><label x="-20.320" y="-55.880" size="1.27" layer="95" rot="R180" xref="no"/></segment>
+<segment><pinref part="R8" gate="G$1" pin="1"/><wire x1="50.800" y1="-55.880" x2="55.880" y2="-55.880" width="0.1524" layer="91"/><label x="55.880" y="-55.880" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 <segment><pinref part="Q2" gate="G$1" pin="S"/><wire x1="78.740" y1="-45.720" x2="78.740" y2="-50.800" width="0.1524" layer="91"/><label x="78.740" y="-50.800" size="1.27" layer="95" rot="R270" xref="no"/></segment>
-<segment><pinref part="R11" gate="G$1" pin="2"/><wire x1="50.800" y1="15.240" x2="55.880" y2="15.240" width="0.1524" layer="91"/><label x="55.880" y="15.240" size="1.27" layer="95" rot="R0" xref="no"/></segment>
-<segment><pinref part="R13" gate="G$1" pin="2"/><wire x1="50.800" y1="-10.160" x2="55.880" y2="-10.160" width="0.1524" layer="91"/><label x="55.880" y="-10.160" size="1.27" layer="95" rot="R0" xref="no"/></segment>
+<segment><pinref part="R4" gate="G$1" pin="1"/><wire x1="50.800" y1="15.240" x2="55.880" y2="15.240" width="0.1524" layer="91"/><label x="55.880" y="15.240" size="1.27" layer="95" rot="R0" xref="no"/></segment>
+<segment><pinref part="R3" gate="G$1" pin="1"/><wire x1="50.800" y1="-10.160" x2="55.880" y2="-10.160" width="0.1524" layer="91"/><label x="55.880" y="-10.160" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 <segment><pinref part="J2" gate="G$1" pin="GND"/><wire x1="114.300" y1="-35.080" x2="119.380" y2="-35.080" width="0.1524" layer="91"/><label x="119.380" y="-35.080" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 </net>
 <net name="+3V3" class="0">
 <segment><pinref part="U1" gate="G$1" pin="3V3"/><wire x1="15.240" y1="2.540" x2="20.320" y2="2.540" width="0.1524" layer="91"/><label x="20.320" y="2.540" size="1.27" layer="95" rot="R0" xref="no"/></segment>
-<segment><pinref part="R7" gate="G$1" pin="1"/><wire x1="-15.240" y1="-35.560" x2="-20.320" y2="-35.560" width="0.1524" layer="91"/><label x="-20.320" y="-35.560" size="1.27" layer="95" rot="R180" xref="no"/></segment>
+<segment><pinref part="R6" gate="G$1" pin="1"/><wire x1="-15.240" y1="-35.560" x2="-20.320" y2="-35.560" width="0.1524" layer="91"/><label x="-20.320" y="-35.560" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 </net>
 <net name="PWR_SENSE" class="0">
 <segment><pinref part="U1" gate="G$1" pin="IO9"/><wire x1="15.240" y1="0.000" x2="20.320" y2="0.000" width="0.1524" layer="91"/><label x="20.320" y="0.000" size="1.27" layer="95" rot="R0" xref="no"/></segment>
-<segment><pinref part="R12" gate="G$1" pin="2"/><wire x1="50.800" y1="0.000" x2="55.880" y2="0.000" width="0.1524" layer="91"/><label x="55.880" y="0.000" size="1.27" layer="95" rot="R0" xref="no"/></segment>
-<segment><pinref part="R13" gate="G$1" pin="1"/><wire x1="40.640" y1="-10.160" x2="35.560" y2="-10.160" width="0.1524" layer="91"/><label x="35.560" y="-10.160" size="1.27" layer="95" rot="R180" xref="no"/></segment>
+<segment><pinref part="R1" gate="G$1" pin="1"/><wire x1="50.800" y1="0.000" x2="55.880" y2="0.000" width="0.1524" layer="91"/><label x="55.880" y="0.000" size="1.27" layer="95" rot="R0" xref="no"/></segment>
+<segment><pinref part="R3" gate="G$1" pin="2"/><wire x1="40.640" y1="-10.160" x2="35.560" y2="-10.160" width="0.1524" layer="91"/><label x="35.560" y="-10.160" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 </net>
 <net name="READY" class="0">
 <segment><pinref part="U1" gate="G$1" pin="IO8"/><wire x1="15.240" y1="-2.540" x2="20.320" y2="-2.540" width="0.1524" layer="91"/><label x="20.320" y="-2.540" size="1.27" layer="95" rot="R0" xref="no"/></segment>
-<segment><pinref part="R10" gate="G$1" pin="2"/><wire x1="50.800" y1="25.400" x2="55.880" y2="25.400" width="0.1524" layer="91"/><label x="55.880" y="25.400" size="1.27" layer="95" rot="R0" xref="no"/></segment>
-<segment><pinref part="R11" gate="G$1" pin="1"/><wire x1="40.640" y1="15.240" x2="35.560" y2="15.240" width="0.1524" layer="91"/><label x="35.560" y="15.240" size="1.27" layer="95" rot="R180" xref="no"/></segment>
+<segment><pinref part="R2" gate="G$1" pin="1"/><wire x1="50.800" y1="25.400" x2="55.880" y2="25.400" width="0.1524" layer="91"/><label x="55.880" y="25.400" size="1.27" layer="95" rot="R0" xref="no"/></segment>
+<segment><pinref part="R4" gate="G$1" pin="2"/><wire x1="40.640" y1="15.240" x2="35.560" y2="15.240" width="0.1524" layer="91"/><label x="35.560" y="15.240" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 </net>
 <net name="TRIG" class="0">
 <segment><pinref part="U1" gate="G$1" pin="IO7"/><wire x1="15.240" y1="-5.080" x2="20.320" y2="-5.080" width="0.1524" layer="91"/><label x="20.320" y="-5.080" size="1.27" layer="95" rot="R0" xref="no"/></segment>
-<segment><pinref part="R8" gate="G$1" pin="1"/><wire x1="40.640" y1="-40.640" x2="35.560" y2="-40.640" width="0.1524" layer="91"/><label x="35.560" y="-40.640" size="1.27" layer="95" rot="R180" xref="no"/></segment>
+<segment><pinref part="R7" gate="G$1" pin="1"/><wire x1="40.640" y1="-40.640" x2="35.560" y2="-40.640" width="0.1524" layer="91"/><label x="35.560" y="-40.640" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 </net>
 <net name="ZERO_IN" class="0">
 <segment><pinref part="J1" gate="G$1" pin="ZERO"/><wire x1="114.300" y1="5.080" x2="119.380" y2="5.080" width="0.1524" layer="91"/><label x="119.380" y="5.080" size="1.27" layer="95" rot="R0" xref="no"/></segment>
-<segment><pinref part="R6" gate="G$1" pin="1"/><wire x1="-66.040" y1="-45.720" x2="-71.120" y2="-45.720" width="0.1524" layer="91"/><label x="-71.120" y="-45.720" size="1.27" layer="95" rot="R180" xref="no"/></segment>
+<segment><pinref part="R5" gate="G$1" pin="1"/><wire x1="-66.040" y1="-45.720" x2="-71.120" y2="-45.720" width="0.1524" layer="91"/><label x="-71.120" y="-45.720" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 <segment><pinref part="J2" gate="G$1" pin="ZERO"/><wire x1="114.300" y1="-24.920" x2="119.380" y2="-24.920" width="0.1524" layer="91"/><label x="119.380" y="-24.920" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 </net>
 <net name="CON" class="0">
@@ -214,42 +214,42 @@
 </net>
 <net name="READY_IN" class="0">
 <segment><pinref part="J1" gate="G$1" pin="READY"/><wire x1="114.300" y1="0.000" x2="119.380" y2="0.000" width="0.1524" layer="91"/><label x="119.380" y="0.000" size="1.27" layer="95" rot="R0" xref="no"/></segment>
-<segment><pinref part="R10" gate="G$1" pin="1"/><wire x1="40.640" y1="25.400" x2="35.560" y2="25.400" width="0.1524" layer="91"/><label x="35.560" y="25.400" size="1.27" layer="95" rot="R180" xref="no"/></segment>
+<segment><pinref part="R2" gate="G$1" pin="2"/><wire x1="40.640" y1="25.400" x2="35.560" y2="25.400" width="0.1524" layer="91"/><label x="35.560" y="25.400" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 <segment><pinref part="J2" gate="G$1" pin="READY"/><wire x1="114.300" y1="-30.000" x2="119.380" y2="-30.000" width="0.1524" layer="91"/><label x="119.380" y="-30.000" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 </net>
 <net name="PWR_IN" class="0">
 <segment><pinref part="J1" gate="G$1" pin="5V"/><wire x1="114.300" y1="-2.540" x2="119.380" y2="-2.540" width="0.1524" layer="91"/><label x="119.380" y="-2.540" size="1.27" layer="95" rot="R0" xref="no"/></segment>
-<segment><pinref part="R12" gate="G$1" pin="1"/><wire x1="40.640" y1="0.000" x2="35.560" y2="0.000" width="0.1524" layer="91"/><label x="35.560" y="0.000" size="1.27" layer="95" rot="R180" xref="no"/></segment>
+<segment><pinref part="R1" gate="G$1" pin="2"/><wire x1="40.640" y1="0.000" x2="35.560" y2="0.000" width="0.1524" layer="91"/><label x="35.560" y="0.000" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 <segment><pinref part="J2" gate="G$1" pin="5V"/><wire x1="114.300" y1="-32.540" x2="119.380" y2="-32.540" width="0.1524" layer="91"/><label x="119.380" y="-32.540" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 </net>
 <net name="LED_RED" class="0">
-<segment><pinref part="R1" gate="G$1" pin="2"/><wire x1="-55.880" y1="25.400" x2="-50.800" y2="25.400" width="0.1524" layer="91"/><label x="-50.800" y="25.400" size="1.27" layer="95" rot="R0" xref="no"/></segment>
+<segment><pinref part="R9" gate="G$1" pin="1"/><wire x1="-55.880" y1="25.400" x2="-50.800" y2="25.400" width="0.1524" layer="91"/><label x="-50.800" y="25.400" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 <segment><pinref part="LED1" gate="G$1" pin="A"/><wire x1="-99.060" y1="25.400" x2="-104.140" y2="25.400" width="0.1524" layer="91"/><label x="-104.140" y="25.400" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 </net>
-<net name="LED_GREEN" class="0">
-<segment><pinref part="R2" gate="G$1" pin="2"/><wire x1="-55.880" y1="15.240" x2="-50.800" y2="15.240" width="0.1524" layer="91"/><label x="-50.800" y="15.240" size="1.27" layer="95" rot="R0" xref="no"/></segment>
+<net name="LED_BLUE" class="0">
+<segment><pinref part="R10" gate="G$1" pin="1"/><wire x1="-55.880" y1="15.240" x2="-50.800" y2="15.240" width="0.1524" layer="91"/><label x="-50.800" y="15.240" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 <segment><pinref part="LED2" gate="G$1" pin="A"/><wire x1="-99.060" y1="15.240" x2="-104.140" y2="15.240" width="0.1524" layer="91"/><label x="-104.140" y="15.240" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 </net>
-<net name="LED_BLUE" class="0">
-<segment><pinref part="R3" gate="G$1" pin="2"/><wire x1="-55.880" y1="5.080" x2="-50.800" y2="5.080" width="0.1524" layer="91"/><label x="-50.800" y="5.080" size="1.27" layer="95" rot="R0" xref="no"/></segment>
+<net name="LED_GREEN" class="0">
+<segment><pinref part="R11" gate="G$1" pin="1"/><wire x1="-55.880" y1="5.080" x2="-50.800" y2="5.080" width="0.1524" layer="91"/><label x="-50.800" y="5.080" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 <segment><pinref part="LED3" gate="G$1" pin="A"/><wire x1="-99.060" y1="5.080" x2="-104.140" y2="5.080" width="0.1524" layer="91"/><label x="-104.140" y="5.080" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 </net>
 <net name="LED_YELLOW" class="0">
-<segment><pinref part="R4" gate="G$1" pin="2"/><wire x1="-55.880" y1="-5.080" x2="-50.800" y2="-5.080" width="0.1524" layer="91"/><label x="-50.800" y="-5.080" size="1.27" layer="95" rot="R0" xref="no"/></segment>
+<segment><pinref part="R12" gate="G$1" pin="1"/><wire x1="-55.880" y1="-5.080" x2="-50.800" y2="-5.080" width="0.1524" layer="91"/><label x="-50.800" y="-5.080" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 <segment><pinref part="LED4" gate="G$1" pin="A"/><wire x1="-99.060" y1="-5.080" x2="-104.140" y2="-5.080" width="0.1524" layer="91"/><label x="-104.140" y="-5.080" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 </net>
 <net name="LED_WHITE" class="0">
-<segment><pinref part="R5" gate="G$1" pin="2"/><wire x1="-55.880" y1="-15.240" x2="-50.800" y2="-15.240" width="0.1524" layer="91"/><label x="-50.800" y="-15.240" size="1.27" layer="95" rot="R0" xref="no"/></segment>
+<segment><pinref part="R13" gate="G$1" pin="1"/><wire x1="-55.880" y1="-15.240" x2="-50.800" y2="-15.240" width="0.1524" layer="91"/><label x="-50.800" y="-15.240" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 <segment><pinref part="LED5" gate="G$1" pin="A"/><wire x1="-99.060" y1="-15.240" x2="-104.140" y2="-15.240" width="0.1524" layer="91"/><label x="-104.140" y="-15.240" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 </net>
 <net name="Q1_BASE" class="0">
-<segment><pinref part="R6" gate="G$1" pin="2"/><wire x1="-55.880" y1="-45.720" x2="-50.800" y2="-45.720" width="0.1524" layer="91"/><label x="-50.800" y="-45.720" size="1.27" layer="95" rot="R0" xref="no"/></segment>
+<segment><pinref part="R5" gate="G$1" pin="2"/><wire x1="-55.880" y1="-45.720" x2="-50.800" y2="-45.720" width="0.1524" layer="91"/><label x="-50.800" y="-45.720" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 <segment><pinref part="Q1" gate="G$1" pin="B"/><wire x1="-40.640" y1="-45.720" x2="-45.720" y2="-45.720" width="0.1524" layer="91"/><label x="-45.720" y="-45.720" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 <segment><pinref part="D1" gate="G$1" pin="C"/><wire x1="-55.880" y1="-60.960" x2="-50.800" y2="-60.960" width="0.1524" layer="91"/><label x="-50.800" y="-60.960" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 </net>
 <net name="GATE" class="0">
-<segment><pinref part="R8" gate="G$1" pin="2"/><wire x1="50.800" y1="-40.640" x2="55.880" y2="-40.640" width="0.1524" layer="91"/><label x="55.880" y="-40.640" size="1.27" layer="95" rot="R0" xref="no"/></segment>
-<segment><pinref part="R9" gate="G$1" pin="1"/><wire x1="40.640" y1="-55.880" x2="35.560" y2="-55.880" width="0.1524" layer="91"/><label x="35.560" y="-55.880" size="1.27" layer="95" rot="R180" xref="no"/></segment>
+<segment><pinref part="R7" gate="G$1" pin="2"/><wire x1="50.800" y1="-40.640" x2="55.880" y2="-40.640" width="0.1524" layer="91"/><label x="55.880" y="-40.640" size="1.27" layer="95" rot="R0" xref="no"/></segment>
+<segment><pinref part="R8" gate="G$1" pin="2"/><wire x1="40.640" y1="-55.880" x2="35.560" y2="-55.880" width="0.1524" layer="91"/><label x="35.560" y="-55.880" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 <segment><pinref part="Q2" gate="G$1" pin="G"/><wire x1="71.120" y1="-40.640" x2="66.040" y2="-40.640" width="0.1524" layer="91"/><label x="66.040" y="-40.640" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 </net>
 </nets></sheet></sheets></schematic></drawing></eagle>

@@ -18,7 +18,7 @@ _📷 Photo coming soon: the controller on the fog machine._
 | Heater detection | ✅ Working |
 | Breadboard prototype | ✅ Done |
 | Perfboard build | ✅ Done, in daily use |
-| Circuit board (PCB) | 🛠️ Designing: parts placed, not yet routed |
+| Circuit board (PCB) | 🛠️ Parts placed (50 × 50 mm), routing next |
 | Case | 🛠️ Designing (will be on Printables) |
 | Board ordering link | ⏳ After the PCB is tested |
 
@@ -26,6 +26,7 @@ _📷 Photo coming soon: the controller on the fog machine._
 
 | Date | Update |
 | --- | --- |
+| 2026-10-29 | **Circuit-board firmware 0.1.1** ([`fogmachinecontroller-pcb.yaml`](firmware/fogmachinecontroller-pcb.yaml)): blue and green LED pins swapped to match the board. The perfboard firmware stays 0.1.0. Board placement final (50 × 50 mm) |
 | 2026-10-27 | **Firmware 0.1.0.** Three Output Methods (Volumetric, Stroke, Phase) with a calibration table and an in-firmware calibration run; heater detection from mains sag; three devices in Home Assistant; no-Zero fallback with a notification |
 | 2026-10-23 | Repo created. Firmware, Home Assistant files, schematic, and first PCB placement published |
 | 2026-10-22 | Zero-cross input added; first variable-output build |
@@ -60,16 +61,28 @@ Everything here is 5 V or less. Nothing touches the machine's mains wiring; the 
 
 I couldn't find a pinout anywhere, so I worked it out with a multimeter, then confirmed the names from the labels printed on the FC-T remote's circuit board.
 
-| FC-T label | Function | My cable's lead | Measured |
-| --- | --- | --- | --- |
-| Gnd | Ground | Green | |
-| 5V | 5 V from the machine (low current; can't power an ESP32) | Black | ~5.0 V when the machine is on |
-| Ready | High when the heater is ready | Blue | ~700 Ω source impedance |
-| Con | Fog trigger | White | ~5 V at idle |
-| Zero | Mains zero-cross reference | Red | 1.51 VAC unloaded, 1.37 VAC into 10k, 60 Hz, 0 VDC |
+| DIN pin | FC-T label | Function | My cable's lead | Measured |
+| --- | --- | --- | --- | --- |
+| 1 | 5V | 5 V from the machine (low current; can't power an ESP32) | Black | ~5.0 V when the machine is on |
+| 2 | Ready | High when the heater is ready | Blue | ~700 Ω source impedance |
+| 3 | Zero | Mains zero-cross reference | Red | 1.51 VAC unloaded, 1.37 VAC into 10k, 60 Hz, 0 VDC |
+| 4 | Con | Fog trigger | White | ~5 V at idle |
+| 5 | Gnd | Ground | Green | |
+
+DIN pin numbers are the standard 5-pin 180° numbering (as on a MIDI cable). With the notch up:
+
+```
+Plug, looking at the pins:      1   4   2   5   3
+Socket, looking into the holes: 3   5   2   4   1
+```
+
+A plug face is the mirror image of a socket face. A normal straight-through MIDI cable connects pin 1 to pin 1 and so on, so both of its plugs read the same.
 
 > [!TIP]
-> Wire colors differ between cables (the FC-T's internal wires don't match mine). Always go by pin function.
+> Wire colors differ between cables (the FC-T's internal wires don't match mine). Always go by pin number.
+
+> [!WARNING]
+> Pin 2 carries Ready here, not a shield as in MIDI. Some MIDI cables tie pin 2 to the metal plug shell. Check yours with a meter (pin 2 to shell should be open) before using it, especially with the DIN socket.
 
 **Con** is the trigger. The machine holds it at about 5 V; pull it to ground and the pump runs. A small MOSFET (BS170) does the pulling.
 
@@ -90,23 +103,24 @@ I couldn't find a pinout anywhere, so I worked it out with a multimeter, then co
 | 5 mm LEDs | 5 | Red, green, blue, yellow, white |
 | 5-pin DIN cable | 1 | All 5 pins wired. Most MIDI cables only wire 3! |
 | 1×5 female header (or 5-pin DIN socket) | 1 | Remote port connection on the circuit board. You solder whichever suits you |
+| Cable tie, 2.5 mm wide (optional) | 1 | Strain relief for the wires on the 1×5 header |
 | Perfboard | 1 | Until the PCB is ready |
 
 ## Circuit
 
 ![Schematic](docs/images/schematic.svg)
 
-| GPIO | XIAO pad | Function |
-| --- | --- | --- |
-| 1 | D0 | Red LED: heater on |
-| 2 | D1 | Green LED: trigger active |
-| 3 | D2 | Blue LED: ready |
-| 4 | D3 | Yellow LED: error |
-| 5 | D4 | White LED: machine power |
-| 6 | D5 | Zero-cross input |
-| 7 | D8 | Trigger (BS170 gate) |
-| 8 | D9 | Ready input |
-| 9 | D10 | Power sense |
+| GPIO | XIAO pad | Perfboard (firmware 0.1.0) | Circuit board (PCB firmware 0.1.1) |
+| --- | --- | --- | --- |
+| 1 | D0 | Red LED: heater on | same |
+| 2 | D1 | Green LED: trigger active | **Blue LED: ready** |
+| 3 | D2 | Blue LED: ready | **Green LED: trigger active** |
+| 4 | D3 | Yellow LED: error | same |
+| 5 | D4 | White LED: machine power | same |
+| 6 | D5 | Zero-cross input | same |
+| 7 | D8 | Trigger (BS170 gate) | same |
+| 8 | D9 | Ready input | same |
+| 9 | D10 | Power sense | same |
 
 > [!WARNING]
 > The XIAO's silkscreen uses D-numbers, not GPIO numbers. Check every wire against this table.
@@ -138,13 +152,17 @@ The XIAO and LEDs sit in female headers on top; the resistors and wiring are on 
 
 ## Circuit board
 
-🛠️ **In progress.** Parts are placed on an 88 × 45 mm two-layer board, matching firmware 0.1.0's GPIO map; traces aren't routed yet. It includes the Zero input stage.
+🛠️ **In progress.** Placement is done on a 50 × 50 mm two-layer board, matching the GPIO map above (circuit-board column); traces aren't routed yet. It includes the Zero input stage.
 
-- **Remote port:** the board has pads for both a 1×5 pin header and a 5-pin DIN socket, wired to the same five signals. Solder one or the other, not both. The DIN footprint is a generic placeholder until I choose the socket, and it needs a fully wired 5-pin cable.
+- **Layout:** USB-C and the remote port face the bottom edge; the five LEDs sit along the top edge with their leads bent 90° so they point up. M2 screws in the four corners. The XIAO can be soldered straight to the board or plugged into female headers; its USB-C port sticks out 1.5 mm past the edge and the DIN socket 0.5 mm.
+- **LEDs on the board:** red, blue, green, yellow, white, left to right. Blue and green are swapped compared with the perfboard, so the board needs the circuit-board firmware ([`firmware/fogmachinecontroller-pcb.yaml`](firmware/fogmachinecontroller-pcb.yaml), 0.1.1).
+- **Extras:** two pairs of cable-tie slots that hold the remote cable (a standard 2.5 mm tie around a 6 mm MIDI cable) when the header is used, and the revision etched in copper.
+- **Fitting the LEDs:** bend the leads at least 2 mm from the LED body and solder the LEDs with a printed alignment comb that holds them straight and evenly spaced. Then mount the board and fix each LED in its case hole with clear epoxy or hot glue; superglue can fog clear LEDs. Optional: snap-in 5 mm LED clips in the case wall instead of glue.
+- **Remote port:** the board has pads for both a 1×5 pin header and a 5-pin DIN socket (right-angle), wired to the same five signals in the standard pin order above. Solder one or the other, not both. The DIN socket needs a fully wired 5-pin cable. The footprint is currently the TruConnect 20-0551's; it will be redrawn for the uxcell 5-pin DIN PCB socket (Amazon) once I've measured one.
 - **Optional spots, left empty and not used:** a 1N4148 across the transistor's base–emitter (D1) and a small filter capacitor on GPIO6 (C1). Neither was needed in testing.
 - **Left out for 0.1.0:** static-shock protection on the remote port pins (my perfboard has run daily without it) and capacitors on the machine's 5V line (the board only senses that pin, it takes no power from it).
 
-The image below shows the earlier 64 × 45 mm placement, before the DIN socket was added.
+Current placement (rendered from the `.brd` by `hardware/render_board.py`; yellow lines are connections still to route):
 
 ![Board placement](docs/images/board-placement.png)
 
@@ -158,7 +176,14 @@ The design files are in [`hardware/`](hardware/) as EAGLE `.sch` and `.brd` file
 
 **Current version: 0.1.0** ([release tag](https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller/releases/tag/v0.1.0)). Built and tested with ESPHome 2026.10.0 (ESP-IDF 5.5.6).
 
-1. Copy [`firmware/fogmachinecontroller.yaml`](firmware/fogmachinecontroller.yaml) into ESPHome.
+There are two builds. They're identical apart from the blue and green LED pins:
+
+| Build | File | Version | Use it on |
+| --- | --- | --- | --- |
+| Perfboard | [`firmware/fogmachinecontroller.yaml`](firmware/fogmachinecontroller.yaml) | 0.1.0 | The perfboard build |
+| Circuit board | [`firmware/fogmachinecontroller-pcb.yaml`](firmware/fogmachinecontroller-pcb.yaml) | 0.1.1 | The circuit board (not ordered yet). It includes the perfboard file and swaps the two LED pins, so copy both files into ESPHome |
+
+1. Copy the file for your build into ESPHome.
 2. Add the values from [`firmware/secrets.example.yaml`](firmware/secrets.example.yaml) to your ESPHome secrets.
 3. Flash it, then adopt the device in Home Assistant.
 4. In the ESPHome integration's options, turn on **Allow the device to perform Home Assistant actions**. The no-Zero notification and calibration results need it.
@@ -375,6 +400,8 @@ This is built and tested only for the Chauvet DJ Hurricane 1600.
 ## What's next
 
 - [ ] **Isolation check:** measure whether the machine's remote-port ground is separated from mains (matters for the case, because the USB port shares that ground)
+- [x] Confirm the DIN socket's pin-to-signal mapping against my cable
+- [ ] Measure the uxcell DIN socket and fit the board's footprint to it
 - [ ] Route, check, and order the PCB
 - [ ] Design and print the case, then publish it on Printables
 - [ ] Photos of the finished build and Home Assistant screens

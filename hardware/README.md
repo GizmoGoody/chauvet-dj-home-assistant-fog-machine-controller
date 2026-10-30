@@ -1,11 +1,16 @@
 # Hardware files
 
-🛠️ **Work in progress:** parts are placed; traces are not routed yet. The GPIO map matches firmware 0.1.0.
+🛠️ **Work in progress:** placement is done (rev 7, 2026-10-29); traces are not routed yet. Preview it with `python3 hardware/render_board.py`.
+
+> [!IMPORTANT]
+> Rev 4 swaps the blue and green LEDs: IO2 (D1) drives **blue (Ready)** and IO3 (D2) **green (trigger)**. Flash the board with the circuit-board firmware, [`firmware/fogmachinecontroller-pcb.yaml`](../firmware/fogmachinecontroller-pcb.yaml) (0.1.1). The perfboard firmware (0.1.0) has the old order.
 
 | File | What it is |
 | --- | --- |
 | `FogMachineController.sch` | Schematic (EAGLE 9 format) with its parts library embedded |
-| `FogMachineController.brd` | Matching 88 × 45 mm two-layer board, OSH Park design rules, GND pour on the bottom layer. 25 parts, 22 nets |
+| `FogMachineController.brd` | Matching 50.0 × 50.0 mm two-layer board, OSH Park design rules, GND pour on the bottom layer. 25 parts, 22 nets. Four M2 corner holes (2.4 mm, 2.8 mm from the edges); two milled cable-tie slots |
+| `pcb-checklist.md` | Pre-order checks a professional designer would make, with status |
+| `render_board.py` | Draws the `.brd` to `docs/images/board-placement.png` for a quick look without Fusion, and reports overlaps, screw keep-outs and ratsnest crossings: `python3 hardware/render_board.py` (needs Pillow) |
 
 Both open in Autodesk Fusion (upload them together so they stay linked) and import into KiCad.
 
@@ -13,15 +18,19 @@ The schematic uses net labels instead of drawn wires: every pin has a short stub
 
 | Ref | Part | Footprint |
 | --- | --- | --- |
-| U1 | Seeed XIAO ESP32-S3 | 2×7 through-hole, 15.24 mm row spacing |
-| J1 | Remote port, header option | 1×5 header: Zero, Con, Ready, 5V, Gnd |
-| J2 | Remote port, DIN socket option | 5-pin DIN socket on the same five signals as J1. Generic placeholder footprint; swap for the chosen socket and match its pin numbers to the signals before routing. Fit J1 **or** J2 |
-| Q1 | 2N2222A (what the perfboard uses) | TO-92, E-B-C |
-| Q2 | BS170 | TO-92, D-G-S |
-| D1 | 1N4148, optional, not used: empty spot, not in the shopping list | DO-35 |
-| C1 | GPIO6 filter capacitor, optional, not used: empty spot, not in the shopping list | Radial, 5.08 mm |
-| R1–R13 | Resistors (see schematic) | Axial, 0.4" pitch |
-| LED1–LED5 | 5 mm LEDs | 2.54 mm pitch |
+| U1 | Seeed XIAO ESP32-S3: solder it directly (on its own pin headers) **or** plug it into 2× 1×7 2.54 mm female headers soldered to the board | 2×7 through-hole per Seeed's `XIAO-ESP32-S3-DIP` footprint: 2.54 mm pitch, rows 15.24 mm apart, 21 × 17.8 mm module, USB-C overhangs the module by 1.5 mm. Pads 1.0 mm drill / 1.8 mm (Seeed: 0.889 / 1.524) so they take header pins and female-header tails. The module edge is on the board's bottom edge, so the USB-C face sticks out 1.5 mm (the most possible with the module and its pins on the board) |
+| J1 | Remote port, header option | 1×5 header: ZERO, CON, READY, 5V, GND (FC-T names on the silkscreen). Sits just below the resistor grid, centred on J2. Two pairs of cable-tie slots below it, for a standard 2.5 mm tie around a 6 mm MIDI cable |
+| J2 | Remote port, DIN socket option | TruConnect 20-0551 right-angle 5-pin DIN socket (datasheet layout, 1.5 mm holes), front face 0.5 mm past the bottom edge (silkscreen body outline, overhang on the assembly layer, pins 1-5 numbered). Same five signals as J1. Pins (standard DIN numbering, cable test 2026-10-30): **1 5V, 2 Ready, 3 Zero, 4 Con, 5 Gnd**. Pads 6-8 (shield legs) unconnected. To be redrawn for the uxcell socket (7 legs) after measuring one. Fit J1 **or** J2 |
+| Q1 | 2N2222A (what the perfboard uses) | TO-92, E-B-C (pads lettered) |
+| Q2 | BS170 | TO-92, D-G-S (pads lettered) |
+| D1 | 1N4148, optional, not used: empty spot, not in the shopping list | DO-35. Polarised: square pad and heavy band = cathode (pin 1, IPC-7351) |
+| C1 | GPIO6 filter capacitor, optional, not used: empty spot, not in the shopping list. Ceramic (C0G or X7R), not polarised | Radial, 5.08 mm |
+| R5, R6 | 10k Zero base, 10k GPIO6 pull-up | Axial DIN0207, 0.4" pitch (same for all resistors; values printed on the board). Numbered by position: columns left to right, each bottom to top |
+| R7, R8 | 1k BS170 gate, 10k gate pull-down | |
+| R2, R4 | 5.1k / 10k Ready divider | |
+| R1, R3 | 5.1k / 10k 5V sense divider | |
+| R9–R13 | LED resistors: 330 red, 100 blue, 330 green, 330 yellow, 100 white | |
+| LED1–LED5 | 5 mm LEDs, left to right: red, blue, green, yellow, white (labelled on the silkscreen) | 2.54 mm pitch. Square pad = cathode (pin 1, IPC-7351); + marks the anode, the bar the cathode (flat side). Leads bent 90° so the LED points past the top edge |
 
 ## Circuit validation (2026-10-28)
 
@@ -31,9 +40,9 @@ Checked against the netlist in `FogMachineController.sch`, the firmware's GPIO6 
 | --- | --- |
 | Netlist matches README GPIO map | ✅ All 22 nets, 25 parts (J2 added 2026-10-28 on the same nets as J1) |
 | Ready / 5V dividers (5.1k/10k) | ✅ ~3.3 V from 5.0 V; under the ESP32-S3's 3.6 V limit up to ~5.4 V in |
-| Zero stage (R6 10k, Q1, R7 10k) | ✅ Q1 saturates above ~0.7 V in. Predicts the falling edge ~0.85 ms after the positive zero crossing; measured ~0.8 ms |
+| Zero stage (R5 10k, Q1, R6 10k) | ✅ Q1 saturates above ~0.7 V in. Predicts the falling edge ~0.85 ms after the positive zero crossing; measured ~0.8 ms |
 | D1 (1N4148, optional, not used) | Decision 2026-10-28: empty spot, not bought. Not needed: the negative peak is ~2.1 V (1.51 VAC × √2) against Q1's 6 V base–emitter rating. Harmless if fitted. Untested |
-| C1 (optional, not used) | Decision 2026-10-28: empty spot, not bought. Not needed: the firmware's 1.5 ms lockout already handles glitches. C1 only slows the rising edge (through R7), which adds a constant ~14 µs per nF to the lobe width. Heater detection looks at steps, so it cancels. Untested |
+| C1 (optional, not used) | Decision 2026-10-28: empty spot, not bought. Not needed: the firmware's 1.5 ms lockout already handles glitches. C1 only slows the rising edge (through R6), which adds a constant ~14 µs per nF to the lobe width. Heater detection looks at steps, so it cancels. Untested |
 | Internal pull-up on GPIO6 | None. The firmware uses `input: true` and the external 10k only |
 | Con line (D of Q2) | No series resistor or clamp. It sits on an exposed DIN pin; fine at ~5 V, but a place for ESD protection |
 
@@ -46,7 +55,7 @@ Checked against the netlist in `FogMachineController.sch`, the firmware's GPIO6 
 
 | Topic | Decision |
 | --- | --- |
-| Remote port connector | Both: pads for a DIN socket (J2) and a 1×5 header (J1) on the same five signals. Solder one. Board grew from 64 to 88 mm wide to fit the socket |
+| Remote port connector | Both: pads for a DIN socket (J2) and a 1×5 header (J1) on the same five signals. Solder one. Board is now 50 × 50 mm |
 | Static-shock (ESD) protection | Skipped for 0.1.0. The perfboard has run daily without it |
 | 10 µF + 100 nF on 5V | Dropped. The board only senses the machine's 5V through a divider and draws no power from it; the XIAO runs from USB |
 | Q1 part | 2N2222A stays. Check the leg order of the exact part you buy |
@@ -59,5 +68,28 @@ Original note: the XIAO's USB ground is tied to the remote-port Gnd, so if the m
 
 ### Not done yet
 
-- DIN socket footprint is a placeholder; choose the socket and set the real footprint and pin numbers.
-- Routing. The board outline changed to 88 × 45 mm; the DIN socket sits at the right edge.
+- J2 footprint: redraw for the uxcell 5-pin DIN PCB socket (5 signal pins + 2 metal front legs, no rear shield legs) once one is measured. Pin mapping is done (2026-10-30): DIN 1 5V, 2 Ready, 3 Zero, 4 Con, 5 Gnd.
+- Isolation check (see above); it decides the case's USB opening.
+- Firmware version for the blue/green LED swap.
+- Routing, then the checks in `pcb-checklist.md`.
+
+### Placement (2026-10-29)
+
+Rev 7, 50.0 × 50.0 mm with 2.8 mm rounded corners, concentric with the screw holes (rev 1: 88 × 45, rev 2: 76 × 44, rev 3: 51.5 × 55.5, rev 4-5: 50 × 50).
+
+- **Bottom edge:**
+  - The XIAO's USB-C face sticks out 1.5 mm. The J2 DIN socket's front face sticks out 0.5 mm, leaving about 1.75 mm of board around its peg holes.
+  - J1 sits just below the resistor grid, with the FC-T names (ZERO, CON, READY, 5V, GND) above its pins.
+  - Under J1: two pairs of cable-tie slots ("TIE", 3.0 × 1.5 mm, milled) for a 6 mm MIDI cable, 6 mm between the inner edges of each pair. The low pair sits about 3.7 mm above the edge; the upper pair is 6.1 mm higher, just below J2's pins 4 and 5 with about 0.6 mm of board between slot and pad. Both pairs sit inside the J2 outline, which is empty when J1 is used.
+- **Title:** rotated, left of J2: "Fog Machine Controller" / "by GizmoGoody" in silkscreen, and "v0.1.0" etched in copper.
+- **Parts:**
+  - One resistor grid; Q1, D1, C1 and Q2 (bottom to top) sit evenly spaced in a column beside it, labels on the right. Transistor pads are lettered (Q1 E B C, Q2 D G S). D1's label is inside its outline.
+  - Part arrangement as in rev 4 (rev 5's re-shuffle was undone). `render_board.py` counts 28 ratsnest crossings (rev 3: 83).
+  - **Numbering by position:** complete columns left to right, each column bottom to top: R1-R4, R5-R8, then R9-R13, which also match LED1-LED5.
+  - **J2 and U1 are 0.3 mm apart** (both outlines are datasheet sizes). The owner chose to keep it; fit them carefully.
+  - Where a resistor connects better turned round, its two pins are swapped in the netlist instead. The copper is the same and every label is upright.
+  - Resistor footprint: standard DIN0207 (0.8 mm drill, 1.6 mm pads, 10.16 mm pitch). The silkscreen outline matches the real 2.5 mm body; refdes and value are centred inside it, refdes on top, on a 3.7 mm row pitch.
+- **LEDs** along the top edge, 8 mm apart, centred on J2 + XIAO, pads about 4 mm in from the edge. Refdes above the pads, colour names below. Left to right LED1-LED5: RED, BLUE, GREEN, YELLOW, WHITE.
+- **Routing:** two copper layers are enough, with a few vias where traces cross.
+
+**Optional parts leave no gap.** D1 (Q1 base to Gnd) and C1 (GPIO6 to Gnd) each sit *across* a signal and ground, not in line with it. An empty spot is simply not there; nothing needs a wire link.

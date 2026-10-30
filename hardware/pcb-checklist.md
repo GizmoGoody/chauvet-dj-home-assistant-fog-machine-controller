@@ -1,0 +1,17 @@
+# PCB checklist
+
+The things a professional board designer would check before ordering. Started 2026-10-29. Update the status as each item is handled.
+
+| # | Item | Status |
+| --- | --- | --- |
+| 1 | **Shield and chassis grounding.** Decide whether the DIN socket's metal legs go to Gnd. The planned uxcell socket has no shield legs, only 2 metal front legs (mechanical anchors). Depends on the isolation check. | Open (DIN socket and isolation sessions) |
+| 2 | **Case height.** The XIAO on female headers sits about 8.5 mm higher than soldered direct; the case and its USB-C opening must suit whichever you choose. The USB-C face sticks out 1.5 mm and the DIN socket's front face 0.5 mm past the board edge. LEDs: bend leads at least 2 mm from the body; solder them with an alignment comb; fix them in the case with clear epoxy, hot glue or 5 mm LED clips. | Open (case design) |
+| 3 | **Under the XIAO.** It has pads on its underside. When it's soldered flat, keep bare copper and vias out from under it. | Open (routing) |
+| 4 | **Trace widths and clearances.** 0.25 mm signal traces are enough here. Keep copper about 0.5 mm from the board edge and clear of the M2 screw heads (2.5 mm keep-out). | Open (routing) |
+| 5 | **Ground pour.** Use thermal-relief connections on ground pads so they're easy to hand-solder, and give the Zero stage (Q1 emitter) a short path to ground. | Open (routing) |
+| 6 | **Test points.** Added in rev 3, removed in rev 4: the J1 header pins already give the machine-side signals, and the XIAO's pins are reachable. | Dropped 2026-10-29 |
+| 7 | **Strain relief.** Two pairs of milled 3.0 × 1.5 mm slots ("TIE") for standard 2.5 mm cable ties around a 6 mm MIDI cable on J1, 6.1 mm apart; the upper pair keeps about 0.6 mm of board from J2's pins 4 and 5. They sit inside the J2 outline, which is unused when J1 is fitted. (Rev 3's 2.2 mm round holes were too small: a 2.5 × 1 mm tie has a 2.7 mm diagonal.) | Done 2026-10-29 |
+| 8 | **Parts list and assembly drawing.** Exact part numbers, D1 and C1 marked "do not fit", and a one-page assembly picture. | Open |
+| 9 | **Fab files.** Run the design-rule check against OSH Park's rules, then check the Gerbers in their previewer before ordering. | Open (after routing) |
+| 10 | **Revision on copper.** "v0.1.0" etched in the top copper layer only (third row of the title), not connected, under solder mask, with a no-trace area around it. Survives worn silkscreen. | Done 2026-10-29 |
+| 11 | **Polarity marks.** D1 and the LEDs: square pad = cathode (pin 1, IPC-7351), plus a band or bar. C1 is ceramic and not polarised. Q1/Q2: flat-face outline. | Done 2026-10-29 |

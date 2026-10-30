@@ -2,11 +2,11 @@
 
 ESPHome controller (Seeed XIAO ESP32-S3) for a Chauvet DJ Hurricane 1600 fog machine. It plugs into the machine's 5-pin DIN remote port and integrates with Home Assistant.
 
-**Status:** firmware 0.1.0 is done and published here. Hardware (PCB, case) is in progress.
+**Status:** firmware 0.1.0 (perfboard, `firmware/fogmachinecontroller.yaml`) is done and published here. Circuit-board firmware 0.1.1 (`firmware/fogmachinecontroller-pcb.yaml`) wraps it and swaps the blue/green LED pins; not flashed until the PCB exists. Hardware (PCB, case) is in progress.
 
 ## Read first
 
-1. This repo: `README.md`, `firmware/`, `homeassistant/`, `hardware/` (`.sch` / `.brd`, 24 parts, unrouted), `docs/`.
+1. This repo: `README.md`, `firmware/`, `homeassistant/`, `hardware/` (`.sch` / `.brd`, 25 parts, 50 × 50 mm, placed but unrouted; `render_board.py` previews and checks it; `pcb-checklist.md` tracks pre-order checks), `docs/`.
 2. **Findings Log** (Claude Docs): https://claude.ai/artifact/5Sn3kTdLt2LpT6ntSge2MV
    - Read the **Findings (0.1.0)** tab only. **Archive** is the old development log, kept word for word; don't read or edit it.
    - Findings holds every current measurement, decision, the 0.1.0 schematic, PCB requirements P1–P6, open items, and the Publishing inputs Log.
@@ -43,13 +43,14 @@ ESPHome controller (Seeed XIAO ESP32-S3) for a Chauvet DJ Hurricane 1600 fog mac
 ## Environment
 
 - Single branch: commit and push straight to `main` until the repo goes public. Don't leave extra branches or open PRs.
-- The session proxy blocks tag pushes and release creation. The owner creates **v0.1.0** from GitHub's Releases page on `main`. The README's `releases/tag/v0.1.0` links are dead until then.
+- The session proxy blocks tag pushes and release creation. The owner creates releases from GitHub's Releases page on `main`; the next baseline release comes when the boards are ordered. The README's `releases/tag/v0.1.0` links are dead until then.
 - Don't put model names or IDs in commits, code, or docs.
-- Check the firmware with `esphome config firmware/fogmachinecontroller.yaml` (copy `secrets.example.yaml` to `secrets.yaml` first; never commit it). ESPHome isn't installed by default: `pip install esphome`.
+- Check both firmware builds with `esphome config firmware/fogmachinecontroller.yaml` and `esphome config firmware/fogmachinecontroller-pcb.yaml` (copy `secrets.example.yaml` to `secrets.yaml` first; never commit it). ESPHome isn't installed by default; the system pip can't build it, so use a venv: `python3 -m venv esp && esp/bin/pip install -U pip setuptools wheel && esp/bin/pip install esphome`.
+- The perfboard build stays as released 0.1.0; any change for the circuit board goes in the PCB wrapper only.
 
 ## Open items (not started)
 
-- Finalize the circuit, then modify layout, route, check and order the PCB (see P1–P6 in Findings). The Fusion PCB session was marked done but isn't: the circuit comes first.
+- PCB: circuit and placement are final (board rev 7, 2026-10-29). J2 DIN pin mapping done 2026-10-30 (1 5V, 2 Ready, 3 Zero, 4 Con, 5 Gnd). Next: redraw J2 for the uxcell socket once measured (DIN socket session), the isolation check (isolation session), then route, check (`hardware/pcb-checklist.md`) and order.
 - Fog Through Reheat
 - Perceived output curve
 - Phase quick check
