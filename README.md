@@ -230,6 +230,7 @@ Every binary sensor except Powered reads **Unknown** while the machine is off, b
 - **Power loss:** Mode returns to Manual, so fogging never resumes on its own.
 - **Home Assistant disconnect:** Mode returns to Manual after Disconnect Failsafe Delay (10–600 s, default 60 s).
 - **Boot:** always starts in Manual with the trigger off.
+- **USB:** power the controller from a normal USB wall adapter. Don't connect a computer to its USB port while it is plugged into the fog machine; unplug the remote cable first to flash or read logs, then reconnect. On my Hurricane 1600 the remote-port ground has no direct connection to mains (only a weak leak, about 0 V under load; [details](hardware/README.md#is-the-remote-port-ground-isolated-from-mains-checked-2026-10-30)), but the controller's USB ground is the machine's ground, and I can't vouch for other machines. After the first flash, updates go over Wi-Fi.
 
 ### LEDs
 

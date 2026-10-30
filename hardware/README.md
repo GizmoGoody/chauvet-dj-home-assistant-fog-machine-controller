@@ -75,6 +75,8 @@ Checked against the netlist in `FogMachineController.sch`, the firmware's GPIO6 
 
 **What is not proven:** the ~35 V steady reading with the controller attached was higher than expected and is unexplained. The test was one machine, one outlet, one state (machine on, probably not mid-heat), and the outlet's ground quality was assumed. A failed noise-filter part inside the machine could change this. Not tested: LoZ with the controller unplugged, with the heater on, or with the USB side attached to a computer or charger.
 
+**User rule (decided 2026-10-30):** power the controller from a normal USB wall adapter, and don't connect a computer to its USB while it is plugged into the machine (unplug the remote cable first to flash; later updates are over Wi-Fi). A precaution, not a warning: the measured risk is low.
+
 **Case and USB recommendation (owner's call):** an exposed USB-C port is acceptable on this evidence. For extra margin, a USB isolator or an isolated USB supply costs little. If a bare reading above a few volts ever appears in LoZ mode (in this machine or another), treat Gnd as live and keep USB disconnected. A pad change cannot separate the USB shell from Gnd; any fix is at system level (isolated supply, USB isolator, no exposed USB in the case, or an isolating interface on the remote port).
 
 Other machines: repeat the checks. Do not assume the same result.
