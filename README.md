@@ -84,6 +84,10 @@ A plug face is the mirror image of a socket face. A normal straight-through MIDI
 > [!WARNING]
 > Pin 2 carries Ready here, not a shield as in MIDI. Some MIDI cables tie pin 2 to the metal plug shell. Check yours with a meter (pin 2 to shell should be open) before using it, especially with the DIN socket.
 
+![Inside the FC-T remote: its circuit board's silkscreen labels the five pins Zero, Con, Ready, 5V and Gnd](docs/images/fct-board-pinout.jpg)
+
+_The FC-T's circuit board, with the pin names printed on it._
+
 **Con** is the trigger. The machine holds it at about 5 V; pull it to ground and the pump runs. A small MOSFET (BS170) does the pulling.
 
 **Zero** is short for *zero-cross*. It's a small AC signal that follows the machine's mains power, so it marks the moments the mains voltage crosses zero volts, 120 times a second. On its own it does nothing. The FC-T uses it to *time* the Con line within each AC cycle, which is how its Output dial reduces fog. This controller uses it the same way for [variable output](#variable-output), and also for [heater detection](#heater-detection).
