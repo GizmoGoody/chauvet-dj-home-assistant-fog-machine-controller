@@ -14,7 +14,7 @@ _📷 Photo coming soon: the controller on the fog machine._
 | --- | --- |
 | Remote port reverse-engineering | ✅ Done |
 | Firmware (ESPHome) | ✅ [v0.1.0](https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller/releases/tag/v0.1.0), running on my machine |
-| Dashboard card | ✅ 0.1.2 ([Dashboard card](#dashboard-card)) |
+| Dashboard card | ✅ 0.2.0 ([Dashboard card](#dashboard-card)) |
 | Variable output | ✅ Calibrated (Volumetric, default table) |
 | Heater detection | ✅ Working |
 | Breadboard prototype | ✅ Done |
@@ -27,6 +27,7 @@ _📷 Photo coming soon: the controller on the fog machine._
 
 | Date | Update |
 | --- | --- |
+| 2026-10-31 | **Dashboard card 0.2.0**: [Wind](#wind): caret colored by speed, direction rings, fog that drifts with the wind; optional mode badge |
 | 2026-10-31 | **Dashboard card 0.1.2**: Mode taps no longer get lost while Status counts down; mode letter tucked onto the icon; number captions in Title Case (short with Active mode features only), none on sliders (the name shows while dragging); WiFi Signal in State content |
 | 2026-10-31 | **Dashboard card 0.1.1**: the card keeps the device's Status as `entity` (readable; missing gives the tile card's "Specify an entity"); mode letter on the icon; full entity names on hover; captions under number values; new defaults |
 | 2026-10-31 | **Dashboard card 0.1.0** ([`dist/fog-machine-card.js`](dist/fog-machine-card.js)): a tile card for the Fog Machine device with the controller's LEDs, Mode, Manual (Burst and hold-to-fog Deadman), Timer and Output features, a Brand style and a fog animation |
@@ -431,8 +432,44 @@ fog_text: color
 | `active_mode_only` | Manual and Timer show only in their own mode | `true` |
 | `fog_effect` | fog across the top row while the machine fogs, as dense as Output | `true` |
 | `fog_text` | `halo` or `color`: how the name and state stay readable under the fog | `halo` |
+| `mode_badge` | the M / T / C letter on the icon | `true` |
+| `wind` | wind on the icon, and fog that drifts with it ([Wind](#wind)) | none |
 
 The rest are the tile card's options. The default icon is `mdi:dots-circle`. The card is full width by default.
+
+### Wind
+
+Wind can make or break a fog display. With `wind` set, a caret on the icon's edge shows where the wind comes from, colored by its speed, and past the middle of the card the fog drifts the way it blows. Everything is drawn relative to the machine: the fog always leaves the icon to the right.
+
+```yaml
+wind:
+  direction: weather.forecast_home   # a weather entity, or a sensor
+  speed: weather.forecast_home
+  machine: 90                        # compass direction the fog leaves the machine
+  caret:
+    default: transparent             # any speed outside the ranges
+    ranges:
+      - from: 0
+        to: 5
+        color: green
+      - from: 5
+        to: 10
+        color: yellow
+      - from: 10
+        color: red
+  rings:
+    - from: 180
+      to: 300
+      color: green
+  ring_opacity: 0.5
+```
+
+- **Directions** are in degrees true, the direction the wind comes from (as Home Assistant's weather entities report it). Measure the machine's direction with true north too (iPhone Compass: Settings › Compass › Use True North).
+- **Speeds** are in the unit your wind speed entity shows (your Home Assistant setting).
+- `machine` and every `from` and `to` take a number or an `input_number` / `number` entity. Ranges are inclusive; where they overlap, the first wins; a missing `from` or `to` has no limit.
+- **Caret:** left out, it uses the ranges above. `caret: []` (or no ranges) removes it. A plain list of ranges works too. Colors are Home Assistant's color names, `transparent`, or any CSS color.
+- **Rings:** arcs around the icon for direction ranges (such as where the wind helps), one opacity for all. None by default.
+- The mode letter moves to the lower left while the caret is at the lower right.
 
 ### Features
 

@@ -27,7 +27,7 @@
  * PolyForm Noncommercial 1.0.0 (see LICENSES/PolyForm-Noncommercial-1.0.0.md)
  */
 
-const VERSION = "0.1.2";
+const VERSION = "0.2.0";
 const CARD_TYPE = "fog-machine-card";
 const EDITOR_TYPE = "fog-machine-card-editor";
 const TILE_EDITOR_TYPE = "fog-machine-tile-card-editor";
@@ -49,6 +49,8 @@ const ICON = {
   beakerOutline: "M3,3H21V5A2,2 0 0,0 19,7V19A2,2 0 0,1 17,21H7A2,2 0 0,1 5,19V7A2,2 0 0,0 3,5V3M7,5V7H12V8H7V9H10V10H7V11H10V12H7V13H12V14H7V15H10V16H7V19H17V5H7Z",
   pump: "M2 21V15H3.5C3.18 14.06 3 13.05 3 12C3 7.03 7.03 3 12 3H22V9H20.5C20.82 9.94 21 10.95 21 12C21 16.97 16.97 21 12 21H2M5 12C5 13.28 5.34 14.47 5.94 15.5L9.4 13.5C9.15 13.06 9 12.55 9 12C9 11.35 9.21 10.75 9.56 10.26L6.3 7.93C5.5 9.08 5 10.5 5 12M12 19C14.59 19 16.85 17.59 18.06 15.5L14.6 13.5C14.08 14.4 13.11 15 12 15L11.71 15L11.33 18.97L12 19M12 9C13.21 9 14.26 9.72 14.73 10.76L18.37 9.1C17.27 6.68 14.83 5 12 5V9M12 11C11.45 11 11 11.45 11 12C11 12.55 11.45 13 12 13C12.55 13 13 12.55 13 12C13 11.45 12.55 11 12 11Z",
   weatherWindy: "M4,10A1,1 0 0,1 3,9A1,1 0 0,1 4,8H12A2,2 0 0,0 14,6A2,2 0 0,0 12,4C11.45,4 10.95,4.22 10.59,4.59C10.2,5 9.56,5 9.17,4.59C8.78,4.2 8.78,3.56 9.17,3.17C9.9,2.45 10.9,2 12,2A4,4 0 0,1 16,6A4,4 0 0,1 12,10H4M19,12A1,1 0 0,0 20,11A1,1 0 0,0 19,10C18.72,10 18.47,10.11 18.29,10.29C17.9,10.68 17.27,10.68 16.88,10.29C16.5,9.9 16.5,9.27 16.88,8.88C17.42,8.34 18.17,8 19,8A3,3 0 0,1 22,11A3,3 0 0,1 19,14H5A1,1 0 0,1 4,13A1,1 0 0,1 5,12H19M18,18H4A1,1 0 0,1 3,17A1,1 0 0,1 4,16H18A3,3 0 0,1 21,19A3,3 0 0,1 18,22C17.17,22 16.42,21.66 15.88,21.12C15.5,20.73 15.5,20.1 15.88,19.71C16.27,19.32 16.9,19.32 17.29,19.71C17.47,19.89 17.72,20 18,20A1,1 0 0,0 19,19A1,1 0 0,0 18,18Z",
+  swapHorizontal: "M21,9L17,5V8H10V10H17V13M7,11L3,15L7,19V16H14V14H7V11Z",
+  close: "M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z",
   emoticonDead: "M12,2C6.47,2 2,6.47 2,12C2,17.53 6.47,22 12,22A10,10 0 0,0 22,12C22,6.47 17.5,2 12,2M6.76,8.82L7.82,7.76L8.88,8.82L9.94,7.76L11,8.82L9.94,9.88L11,10.94L9.94,12L8.88,10.94L7.82,12L6.76,10.94L7.82,9.88L6.76,8.82M6.89,17.5C7.69,15.46 9.67,14 12,14C14.33,14 16.31,15.46 17.11,17.5H6.89M17.24,10.94L16.18,12L15.12,10.94L14.06,12L13,10.94L14.06,9.88L13,8.82L14.06,7.76L15.12,8.82L16.18,7.76L17.24,8.82L16.18,9.88L17.24,10.94Z",
   gestureTapHold: "M10,9A1,1 0 0,1 11,8A1,1 0 0,1 12,9V13.47L13.21,13.6L18.15,15.79C18.68,16.03 19,16.56 19,17.14V21.5C18.97,22.32 18.32,22.97 17.5,23H11C10.62,23 10.26,22.85 10,22.57L5.1,18.37L5.84,17.6C6.03,17.39 6.3,17.28 6.58,17.28H6.8L10,19V9M9,12.44V9A2,2 0 0,1 11,7A2,2 0 0,1 13,9V12.44C14.19,11.75 15,10.47 15,9A4,4 0 0,0 11,5A4,4 0 0,0 7,9C7,10.47 7.81,11.75 9,12.44Z",
 };
@@ -1092,14 +1094,130 @@ class FogMachineFeatureEditor extends HTMLElement {
 }
 
 // ---------------------------------------------------------------------------
+// Wind: a caret on the icon's edge where the wind comes from, rings for
+// direction ranges, and fog that drifts with the wind. Drawn relative to the
+// machine: the fog leaves the icon to the right.
+// ---------------------------------------------------------------------------
+
+// Home Assistant's named colors (its color picker)
+const HA_COLORS = [
+  "primary", "accent", "red", "pink", "purple", "deep-purple", "indigo", "blue", "light-blue", "cyan",
+  "teal", "green", "light-green", "lime", "yellow", "amber", "orange", "deep-orange", "brown",
+  "light-grey", "grey", "dark-grey", "blue-grey", "black", "white", "disabled",
+];
+const cssColor = (color) => (!color ? undefined : HA_COLORS.includes(color) ? `var(--${color}-color)` : color);
+const DEFAULT_CARET = [{ from: 0, to: 5, color: "green" }, { from: 5, to: 10, color: "yellow" }, { from: 10, color: "red" }];
+const DEFAULT_RING_OPACITY = 0.5;
+// Speed units to mph (for the fog's drift)
+const TO_MPH = { mph: 1, "km/h": 0.621371, "m/s": 2.23694, kn: 1.15078, "ft/s": 0.681818 };
+
+// A number, or a number from an entity (input_number, number, sensor)
+function readNumber(hass, value) {
+  if (typeof value === "number") return Number.isFinite(value) ? value : undefined;
+  if (typeof value !== "string" || value === "") return undefined;
+  const stateObj = hass?.states?.[value];
+  const n = Number(stateObj ? stateObj.state : value);
+  return Number.isFinite(n) ? n : undefined;
+}
+const isEntityId = (value) => typeof value === "string" && /^[a-z_]+\.[a-z0-9_]+$/.test(value);
+
+// A wind direction or speed: from a weather entity's attributes, or a sensor's state
+function windReading(hass, entity, kind) {
+  const stateObj = entity ? hass?.states?.[entity] : undefined;
+  if (!stateObj) return {};
+  if (entity.startsWith("weather.")) {
+    return kind === "direction"
+      ? { value: Number(stateObj.attributes.wind_bearing) }
+      : { value: Number(stateObj.attributes.wind_speed), unit: stateObj.attributes.wind_speed_unit };
+  }
+  return { value: Number(stateObj.state), unit: stateObj.attributes.unit_of_measurement };
+}
+
+// caret: a list of ranges, or { default, ranges }; left out: the green, yellow, red defaults
+function caretOf(caret) {
+  if (caret === false || caret === null) return { ranges: [], default: "transparent" };
+  if (Array.isArray(caret)) return { ranges: caret, default: "transparent" };
+  if (caret && typeof caret === "object") return { ranges: Array.isArray(caret.ranges) ? caret.ranges : DEFAULT_CARET, default: caret.default ?? "transparent" };
+  return { ranges: DEFAULT_CARET, default: "transparent" };
+}
+
+function windView(hass, wind) {
+  if (!wind || typeof wind !== "object") return null;
+  const machine = readNumber(hass, wind.machine);
+  if (machine === undefined) return null;
+  const direction = windReading(hass, wind.direction, "direction").value;
+  const speedReading = windReading(hass, wind.speed, "speed");
+  const speed = speedReading.value;
+  const known = Number.isFinite(direction) && Number.isFinite(speed);
+  let caret = null;
+  const c = caretOf(wind.caret);
+  if (known && speed > 0 && c.ranges.length) {
+    let color = c.default;
+    for (const range of c.ranges) {
+      const from = readNumber(hass, range?.from);
+      const to = readNumber(hass, range?.to);
+      if ((from === undefined || speed >= from) && (to === undefined || speed <= to)) {
+        color = range.color;
+        break;
+      }
+    }
+    const css = cssColor(color);
+    if (css && css !== "transparent") caret = { angle: direction - machine, color: css };
+  }
+  const rings = (Array.isArray(wind.rings) ? wind.rings : [])
+    .map((ring) => ({ from: readNumber(hass, ring?.from), to: readNumber(hass, ring?.to), color: cssColor(ring?.color) }))
+    .filter((ring) => ring.from !== undefined && ring.to !== undefined && ring.color && ring.color !== "transparent")
+    .map((ring) => ({ a0: ring.from - machine, a1: ring.to - machine, color: ring.color }));
+  const opacity = Number.isFinite(Number(wind.ring_opacity)) ? Math.min(1, Math.max(0, Number(wind.ring_opacity))) : DEFAULT_RING_OPACITY;
+  return {
+    caret, rings, opacity, direction, speed, unit: speedReading.unit,
+    // Which way it blows, on screen (0 = right, clockwise), and how hard, for the fog
+    blow: known ? direction - machine + 180 : null,
+    mph: known ? speed * (TO_MPH[speedReading.unit] ?? 1) : 0,
+  };
+}
+
+// The caret and rings, drawn on an 80 x 80 box centred on the icon (radius r)
+function windSvg(view, r) {
+  const rad = (deg) => (deg * Math.PI) / 180;
+  const at = (deg, radius) => [40 + Math.cos(rad(deg)) * radius, 40 + Math.sin(rad(deg)) * radius];
+  let out = "";
+  for (const ring of view.rings) {
+    let a0 = ring.a0;
+    let a1 = ring.a1;
+    while (a1 <= a0) a1 += 360;
+    const R = r + 2.5;
+    const [x0, y0] = at(a0, R);
+    const [x1, y1] = at(a1, R);
+    out += a1 - a0 >= 359.9
+      ? `<circle cx="40" cy="40" r="${R}" fill="none" stroke="${ring.color}" stroke-opacity="${view.opacity}" stroke-width="3"/>`
+      : `<path d="M${x0.toFixed(2)},${y0.toFixed(2)} A${R},${R} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)},${y1.toFixed(2)}" fill="none" stroke="${ring.color}" stroke-opacity="${view.opacity}" stroke-width="3"/>`;
+  }
+  if (view.caret) {
+    // The caret's tip touches the icon's edge where the wind comes from, pointing in
+    const a = view.caret.angle;
+    const [tx, ty] = at(a, r + 0.6);
+    const [bx, by] = at(a, r + 6.6);
+    const px = -Math.sin(rad(a)) * 5;
+    const py = Math.cos(rad(a)) * 5;
+    const d = `M${(bx + px).toFixed(2)},${(by + py).toFixed(2)} L${tx.toFixed(2)},${ty.toFixed(2)} L${(bx - px).toFixed(2)},${(by - py).toFixed(2)}`;
+    const title = `Wind ${view.speed} ${view.unit ?? ""} from ${Math.round(view.direction)}°`.replace(/ +/g, " ");
+    out += `<g style="pointer-events: stroke"><title>${esc(title)}</title>
+      <path d="${d}" fill="none" stroke="#000" stroke-opacity=".75" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="${d}" fill="none" stroke="${view.caret.color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
 // The card
 // ---------------------------------------------------------------------------
 
 // The card's own options. Everything else is the tile card's.
-const OWN_KEYS = ["device", "style", "features_style", "expanded", "show_chevron", "active_mode_only", "fog_effect", "fog_text"];
+const OWN_KEYS = ["device", "style", "features_style", "expanded", "show_chevron", "active_mode_only", "fog_effect", "fog_text", "mode_badge", "wind"];
 const DEFAULTS = {
   style: "none", features_style: "match", expanded: false, show_chevron: false,
-  active_mode_only: true, fog_effect: true, fog_text: "halo",
+  active_mode_only: true, fog_effect: true, fog_text: "halo", mode_badge: true,
 };
 const own = (config) => ({ ...DEFAULTS, ...Object.fromEntries(OWN_KEYS.filter((k) => config?.[k] !== undefined).map((k) => [k, config[k]])) });
 const DEFAULT_ICON = "mdi:dots-circle";
@@ -1247,6 +1365,7 @@ class FogMachineCard extends HTMLElement {
           pointer-events: none; font: 700 11px/1 var(--ha-font-family-body, inherit);
           filter: drop-shadow(0 0 1px var(--fm-halo, rgba(0, 0, 0, .9))) drop-shadow(0 0 2px var(--fm-halo, rgba(0, 0, 0, .6)));
         }
+        .wind { position: absolute; z-index: 3; width: 80px; height: 80px; margin: -40px 0 0 -40px; overflow: visible; pointer-events: none; }
         .frame:not(.brand) .mode { --fm-halo: var(--ha-card-background, var(--card-background-color, #fff)); }
         [hidden] { display: none !important; }
       </style>
@@ -1257,6 +1376,7 @@ class FogMachineCard extends HTMLElement {
         <div class="notice" hidden>Choose a Fog Machine device in this card's options.</div>
         <div class="clip" id="over"><canvas></canvas></div>
         <button class="chevron" type="button" aria-expanded="false" hidden>${svg(ICON.chevronDown)}</button>
+        <svg class="wind" viewBox="0 0 80 80" aria-hidden="true" hidden></svg>
         <span class="mode" role="img" hidden></span>
       </div>`;
     this._frame = this.shadowRoot.querySelector(".frame");
@@ -1264,6 +1384,7 @@ class FogMachineCard extends HTMLElement {
     this._notice = this.shadowRoot.querySelector(".notice");
     this._chevron = this.shadowRoot.querySelector(".chevron");
     this._badge = this.shadowRoot.querySelector(".mode");
+    this._windSvg = this.shadowRoot.querySelector("svg.wind");
     this._back = this.shadowRoot.querySelector("#back canvas");
     this._over = this.shadowRoot.querySelector("#over canvas");
     this._open = false;
@@ -1461,6 +1582,7 @@ class FogMachineCard extends HTMLElement {
     }
     const view = machineView(hass, deviceId);
     this._view = view;
+    this._wind = windView(hass, this._config.wind);
     const c = own(this._config);
     const { tile, port } = this._tileConfig(status, view);
     this._port = port;
@@ -1548,7 +1670,15 @@ class FogMachineCard extends HTMLElement {
     const r = (icon?.shadowRoot?.querySelector(".container") ?? icon)?.getBoundingClientRect();
     if (r?.height && chevron) this._chevron.style.top = `${r.top - f.top + r.height / 2 - 16}px`;
     // The mode's letter: M (Manual) green, T (Timer) yellow, C (Continuous) red
-    const mark = this._view?.available ? MODE_MARKS[this._view.mode] : undefined;
+    const mark = this._view?.available && own(this._config).mode_badge !== false ? MODE_MARKS[this._view.mode] : undefined;
+    const wind = this._wind;
+    const drawn = wind && r?.height ? windSvg(wind, Math.min(r.width, r.height) / 2) : "";
+    this._windSvg.toggleAttribute("hidden", !drawn);   // an <svg> has no hidden property
+    if (drawn) {
+      if (this._windSvg.innerHTML !== drawn) this._windSvg.innerHTML = drawn;
+      this._windSvg.style.left = `${r.left - f.left + r.width / 2}px`;
+      this._windSvg.style.top = `${r.top - f.top + r.height / 2}px`;
+    }
     this._badge.hidden = !mark || !r?.height;
     if (mark && r?.height) {
       const radius = Math.min(r.width, r.height) / 2;
@@ -1556,7 +1686,10 @@ class FogMachineCard extends HTMLElement {
       this._badge.style.color = mark[1];
       this._badge.title = `Mode: ${this._view.mode}`;
       this._badge.setAttribute("aria-label", `Mode: ${this._view.mode}`);
-      this._badge.style.left = `${r.left - f.left + r.width / 2 + radius * 0.7071}px`;
+      // Lower right, or lower left while the wind caret is there
+      const caretAt = wind?.caret ? (((wind.caret.angle % 360) + 360) % 360) : null;
+      const side = caretAt !== null && Math.abs(caretAt - 45) < 35 ? -1 : 1;
+      this._badge.style.left = `${r.left - f.left + r.width / 2 + side * radius * 0.7071}px`;
       this._badge.style.top = `${r.top - f.top + r.height / 2 + radius * 0.7071}px`;
     }
   }
@@ -1603,6 +1736,9 @@ class FogMachineCard extends HTMLElement {
     this._g = g;
     const view = this._view;
     const k = (view?.zero ? view.output : 100) / 100;
+    const wind = this._wind;
+    const strength = wind?.blow != null ? Math.min(1, wind.mph / 15) * 0.02 : 0;
+    const drift = strength ? { x: Math.cos((wind.blow * Math.PI) / 180) * strength, y: Math.sin((wind.blow * Math.PI) / 180) * strength } : null;
     if (emitting) {
       const n = 1 + Math.round(2 * k);
       for (let i = 0; i < n; i++) {
@@ -1624,7 +1760,12 @@ class FogMachineCard extends HTMLElement {
       q.y += q.vy;
       q.vx *= 0.995;
       q.vy *= 0.99;
-      q.y += (g.top + g.rh / 2 - q.y) * 0.003;
+      // Past the middle of the card, the fog drifts the way the wind blows
+      if (drift && q.x > g.w * 0.5) {
+        const ease = Math.min(1, (q.x - g.w * 0.5) / (g.w * 0.15));
+        q.vx += drift.x * ease;
+        q.vy += drift.y * ease;
+      } else q.y += (g.top + g.rh / 2 - q.y) * 0.003;
       q.r = q.r0 + (q.rmax - q.r0) * Math.pow(u, 0.45);
       q.a = 0.04 * (0.45 + 0.55 * q.k) * Math.min(1, u * 8) * Math.pow(1 - u, 1.6);
     }
@@ -1861,6 +2002,18 @@ class FogMachineCardEditor extends HTMLElement {
         ha-expansion-panel ha-svg-icon { color: var(--secondary-text-color); }
         ha-expansion-panel > [slot="header"] { margin: 0; font-size: inherit; font-weight: inherit; }
         .content { padding: 12px; }
+        #wind { margin-top: 24px; }
+        .wtitle { font-weight: 500; margin: 0 0 8px; }
+        .wsub { margin: 20px 0 8px; color: var(--primary-text-color); }
+        .whelp { color: var(--secondary-text-color); font-size: 12px; margin: 4px 0 12px; }
+        .wrow { display: grid; grid-template-columns: 1fr 1fr 1.3fr 40px; gap: 8px; align-items: center; margin-bottom: 8px; }
+        .wfield { display: flex; align-items: center; gap: 2px; min-width: 0; }
+        .wfield ha-form { flex: 1; min-width: 0; }
+        .wbtn { background: none; border: 0; color: var(--secondary-text-color); cursor: pointer; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; flex: none; padding: 0; }
+        .wbtn:hover { background: var(--secondary-background-color); }
+        .wbtn svg { width: 20px; height: 20px; fill: currentColor; }
+        .wadd { border: 0; border-radius: 18px; padding: 8px 16px; cursor: pointer; font: inherit; font-size: 14px;
+          background: color-mix(in srgb, var(--primary-color) 15%, transparent); color: var(--primary-color); }
       </style>
       <div class="device"></div>
       <ha-alert alert-type="error" hidden></ha-alert>
@@ -1868,7 +2021,7 @@ class FogMachineCardEditor extends HTMLElement {
       <ha-expansion-panel outlined expanded>
         <ha-svg-icon slot="leading-icon"></ha-svg-icon>
         <div slot="header" role="heading" aria-level="3">Fog Machine</div>
-        <div class="content"><ha-form id="form"></ha-form></div>
+        <div class="content"><ha-form id="form"></ha-form><div id="wind"></div></div>
       </ha-expansion-panel>`;
     this._deviceSlot = this.shadowRoot.querySelector(".device");
     this._error = this.shadowRoot.querySelector("ha-alert");
@@ -1890,8 +2043,10 @@ class FogMachineCardEditor extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     this._form.hass = hass;
+    this.shadowRoot.querySelectorAll("#wind ha-form").forEach((form) => { form.hass = hass; });
     if (this._picker) this._picker.hass = hass;
     if (this._tileEditor) this._tileEditor.hass = this._tileHass();
+    if (this._config && !this._windKey) this._renderWind();
     const status = this._deviceId ? machineRoles(hass, this._deviceId).status : undefined;
     if (this._config && status !== this._status) {
       this._status = status;
@@ -2026,12 +2181,175 @@ class FogMachineCardEditor extends HTMLElement {
       dropdown("features_style", "Features style", [["match", "Match style"], ["flat", "Flat"], ["console", "Console"]]),
       toggle("expanded", "Expanded on load"),
       toggle("show_chevron", "Chevron"),
+      toggle("mode_badge", "Mode badge"),
       toggle("active_mode_only", "Active mode features only", "Only display features for the active mode"),
       toggle("fog_effect", "Fog effect", "Fog animation across the top row matching the timing, duration, and output of the machine."),
       ...(c.fog_effect ? [dropdown("fog_text", "Fog text", [["halo", "Halo"], ["color", "Color"]])] : []),
     ];
     this._form.data = c;
     if (this._picker) this._picker.value = this._deviceId ?? "";
+    this._renderWind();
+  }
+
+  // ---- Wind: direction and speed entities, machine direction, caret colors, rings ----
+
+  get _windConfig() {
+    return this._config?.wind && typeof this._config.wind === "object" ? this._config.wind : {};
+  }
+
+  _setWind(changes) {
+    const wind = { ...this._windConfig, ...changes };
+    for (const key of Object.keys(wind)) if (wind[key] === undefined || wind[key] === "") delete wind[key];
+    this._config = { ...this._config, wind };
+    if (!Object.keys(wind).length) delete this._config.wind;
+    this._renderWind();
+    this._fire();
+  }
+
+  // A form of one field, so every field is Home Assistant's own
+  _field(schema, value, changed) {
+    const form = document.createElement("ha-form");
+    form.hass = this._hass;
+    form.schema = [schema];
+    form.data = { v: value };
+    form.computeLabel = (s) => s.label;
+    form.computeHelper = (s) => s.helper;
+    form.addEventListener("value-changed", (ev) => {
+      ev.stopPropagation();
+      changed(ev.detail.value.v);
+    });
+    return form;
+  }
+
+  // A number, or (switch with the arrows) a number entity
+  _numberField(key, label, value, changed, number = {}) {
+    const wrap = document.createElement("div");
+    wrap.className = "wfield";
+    this._entityMode ??= {};
+    const entity = this._entityMode[key] ?? isEntityId(value);
+    wrap.append(this._field(
+      entity
+        ? { name: "v", label, selector: { entity: { domain: ["input_number", "number", "sensor"] } } }
+        : { name: "v", label, selector: { number: { mode: "box", step: "any", ...number } } },
+      value ?? "", (v) => changed(v === "" || v === null ? undefined : v),
+    ));
+    const swap = document.createElement("button");
+    swap.type = "button";
+    swap.className = "wbtn";
+    swap.title = entity ? "Use a number" : "Use an entity";
+    swap.setAttribute("aria-label", swap.title);
+    swap.innerHTML = svg(ICON.swapHorizontal);
+    swap.addEventListener("click", () => {
+      this._entityMode[key] = !entity;
+      this._windKey = undefined;
+      changed(undefined);
+    });
+    wrap.append(swap);
+    return wrap;
+  }
+
+  _removeButton(remove) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "wbtn";
+    button.title = "Remove";
+    button.setAttribute("aria-label", "Remove");
+    button.innerHTML = svg(ICON.close);
+    button.addEventListener("click", remove);
+    return button;
+  }
+
+  _addButton(text, add) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "wadd";
+    button.textContent = text;
+    button.addEventListener("click", add);
+    return button;
+  }
+
+  // Rows of From, To and Color; each change reads the current list, so edits never undo each other
+  _rangeRows(host, getList, prefix, save) {
+    getList().forEach((range, i) => {
+      const row = document.createElement("div");
+      row.className = "wrow";
+      const update = (key, v) => {
+        const next = getList().map((item) => ({ ...item }));
+        next[i][key] = v;
+        if (v === undefined) delete next[i][key];
+        save(next);
+      };
+      row.append(
+        this._numberField(`${prefix}${i}.from`, "From", range.from, (v) => update("from", v)),
+        this._numberField(`${prefix}${i}.to`, "To", range.to, (v) => update("to", v)),
+        this._field({ name: "v", label: "Color", selector: { ui_color: {} } }, range.color ?? "", (v) => update("color", v || undefined)),
+        this._removeButton(() => save(getList().filter((_, j) => j !== i))),
+      );
+      host.append(row);
+    });
+  }
+
+  _renderWind() {
+    const host = this.shadowRoot.getElementById("wind");
+    if (!host || !this._hass) return;
+    const wind = this._windConfig;
+    const caret = caretOf(wind.caret);
+    // Rebuild only when the layout changes, so typing in a field keeps its focus
+    const key = JSON.stringify([caret.ranges.length, (wind.rings ?? []).length, this._entityMode, Boolean(this._hass)]);
+    if (key === this._windKey) return;
+    this._windKey = key;
+    host.replaceChildren();
+    const title = document.createElement("div");
+    title.className = "wtitle";
+    title.textContent = "Wind";
+    host.append(title);
+
+    const entities = document.createElement("div");
+    entities.append(
+      this._field({ name: "v", label: "Wind direction", selector: { entity: { domain: ["weather", "sensor", "input_number", "number"] } } },
+        wind.direction ?? "", (v) => this._setWind({ direction: v || undefined })),
+      this._field({ name: "v", label: "Wind speed", selector: { entity: { domain: ["weather", "sensor", "input_number", "number"] } } },
+        wind.speed ?? "", (v) => this._setWind({ speed: v || undefined })),
+    );
+    host.append(entities);
+    host.append(this._numberField("machine", "Machine direction", wind.machine, (v) => this._setWind({ machine: v }), { min: 0, max: 359 }));
+    const unit = windReading(this._hass, wind.speed, "speed").unit ?? this._hass.config?.unit_system?.wind_speed;
+    const help = document.createElement("div");
+    help.className = "whelp";
+    help.textContent = `Directions in degrees true. Speeds according to your Home Assistant setting${unit ? ` (${unit})` : ""}.`;
+    host.append(help);
+
+    // Caret colors: removing every range removes the caret
+    const currentCaret = () => caretOf(this._windConfig.caret);
+    const saveCaret = (ranges, def = currentCaret().default) => this._setWind({ caret: { default: def, ranges } });
+    const caretTitle = document.createElement("div");
+    caretTitle.className = "wsub";
+    caretTitle.textContent = "Caret colors";
+    host.append(caretTitle);
+    this._rangeRows(host, () => currentCaret().ranges, "caret", (ranges) => saveCaret(ranges));
+    host.append(this._addButton("+ Add caret color", () => saveCaret([...currentCaret().ranges, { color: "green" }])));
+    const other = this._field(
+      { name: "v", label: "Any other speed", selector: { ui_color: { extra_options: [{ value: "transparent", label: "Transparent" }] } } },
+      caret.default, (v) => saveCaret(currentCaret().ranges, v || "transparent"));
+    other.style.display = "block";
+    other.style.marginTop = "12px";
+    host.append(other);
+
+    // Rings: direction ranges around the icon, one opacity for all
+    const currentRings = () => (Array.isArray(this._windConfig.rings) ? this._windConfig.rings : []);
+    const ringsTitle = document.createElement("div");
+    ringsTitle.className = "wsub";
+    ringsTitle.textContent = "Rings";
+    host.append(ringsTitle);
+    this._rangeRows(host, currentRings, "ring", (next) => this._setWind({ rings: next.length ? next : undefined }));
+    host.append(this._addButton("+ Add ring", () => this._setWind({ rings: [...currentRings(), { from: 0, to: 90, color: "green" }] })));
+    const opacity = this._field(
+      { name: "v", label: "Ring opacity", selector: { number: { min: 0, max: 100, step: 5, mode: "slider", unit_of_measurement: "%" } } },
+      Math.round((Number.isFinite(Number(wind.ring_opacity)) ? Number(wind.ring_opacity) : DEFAULT_RING_OPACITY) * 100),
+      (v) => this._setWind({ ring_opacity: Number.isFinite(Number(v)) ? Number(v) / 100 : undefined }));
+    opacity.style.display = "block";
+    opacity.style.marginTop = "12px";
+    host.append(opacity);
   }
 
   _fire() {
