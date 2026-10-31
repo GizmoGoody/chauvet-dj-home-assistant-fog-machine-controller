@@ -14,7 +14,7 @@ _📷 Photo coming soon: the controller on the fog machine._
 | --- | --- |
 | Remote port reverse-engineering | ✅ Done |
 | Firmware (ESPHome) | ✅ [v0.1.0](https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller/releases/tag/v0.1.0), running on my machine |
-| Dashboard card | ✅ 0.1.0 ([Dashboard card](#dashboard-card)) |
+| Dashboard card | ✅ 0.1.1 ([Dashboard card](#dashboard-card)) |
 | Variable output | ✅ Calibrated (Volumetric, default table) |
 | Heater detection | ✅ Working |
 | Breadboard prototype | ✅ Done |
@@ -27,6 +27,7 @@ _📷 Photo coming soon: the controller on the fog machine._
 
 | Date | Update |
 | --- | --- |
+| 2026-10-31 | **Dashboard card 0.1.1**: the card keeps the device's Status as `entity` (readable; missing gives the tile card's "Specify an entity"); mode letter on the icon; full entity names on hover; captions under number values; new defaults |
 | 2026-10-31 | **Dashboard card 0.1.0** ([`dist/fog-machine-card.js`](dist/fog-machine-card.js)): a tile card for the Fog Machine device with the controller's LEDs, Mode, Manual (Burst and hold-to-fog Deadman), Timer and Output features, a Brand style and a fog animation |
 | 2026-10-29 | **Circuit-board firmware 0.1.1** ([`fogmachinecontroller-pcb.yaml`](firmware/fogmachinecontroller-pcb.yaml)): blue and green LED pins swapped to match the board. The perfboard firmware stays 0.1.0. Board placement final (50 × 50 mm) |
 | 2026-10-27 | **Firmware 0.1.0.** Three Output Methods (Volumetric, Stroke, Phase) with a calibration table and an in-firmware calibration run; heater detection from mains sag; three devices in Home Assistant; no-Zero fallback with a notification |
@@ -378,25 +379,40 @@ Needs Home Assistant 2025.3 or later.
 
 ### Add it
 
-Edit a dashboard, **Add card**, and pick **Fog Machine**. Choose the Fog Machine device; the card finds the device's entities by the names the firmware gives them.
+Edit a dashboard, **Add card**, and pick **Fog Machine**. Choose the Fog Machine device; the card keeps the device's **Status** as its `entity` and finds the rest by the names the firmware gives them.
 
 ```yaml
 type: custom:fog-machine-card
-device: <your Fog Machine device>
-name:
-  type: device
-features_position: inline
-expanded: true
+entity: sensor.fog_machine_status
+state_content:
+  - state
+  - last_changed
 features:
   - type: custom:fog-machine-leds
   - type: custom:fog-machine-mode
+    style: buttons
+    icons: true
+    labels: false
   - type: custom:fog-machine-manual
+    button_icons: true
+    button_labels: false
   - type: custom:fog-machine-timer
+    styles:
+      duration: buttons
+      interval: slider
   - type: custom:fog-machine-output-method
+    style: buttons
+    icons: true
+    labels: false
   - type: custom:fog-machine-output
+features_position: inline
+style: brand
+features_style: console
+fog_text: color
 ```
 
 - **Tap the card** to show or hide the features. The icon opens Status.
+- **Mode letter** on the icon: green **M** (Manual), yellow **T** (Timer), red **C** (Continuous). The selected Mode button's icon takes the same color.
 - **Icon color** follows the machine: green fogging, purple Ready and heating, blue Ready, red heating, amber when it needs you (Deadman limit, a calibration step), grey off.
 - **Burst** fires when pressed. **Deadman** fogs only while held (it sends the heartbeat every 250 ms; the controller stops 750 ms after the last one, and after 30 s).
 - **Output Method** and **Output** hide while Zero-Cross Signal is Disconnected.
@@ -405,7 +421,7 @@ features:
 
 | Option | Values | Default |
 | --- | --- | --- |
-| `device` | the Fog Machine device | the first one found |
+| `entity` | the Fog Machine device's Status (the editor's Device picker sets it) | required |
 | `style` | `none` (your theme), `brand` (matte black, with the machine's output port as the icon unless `icon` is set) | `none` |
 | `features_style` | `match` (controls on the card's style), `flat`, `console` | `match` |
 | `expanded` | Expanded on load | `false` |

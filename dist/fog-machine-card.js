@@ -27,7 +27,7 @@
  * PolyForm Noncommercial 1.0.0 (see LICENSES/PolyForm-Noncommercial-1.0.0.md)
  */
 
-const VERSION = "0.1.0";
+const VERSION = "0.1.1";
 const CARD_TYPE = "fog-machine-card";
 const EDITOR_TYPE = "fog-machine-card-editor";
 const TILE_EDITOR_TYPE = "fog-machine-tile-card-editor";
@@ -49,6 +49,7 @@ const ICON = {
   beakerOutline: "M3,3H21V5A2,2 0 0,0 19,7V19A2,2 0 0,1 17,21H7A2,2 0 0,1 5,19V7A2,2 0 0,0 3,5V3M7,5V7H12V8H7V9H10V10H7V11H10V12H7V13H12V14H7V15H10V16H7V19H17V5H7Z",
   pump: "M2 21V15H3.5C3.18 14.06 3 13.05 3 12C3 7.03 7.03 3 12 3H22V9H20.5C20.82 9.94 21 10.95 21 12C21 16.97 16.97 21 12 21H2M5 12C5 13.28 5.34 14.47 5.94 15.5L9.4 13.5C9.15 13.06 9 12.55 9 12C9 11.35 9.21 10.75 9.56 10.26L6.3 7.93C5.5 9.08 5 10.5 5 12M12 19C14.59 19 16.85 17.59 18.06 15.5L14.6 13.5C14.08 14.4 13.11 15 12 15L11.71 15L11.33 18.97L12 19M12 9C13.21 9 14.26 9.72 14.73 10.76L18.37 9.1C17.27 6.68 14.83 5 12 5V9M12 11C11.45 11 11 11.45 11 12C11 12.55 11.45 13 12 13C12.55 13 13 12.55 13 12C13 11.45 12.55 11 12 11Z",
   weatherWindy: "M4,10A1,1 0 0,1 3,9A1,1 0 0,1 4,8H12A2,2 0 0,0 14,6A2,2 0 0,0 12,4C11.45,4 10.95,4.22 10.59,4.59C10.2,5 9.56,5 9.17,4.59C8.78,4.2 8.78,3.56 9.17,3.17C9.9,2.45 10.9,2 12,2A4,4 0 0,1 16,6A4,4 0 0,1 12,10H4M19,12A1,1 0 0,0 20,11A1,1 0 0,0 19,10C18.72,10 18.47,10.11 18.29,10.29C17.9,10.68 17.27,10.68 16.88,10.29C16.5,9.9 16.5,9.27 16.88,8.88C17.42,8.34 18.17,8 19,8A3,3 0 0,1 22,11A3,3 0 0,1 19,14H5A1,1 0 0,1 4,13A1,1 0 0,1 5,12H19M18,18H4A1,1 0 0,1 3,17A1,1 0 0,1 4,16H18A3,3 0 0,1 21,19A3,3 0 0,1 18,22C17.17,22 16.42,21.66 15.88,21.12C15.5,20.73 15.5,20.1 15.88,19.71C16.27,19.32 16.9,19.32 17.29,19.71C17.47,19.89 17.72,20 18,20A1,1 0 0,0 19,19A1,1 0 0,0 18,18Z",
+  emoticonDead: "M12,2C6.47,2 2,6.47 2,12C2,17.53 6.47,22 12,22A10,10 0 0,0 22,12C22,6.47 17.5,2 12,2M6.76,8.82L7.82,7.76L8.88,8.82L9.94,7.76L11,8.82L9.94,9.88L11,10.94L9.94,12L8.88,10.94L7.82,12L6.76,10.94L7.82,9.88L6.76,8.82M6.89,17.5C7.69,15.46 9.67,14 12,14C14.33,14 16.31,15.46 17.11,17.5H6.89M17.24,10.94L16.18,12L15.12,10.94L14.06,12L13,10.94L14.06,9.88L13,8.82L14.06,7.76L15.12,8.82L16.18,7.76L17.24,8.82L16.18,9.88L17.24,10.94Z",
   gestureTapHold: "M10,9A1,1 0 0,1 11,8A1,1 0 0,1 12,9V13.47L13.21,13.6L18.15,15.79C18.68,16.03 19,16.56 19,17.14V21.5C18.97,22.32 18.32,22.97 17.5,23H11C10.62,23 10.26,22.85 10,22.57L5.1,18.37L5.84,17.6C6.03,17.39 6.3,17.28 6.58,17.28H6.8L10,19V9M9,12.44V9A2,2 0 0,1 11,7A2,2 0 0,1 13,9V12.44C14.19,11.75 15,10.47 15,9A4,4 0 0,0 11,5A4,4 0 0,0 7,9C7,10.47 7.81,11.75 9,12.44Z",
 };
 
@@ -241,11 +242,20 @@ const CONTROL_NAMES = {
   buttons: "Burst and Deadman", burst_duration: "Burst Duration", duration: "Duration", interval: "Interval",
   burst: "Burst", deadman: "Deadman",
 };
+// Hover text: the entities' full names
+const CONTROL_TITLES = {
+  burst_duration: "Manual Burst Duration", duration: "Timer Duration", interval: "Timer Interval", output: "Output",
+  burst: "Manual Burst", deadman: "Manual Deadman (hold to fog)", mode: "Mode", method: "Output Method",
+};
+// Under a number's value, so similar controls can't be mixed up
+const CONTROL_CAPTIONS = { burst_duration: "Burst duration", duration: "Timer duration", interval: "Timer interval", output: "Output" };
+// The mode letters and colors (the icon badge, and the selected Mode button's icon)
+const MODE_MARKS = { Manual: ["M", "var(--green-color, #4caf50)"], Timer: ["T", "var(--yellow-color, #ffeb3b)"], Continuous: ["C", "var(--red-color, #f44336)"] };
 const OPTION_ICONS = {
   Manual: ICON.handPointingUp, Timer: ICON.timerOutline, Continuous: ICON.infinity,
   Volumetric: ICON.beakerOutline, Stroke: ICON.pump, Phase: ICON.sineWave,
 };
-const BUTTON_ICONS = { burst: ICON.weatherWindy, deadman: ICON.gestureTapHold };
+const BUTTON_ICONS = { burst: ICON.weatherWindy, deadman: ICON.emoticonDead };
 
 const ledsOf = (f) => (Array.isArray(f.leds) ? f.leds.filter((id) => LED_IDS.includes(id)) : LED_IDS);
 const controlsOf = (f) => (Array.isArray(f.controls) ? f.controls.filter((c) => CONTROLS[kindOf(f)]?.includes(c)) : CONTROLS[kindOf(f)] ?? []);
@@ -326,6 +336,9 @@ const FEATURE_CSS = `
     font-size: 14px; font-weight: var(--ha-font-weight-medium, 500); font-variant-numeric: tabular-nums; white-space: nowrap;
   }
   .nb .u { margin-left: 3px; }
+  .nb .val { display: flex; flex-direction: column; align-items: center; line-height: 1.15; min-width: 0; padding: 0 36px; }
+  .cap { font-size: 10px; font-weight: 400; color: var(--secondary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .sl .cap { position: absolute; left: 12px; right: 12px; top: 50%; transform: translateY(-50%); color: #fff; text-shadow: 0 0 2px rgba(0, 0, 0, .7); pointer-events: none; }
   .nb button { position: absolute; top: 0; bottom: 0; width: 35px; border: 0; background: none; color: inherit; cursor: pointer; padding: 0; display: grid; place-items: center; }
   .nb button svg { width: 16px; height: 16px; fill: currentColor; }
   .nb .minus { left: 0; } .nb .plus { right: 0; }
@@ -355,6 +368,9 @@ const FEATURE_CSS = `
   }
   .cs.ionly button { flex: 1 1 0; padding: 0; }
   .cs button[aria-checked="true"] { background: var(--feature-color); color: var(--fm-on, #fff); }
+  /* Mode: the selected button's icon in the mode's color (M green, T yellow, C red) */
+  .cs.modes button[aria-checked="true"] { background: color-mix(in srgb, var(--fm-mode) 22%, transparent); color: var(--primary-text-color); }
+  .cs.modes button[aria-checked="true"] .oi, .cs.modes.ionly button[aria-checked="true"] span { color: var(--fm-mode); }
 
   .leds { display: flex; justify-content: space-evenly; align-items: center; height: var(--feature-height, 42px); }
   .led {
@@ -395,6 +411,8 @@ const FEATURE_CSS = `
     transform: scale(.965); filter: brightness(.8); box-shadow: 0 0 0 2px rgba(0, 0, 0, .45), inset 0 2px 5px rgba(0, 0, 0, .85);
   }
   :host([fm-features="console"]) .cs button[aria-checked="true"] { color: var(--feature-color); filter: brightness(.9); }
+  :host([fm-features="console"]) .cs.modes button[aria-checked="true"] { color: #eee; }
+  :host([fm-features="console"]) .cs.modes button[aria-checked="true"] .oi { color: var(--fm-mode); }
   :host([fm-features="console"]) .nb, :host([fm-features="console"]) .cs { background: none; }
   :host([fm-features="console"]) .cs { gap: var(--feature-button-spacing, 12px); }
   :host([fm-features="console"]) .nb button { width: 42px; border-radius: var(--feature-border-radius, 12px); }
@@ -613,32 +631,36 @@ class FogMachineFeature extends HTMLElement {
     const s = id ? this._hass.states[id] : undefined;
     const a = s?.attributes ?? {};
     const value = Number(s?.state);
-    const label = CONTROL_NAMES[control] ?? "Output";
+    const label = CONTROL_TITLES[control] ?? "Output";
+    const caption = CONTROL_CAPTIONS[control] ?? "";
     const off = !s || s.state === UNAVAILABLE || !Number.isFinite(value);
     const min = Number(a.min ?? 0);
     const max = Number(a.max ?? 100);
     if (style === "slider") {
       const p = off || max <= min ? 0 : (value - min) / (max - min);
       return `<div class="sl${off ? " off" : ""}" data-num="${id}" role="slider" tabindex="0" aria-label="${esc(label)}"
-        aria-valuemin="${min}" aria-valuemax="${max}" aria-valuenow="${off ? "" : value}" title="${esc(label)}"><div class="bg"></div><div class="bar" style="width:calc(14px + ${p} * (100% - 14px))"></div></div>`;
+        aria-valuemin="${min}" aria-valuemax="${max}" aria-valuenow="${off ? "" : value}" title="${esc(label)}"><div class="bg"></div><div class="bar" style="width:calc(14px + ${p} * (100% - 14px))"></div><span class="cap">${esc(caption)}</span></div>`;
     }
     const text = off ? "—" : value.toFixed(decimals(a.step ?? 1));
     return `<div class="nb${off ? " off" : ""}" data-num="${id}" role="spinbutton" aria-label="${esc(label)}" title="${esc(label)}">
-      <button type="button" class="minus" data-d="-1" aria-label="Decrease ${esc(label)}">${svg(ICON.minus)}</button>${esc(text)}${a.unit_of_measurement && !off ? `<span class="u">${esc(a.unit_of_measurement)}</span>` : ""}
+      <button type="button" class="minus" data-d="-1" aria-label="Decrease ${esc(label)}">${svg(ICON.minus)}</button>
+      <span class="val"><span>${esc(text)}${a.unit_of_measurement && !off ? `<span class="u">${esc(a.unit_of_measurement)}</span>` : ""}</span><span class="cap">${esc(caption)}</span></span>
       <button type="button" class="plus" data-d="1" aria-label="Increase ${esc(label)}">${svg(ICON.plus)}</button></div>`;
   }
 
   _select(role, style, show, label, icon, view) {
     const id = view.roles[role];
+    const marks = role === "mode";
     const s = id ? this._hass.states[id] : undefined;
     const off = !s || s.state === UNAVAILABLE;
     const options = s?.attributes?.options ?? [];
     if (style === "buttons") {
-      return `<div class="cs${show.labels ? "" : " ionly"}${off ? " off" : ""}" role="radiogroup" aria-label="${esc(label)}">${options.map((o) =>
-        `<button type="button" role="radio" aria-checked="${o === s?.state}" data-sel="${id}" data-v="${esc(o)}" title="${esc(o)}" aria-label="${esc(o)}">${
+      return `<div class="cs${show.labels ? "" : " ionly"}${marks ? " modes" : ""}${off ? " off" : ""}" role="radiogroup" aria-label="${esc(label)}">${options.map((o) =>
+        `<button type="button" role="radio" aria-checked="${o === s?.state}" data-sel="${id}" data-v="${esc(o)}" title="${esc(`${label}: ${o}`)}" aria-label="${esc(o)}"${
+          marks && MODE_MARKS[o] ? ` style="--fm-mode:${MODE_MARKS[o][1]}"` : ""}>${
           show.icons && OPTION_ICONS[o] ? svg(OPTION_ICONS[o], "oi") : ""}${show.labels || !OPTION_ICONS[o] ? `<span>${esc(o)}</span>` : ""}</button>`).join("")}</div>`;
     }
-    return `<button type="button" class="dd${off ? " off" : ""}" data-dd="${id}" aria-haspopup="listbox" aria-label="${esc(label)}">${svg(icon)}
+    return `<button type="button" class="dd${off ? " off" : ""}" data-dd="${id}" aria-haspopup="listbox" aria-label="${esc(label)}" title="${esc(label)}">${svg(icon)}
       <span class="c"><span class="l">${esc(label)}</span><span class="v">${esc(off ? "—" : s.state)}</span></span>${svg(ICON.menuDown)}</button>`;
   }
 
@@ -842,7 +864,7 @@ class FogMachineManual extends FogMachineFeature {
       return `<div class="grp">${buttons.map((b) => {
         const id = view.roles[b];
         const off = !id || this._hass.states[id]?.state === UNAVAILABLE;
-        return `<button type="button" class="btn${off ? " off" : ""}" data-${b}="${id ?? ""}" title="${CONTROL_NAMES[b]}" aria-label="${CONTROL_NAMES[b]}">${
+        return `<button type="button" class="btn${off ? " off" : ""}" data-${b}="${id ?? ""}" title="${CONTROL_TITLES[b]}" aria-label="${CONTROL_TITLES[b]}">${
           show.icons ? svg(BUTTON_ICONS[b], "oi") : ""}${show.labels ? `<span>${CONTROL_NAMES[b]}</span>` : ""}</button>`;
       }).join("")}</div>`;
     }).filter(Boolean);
@@ -1190,6 +1212,13 @@ class FogMachineCard extends HTMLElement {
         .chevron svg { width: 24px; height: 24px; fill: currentColor; transition: transform 150ms ease-in-out; }
         .chevron[aria-expanded="true"] svg { transform: rotate(180deg); }
         @media (prefers-reduced-motion: reduce) { .chevron svg { transition: none; } .clip canvas { display: none; } }
+        /* The mode's letter on the icon's lower right, like the SVS card's standby badge */
+        .mode {
+          position: absolute; z-index: 3; width: 14px; height: 14px; margin: -7px 0 0 -7px; display: grid; place-items: center;
+          pointer-events: none; font: 700 11px/1 var(--ha-font-family-body, inherit);
+          filter: drop-shadow(0 0 1px var(--fm-halo, rgba(0, 0, 0, .9))) drop-shadow(0 0 2px var(--fm-halo, rgba(0, 0, 0, .6)));
+        }
+        .frame:not(.brand) .mode { --fm-halo: var(--ha-card-background, var(--card-background-color, #fff)); }
         [hidden] { display: none !important; }
       </style>
       <div class="frame">
@@ -1199,11 +1228,13 @@ class FogMachineCard extends HTMLElement {
         <div class="notice" hidden>Choose a Fog Machine device in this card's options.</div>
         <div class="clip" id="over"><canvas></canvas></div>
         <button class="chevron" type="button" aria-expanded="false" hidden>${svg(ICON.chevronDown)}</button>
+        <span class="mode" role="img" hidden></span>
       </div>`;
     this._frame = this.shadowRoot.querySelector(".frame");
     this._tileWrap = this.shadowRoot.querySelector(".tilewrap");
     this._notice = this.shadowRoot.querySelector(".notice");
     this._chevron = this.shadowRoot.querySelector(".chevron");
+    this._badge = this.shadowRoot.querySelector(".mode");
     this._back = this.shadowRoot.querySelector("#back canvas");
     this._over = this.shadowRoot.querySelector("#over canvas");
     this._open = false;
@@ -1224,18 +1255,30 @@ class FogMachineCard extends HTMLElement {
 
   static getStubConfig(hass) {
     const device = fogMachines(hass)[0];
+    const entity = device ? machineRoles(hass, device).status : undefined;
     return {
       type: `custom:${CARD_TYPE}`,
-      ...(device ? { device } : {}),
-      ...(hass?.formatEntityName ? { name: { type: "device" } } : {}),
+      ...(entity ? { entity } : {}),
+      state_content: ["state", "last_changed"],
+      features: [
+        { type: `custom:${featureTag("leds")}` },
+        { type: `custom:${featureTag("mode")}`, style: "buttons", icons: true, labels: false },
+        { type: `custom:${featureTag("manual")}`, button_icons: true, button_labels: false },
+        { type: `custom:${featureTag("timer")}`, styles: { duration: "buttons", interval: "slider" } },
+        { type: `custom:${featureTag("output-method")}`, style: "buttons", icons: true, labels: false },
+        { type: `custom:${featureTag("output")}` },
+      ],
       features_position: "inline",
-      expanded: true,
-      features: ["leds", "mode", "manual", "timer", "output-method", "output"].map((kind) => ({ type: `custom:${featureTag(kind)}` })),
+      style: "brand",
+      features_style: "console",
+      fog_text: "color",
     };
   }
 
   setConfig(config) {
     if (!config || typeof config !== "object") throw new Error("Invalid configuration");
+    // Like the tile card. (Cards from before 0.1.1 name the device instead.)
+    if (!config.entity && !config.device) throw new Error("Specify an entity");
     if (config.features !== undefined && !Array.isArray(config.features)) throw new Error("features must be a list");
     this._config = config;
     this._open = this._storedOpen() ?? own(config).expanded === true;
@@ -1287,13 +1330,14 @@ class FogMachineCard extends HTMLElement {
     this._raf = undefined;
   }
 
+  // The Fog Machine device the card's entity (its Status) belongs to
   get _deviceId() {
-    return this._config?.device || fogMachines(this._hass)[0];
+    return this._config?.entity ? deviceOf(this._hass, this._config.entity) : this._config?.device;
   }
 
-  // Whether the card is open is remembered in this browser, per device
+  // Whether the card is open is remembered in this browser, per machine
   get _storageKey() {
-    return `${CARD_TYPE}:${this._deviceId || "device"}`;
+    return `${CARD_TYPE}:${this._config?.entity || this._config?.device || "device"}`;
   }
 
   _storedOpen() {
@@ -1362,12 +1406,28 @@ class FogMachineCard extends HTMLElement {
     const hass = this._hass;
     if (!this._config || !hass) return;
     const deviceId = this._deviceId;
-    const status = deviceId ? machineRoles(hass, deviceId).status : undefined;
+    const fog = Boolean(deviceId) && isFogMachine(hass, deviceId);
+    const status = this._config.entity || (fog ? machineRoles(hass, deviceId).status : undefined);
     this._notice.hidden = Boolean(status);
+    if (!fog) this._badge.hidden = true;
     if (!status) {
       this._tileWrap.replaceChildren();
       this._tile = undefined;
       this._chevron.hidden = true;
+      return;
+    }
+    if (!fog) {
+      // Not a Fog Machine's Status (or not available): the tile card says so
+      const tile = { type: "tile", entity: status };
+      const tileKey = JSON.stringify(tile);
+      if (!this._tile || tileKey !== this._tileKey) {
+        this._featuresKey = undefined;
+        this._tileKey = tileKey;
+        this._createTile(tile);
+      }
+      if (this._tile) this._tile.hass = hass;
+      this._chevron.hidden = true;
+      this._fog(false);
       return;
     }
     const view = machineView(hass, deviceId);
@@ -1463,10 +1523,20 @@ class FogMachineCard extends HTMLElement {
       } else style?.remove();
     }
     const icon = root.querySelector("ha-tile-icon");
-    if (icon && chevron) {
-      const f = this._frame.getBoundingClientRect();
-      const r = icon.getBoundingClientRect();
-      if (r.height) this._chevron.style.top = `${r.top - f.top + r.height / 2 - 16}px`;
+    const f = this._frame.getBoundingClientRect();
+    const r = icon?.getBoundingClientRect();
+    if (r?.height && chevron) this._chevron.style.top = `${r.top - f.top + r.height / 2 - 16}px`;
+    // The mode's letter: M (Manual) green, T (Timer) yellow, C (Continuous) red
+    const mark = this._view?.available ? MODE_MARKS[this._view.mode] : undefined;
+    this._badge.hidden = !mark || !r?.height;
+    if (mark && r?.height) {
+      const radius = Math.min(r.width, r.height) / 2;
+      this._badge.textContent = mark[0];
+      this._badge.style.color = mark[1];
+      this._badge.title = `Mode: ${this._view.mode}`;
+      this._badge.setAttribute("aria-label", `Mode: ${this._view.mode}`);
+      this._badge.style.left = `${r.left - f.left + r.width / 2 + radius * 0.7071}px`;
+      this._badge.style.top = `${r.top - f.top + r.height / 2 + radius * 0.7071}px`;
     }
   }
 
@@ -1820,6 +1890,7 @@ class FogMachineCardEditor extends HTMLElement {
   }
 
   get _deviceId() {
+    if (this._config?.entity) return deviceOf(this._hass, this._config.entity);
     return this._config?.device || fogMachines(this._hass)[0];
   }
 
@@ -1829,7 +1900,7 @@ class FogMachineCardEditor extends HTMLElement {
     const tile = { ...config, type: "tile" };
     for (const key of OWN_KEYS) delete tile[key];
     delete tile.tap_action;
-    const status = this._deviceId ? machineRoles(this._hass, this._deviceId).status : undefined;
+    const status = config.entity || (this._deviceId ? machineRoles(this._hass, this._deviceId).status : undefined);
     if (status) tile.entity = status;
     else delete tile.entity;
     if (inlineBlocked(config.features)) tile.features_position = "bottom";
@@ -1850,7 +1921,9 @@ class FogMachineCardEditor extends HTMLElement {
           ev.stopPropagation();
           const own = Object.fromEntries(OWN_KEYS.filter((k) => k in this._config).map((k) => [k, this._config[k]]));
           const next = { ...ev.detail.config, ...own, type: this._config.type };
-          delete next.entity;
+          const status = this._config.entity || (this._deviceId ? machineRoles(this._hass, this._deviceId).status : undefined);
+          if (status) next.entity = status;
+          delete next.device;
           delete next.tap_action;
           // Inline is kept while the first feature can't use it, for when it can again
           if (inlineBlocked(next.features) && this._config.features_position) next.features_position = this._config.features_position;
@@ -1907,9 +1980,12 @@ class FogMachineCardEditor extends HTMLElement {
     picker.addEventListener("value-changed", (ev) => {
       ev.stopPropagation();
       const device = ev.detail.value || undefined;
-      if (device === this._config.device) return;
-      this._config = { ...this._config, device };
-      if (!device) delete this._config.device;
+      if (device === this._deviceId) return;
+      // The card keeps the device's Status as its entity (readable, like a tile card's)
+      const entity = device ? machineRoles(this._hass, device).status : undefined;
+      this._config = { ...this._config, entity };
+      delete this._config.device;
+      if (!entity) delete this._config.entity;
       this._fire();
       this._setTileEditorConfig();
     });
