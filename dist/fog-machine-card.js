@@ -27,7 +27,7 @@
  * PolyForm Noncommercial 1.0.0 (see LICENSES/PolyForm-Noncommercial-1.0.0.md)
  */
 
-const VERSION = "0.1.1";
+const VERSION = "0.1.2";
 const CARD_TYPE = "fog-machine-card";
 const EDITOR_TYPE = "fog-machine-card-editor";
 const TILE_EDITOR_TYPE = "fog-machine-tile-card-editor";
@@ -74,6 +74,7 @@ const MACHINE_ROLES = {
 };
 // On the controller (the Fog Machine device's parent)
 const CONTROLLER_ROLES = {
+  wifi: ["sensor", "WiFi Signal"],
   led_test: ["select", "LED Test"],
   led_brightness: ["number", "LED Brightness"],
   trim_red: ["number", "LED Trim – Red"],
@@ -248,7 +249,9 @@ const CONTROL_TITLES = {
   burst: "Manual Burst", deadman: "Manual Deadman (hold to fog)", mode: "Mode", method: "Output Method",
 };
 // Under a number's value, so similar controls can't be mixed up
-const CONTROL_CAPTIONS = { burst_duration: "Burst duration", duration: "Timer duration", interval: "Timer interval", output: "Output" };
+const CONTROL_CAPTIONS = { burst_duration: "Burst Duration", duration: "Timer Duration", interval: "Timer Interval", output: "Output" };
+// With only the active mode's features on the card, the mode goes without saying
+const SHORT_CAPTIONS = { burst_duration: "Duration", duration: "Duration", interval: "Interval", output: "Output" };
 // The mode letters and colors (the icon badge, and the selected Mode button's icon)
 const MODE_MARKS = { Manual: ["M", "var(--green-color, #4caf50)"], Timer: ["T", "var(--yellow-color, #ffeb3b)"], Continuous: ["C", "var(--red-color, #f44336)"] };
 const OPTION_ICONS = {
@@ -338,7 +341,6 @@ const FEATURE_CSS = `
   .nb .u { margin-left: 3px; }
   .nb .val { display: flex; flex-direction: column; align-items: center; line-height: 1.15; min-width: 0; padding: 0 36px; }
   .cap { font-size: 10px; font-weight: 400; color: var(--secondary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-  .sl .cap { position: absolute; left: 12px; right: 12px; top: 50%; transform: translateY(-50%); color: #fff; text-shadow: 0 0 2px rgba(0, 0, 0, .7); pointer-events: none; }
   .nb button { position: absolute; top: 0; bottom: 0; width: 35px; border: 0; background: none; color: inherit; cursor: pointer; padding: 0; display: grid; place-items: center; }
   .nb button svg { width: 16px; height: 16px; fill: currentColor; }
   .nb .minus { left: 0; } .nb .plus { right: 0; }
@@ -632,14 +634,14 @@ class FogMachineFeature extends HTMLElement {
     const a = s?.attributes ?? {};
     const value = Number(s?.state);
     const label = CONTROL_TITLES[control] ?? "Output";
-    const caption = CONTROL_CAPTIONS[control] ?? "";
+    const caption = (findCard(this)?.fmLook?.active_mode_only ? SHORT_CAPTIONS : CONTROL_CAPTIONS)[control] ?? "";
     const off = !s || s.state === UNAVAILABLE || !Number.isFinite(value);
     const min = Number(a.min ?? 0);
     const max = Number(a.max ?? 100);
     if (style === "slider") {
       const p = off || max <= min ? 0 : (value - min) / (max - min);
-      return `<div class="sl${off ? " off" : ""}" data-num="${id}" role="slider" tabindex="0" aria-label="${esc(label)}"
-        aria-valuemin="${min}" aria-valuemax="${max}" aria-valuenow="${off ? "" : value}" title="${esc(label)}"><div class="bg"></div><div class="bar" style="width:calc(14px + ${p} * (100% - 14px))"></div><span class="cap">${esc(caption)}</span></div>`;
+      return `<div class="sl${off ? " off" : ""}" data-num="${id}" data-cap="${esc(caption)}" role="slider" tabindex="0" aria-label="${esc(label)}"
+        aria-valuemin="${min}" aria-valuemax="${max}" aria-valuenow="${off ? "" : value}" title="${esc(label)}"><div class="bg"></div><div class="bar" style="width:calc(14px + ${p} * (100% - 14px))"></div></div>`;
     }
     const text = off ? "—" : value.toFixed(decimals(a.step ?? 1));
     return `<div class="nb${off ? " off" : ""}" data-num="${id}" role="spinbutton" aria-label="${esc(label)}" title="${esc(label)}">
@@ -666,7 +668,11 @@ class FogMachineFeature extends HTMLElement {
 
   _wire() {
     const root = this.shadowRoot;
+    // No redraw between a finger going down and its tap
+    root.addEventListener("pointerdown", () => { this._busy = true; });
+    for (const type of ["pointerup", "pointercancel"]) root.addEventListener(type, () => setTimeout(() => this._done(), 0));
     root.querySelectorAll("[data-sel]").forEach((b) => b.addEventListener("click", () => {
+      for (const other of b.parentNode.querySelectorAll("[data-sel]")) other.setAttribute("aria-checked", String(other === b));
       this._call("select", "select_option", { entity_id: b.dataset.sel, option: b.dataset.v });
     }));
     root.querySelectorAll("[data-dd]").forEach((b) => b.addEventListener("click", () => {
@@ -704,7 +710,7 @@ class FogMachineFeature extends HTMLElement {
       const q = max > min ? (value - min) / (max - min) : 0;
       slider.querySelector(".bar").style.width = `calc(14px + ${q} * (100% - 14px))`;
       if (tip) {
-        tip.textContent = `${value}${a.unit_of_measurement ? ` ${a.unit_of_measurement}` : ""}`;
+        tip.textContent = `${slider.dataset.cap ? `${slider.dataset.cap}: ` : ""}${value}${a.unit_of_measurement ? ` ${a.unit_of_measurement}` : ""}`;
         tip.style.left = `${r.left + 7 + q * (r.width - 14)}px`;
         tip.style.top = `${r.top - 4}px`;
       }
@@ -793,7 +799,7 @@ class FogMachineMode extends FogMachineFeature {
   }
 
   _roles() {
-    return ["mode", "status"];
+    return ["mode"];
   }
 
   _html(view) {
@@ -807,7 +813,7 @@ class FogMachineOutputMethod extends FogMachineFeature {
   }
 
   _roles() {
-    return ["method", "zero", "status"];
+    return ["method", "zero"];
   }
 
   _html(view) {
@@ -822,7 +828,7 @@ class FogMachineOutput extends FogMachineFeature {
   }
 
   _roles() {
-    return ["output", "zero", "status"];
+    return ["output", "zero"];
   }
 
   _html(view) {
@@ -837,7 +843,7 @@ class FogMachineTimer extends FogMachineFeature {
   }
 
   _roles() {
-    return ["duration", "interval", "status"];
+    return ["duration", "interval"];
   }
 
   _html(view) {
@@ -852,7 +858,7 @@ class FogMachineManual extends FogMachineFeature {
   }
 
   _roles() {
-    return ["burst", "deadman", "burst_duration", "status", "ready"];
+    return ["burst", "deadman", "burst_duration"];
   }
 
   _html(view) {
@@ -1110,6 +1116,29 @@ const PORT_PICTURE = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="htt
   }).join("")}
   <circle cx="18" cy="18" r="2.1" fill="#000" stroke="#444" stroke-width=".4"/></svg>`);
 
+// The Status entity as the tile card (and its editor) sees it: with the
+// controller's WiFi Signal as an attribute, so State content can show it, and
+// with Brand, the machine's output port as its picture. Reused until something
+// it is made from changes, so the tile card doesn't redraw for nothing.
+function withExtras(hass, status, port, memo) {
+  const stateObj = hass?.states?.[status];
+  if (!stateObj) return hass;
+  const wifiId = controllerRoles(hass, deviceOf(hass, status)).wifi;
+  const wifi = wifiId ? hass.states[wifiId] : undefined;
+  const parts = [stateObj, wifi, port, hass.formatEntityState, hass.formatEntityAttributeName];
+  if (!(memo.parts && parts.every((part, i) => part === memo.parts[i]))) {
+    memo.parts = parts;
+    const attributes = { ...stateObj.attributes };
+    if (wifi) attributes.wifi_signal = hass.formatEntityState ? hass.formatEntityState(wifi) : `${wifi.state} ${wifi.attributes.unit_of_measurement ?? ""}`.trim();
+    if (port) attributes.entity_picture = PORT_PICTURE;
+    memo.state = { ...stateObj, attributes };
+    const original = hass.formatEntityAttributeName;
+    memo.formatName = (s, attribute) =>
+      s?.entity_id === status && attribute === "wifi_signal" ? "WiFi Signal" : original ? original(s, attribute) : attribute;
+  }
+  return { ...hass, formatEntityAttributeName: memo.formatName, states: { ...hass.states, [status]: memo.state } };
+}
+
 // The features the tile card gets: one per control, in order, with Manual and
 // Timer shown only in their own mode, and Output Method and Output only with
 // the Zero lead. Each knows its place: a full row, or the left or right half.
@@ -1309,7 +1338,7 @@ class FogMachineCard extends HTMLElement {
   // What the features read: the card's Style and Features style
   get fmLook() {
     const c = own(this._config);
-    return { style: c.style, features_style: c.features_style };
+    return { style: c.style, features_style: c.features_style, active_mode_only: c.active_mode_only };
   }
 
   getCardSize() {
@@ -1483,17 +1512,9 @@ class FogMachineCard extends HTMLElement {
     });
   }
 
-  // The Home Assistant object the tile card sees: with Brand, the Status
-  // entity's picture is the machine's output port
+  // The Home Assistant object the tile card sees
   _innerHass(hass, status, port) {
-    if (!port) return hass;
-    const stateObj = hass.states[status];
-    if (!stateObj) return hass;
-    if (this._sourceState !== stateObj) {
-      this._sourceState = stateObj;
-      this._innerState = { ...stateObj, attributes: { ...stateObj.attributes, entity_picture: PORT_PICTURE } };
-    }
-    return { ...hass, states: { ...hass.states, [status]: this._innerState } };
+    return withExtras(hass, status, port, (this._memo ??= {}));
   }
 
   // The chevron sits at the right end of the top row; the feature there makes room for it
@@ -1524,7 +1545,7 @@ class FogMachineCard extends HTMLElement {
     }
     const icon = root.querySelector("ha-tile-icon");
     const f = this._frame.getBoundingClientRect();
-    const r = icon?.getBoundingClientRect();
+    const r = (icon?.shadowRoot?.querySelector(".container") ?? icon)?.getBoundingClientRect();
     if (r?.height && chevron) this._chevron.style.top = `${r.top - f.top + r.height / 2 - 16}px`;
     // The mode's letter: M (Manual) green, T (Timer) yellow, C (Continuous) red
     const mark = this._view?.available ? MODE_MARKS[this._view.mode] : undefined;
@@ -1563,7 +1584,7 @@ class FogMachineCard extends HTMLElement {
 
   _geometry() {
     const root = this._tile?.shadowRoot;
-    const icon = root?.querySelector("ha-tile-icon");
+    const icon = root?.querySelector("ha-tile-icon")?.shadowRoot?.querySelector(".container") ?? root?.querySelector("ha-tile-icon");
     const row = root?.querySelector("ha-tile-container")?.shadowRoot?.querySelector(".content");
     if (!icon || !row) return null;
     const f = this._frame.getBoundingClientRect();
@@ -1870,7 +1891,7 @@ class FogMachineCardEditor extends HTMLElement {
     this._hass = hass;
     this._form.hass = hass;
     if (this._picker) this._picker.hass = hass;
-    if (this._tileEditor) this._tileEditor.hass = hass;
+    if (this._tileEditor) this._tileEditor.hass = this._tileHass();
     const status = this._deviceId ? machineRoles(hass, this._deviceId).status : undefined;
     if (this._config && status !== this._status) {
       this._status = status;
@@ -1892,6 +1913,11 @@ class FogMachineCardEditor extends HTMLElement {
   get _deviceId() {
     if (this._config?.entity) return deviceOf(this._hass, this._config.entity);
     return this._config?.device || fogMachines(this._hass)[0];
+  }
+
+  _tileHass() {
+    const status = this._config?.entity || (this._deviceId ? machineRoles(this._hass, this._deviceId).status : undefined);
+    return status ? withExtras(this._hass, status, false, (this._memo ??= {})) : this._hass;
   }
 
   // What the tile card's editor is given: the tile card's options, with the device's Status as its entity
@@ -1931,7 +1957,7 @@ class FogMachineCardEditor extends HTMLElement {
           this._fire();
           editor.setConfig(this._tileEditorConfig());
         });
-        editor.hass = this._hass;
+        editor.hass = this._tileHass();
         if (this._lovelace) editor.lovelace = this._lovelace;
         this.shadowRoot.getElementById("tile").replaceWith(editor);
         this._tileEditor = editor;

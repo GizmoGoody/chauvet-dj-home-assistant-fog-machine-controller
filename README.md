@@ -14,7 +14,7 @@ _📷 Photo coming soon: the controller on the fog machine._
 | --- | --- |
 | Remote port reverse-engineering | ✅ Done |
 | Firmware (ESPHome) | ✅ [v0.1.0](https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller/releases/tag/v0.1.0), running on my machine |
-| Dashboard card | ✅ 0.1.1 ([Dashboard card](#dashboard-card)) |
+| Dashboard card | ✅ 0.1.2 ([Dashboard card](#dashboard-card)) |
 | Variable output | ✅ Calibrated (Volumetric, default table) |
 | Heater detection | ✅ Working |
 | Breadboard prototype | ✅ Done |
@@ -27,6 +27,7 @@ _📷 Photo coming soon: the controller on the fog machine._
 
 | Date | Update |
 | --- | --- |
+| 2026-10-31 | **Dashboard card 0.1.2**: Mode taps no longer get lost while Status counts down; mode letter tucked onto the icon; number captions in Title Case (short with Active mode features only), none on sliders (the name shows while dragging); WiFi Signal in State content |
 | 2026-10-31 | **Dashboard card 0.1.1**: the card keeps the device's Status as `entity` (readable; missing gives the tile card's "Specify an entity"); mode letter on the icon; full entity names on hover; captions under number values; new defaults |
 | 2026-10-31 | **Dashboard card 0.1.0** ([`dist/fog-machine-card.js`](dist/fog-machine-card.js)): a tile card for the Fog Machine device with the controller's LEDs, Mode, Manual (Burst and hold-to-fog Deadman), Timer and Output features, a Brand style and a fog animation |
 | 2026-10-29 | **Circuit-board firmware 0.1.1** ([`fogmachinecontroller-pcb.yaml`](firmware/fogmachinecontroller-pcb.yaml)): blue and green LED pins swapped to match the board. The perfboard firmware stays 0.1.0. Board placement final (50 × 50 mm) |
@@ -412,6 +413,7 @@ fog_text: color
 ```
 
 - **Tap the card** to show or hide the features. The icon opens Status.
+- **WiFi Signal:** the controller's WiFi Signal can be added to **State content** (it's offered there as an attribute of Status).
 - **Mode letter** on the icon: green **M** (Manual), yellow **T** (Timer), red **C** (Continuous). The selected Mode button's icon takes the same color.
 - **Icon color** follows the machine: green fogging, purple Ready and heating, blue Ready, red heating, amber when it needs you (Deadman limit, a calibration step), grey off.
 - **Burst** fires when pressed. **Deadman** fogs only while held (it sends the heartbeat every 250 ms; the controller stops 750 ms after the last one, and after 30 s).
