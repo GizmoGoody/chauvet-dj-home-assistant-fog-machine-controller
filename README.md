@@ -14,6 +14,7 @@ _📷 Photo coming soon: the controller on the fog machine._
 | --- | --- |
 | Remote port reverse-engineering | ✅ Done |
 | Firmware (ESPHome) | ✅ [v0.1.0](https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller/releases/tag/v0.1.0), running on my machine |
+| Dashboard card | ✅ 0.1.0 ([Dashboard card](#dashboard-card)) |
 | Variable output | ✅ Calibrated (Volumetric, default table) |
 | Heater detection | ✅ Working |
 | Breadboard prototype | ✅ Done |
@@ -26,6 +27,7 @@ _📷 Photo coming soon: the controller on the fog machine._
 
 | Date | Update |
 | --- | --- |
+| 2026-10-31 | **Dashboard card 0.1.0** ([`dist/fog-machine-card.js`](dist/fog-machine-card.js)): a tile card for the Fog Machine device with the controller's LEDs, Mode, Manual (Burst and hold-to-fog Deadman), Timer and Output features, a Brand style and a fog animation |
 | 2026-10-29 | **Circuit-board firmware 0.1.1** ([`fogmachinecontroller-pcb.yaml`](firmware/fogmachinecontroller-pcb.yaml)): blue and green LED pins swapped to match the board. The perfboard firmware stays 0.1.0. Board placement final (50 × 50 mm) |
 | 2026-10-27 | **Firmware 0.1.0.** Three Output Methods (Volumetric, Stroke, Phase) with a calibration table and an in-firmware calibration run; heater detection from mains sag; three devices in Home Assistant; no-Zero fallback with a notification |
 | 2026-10-23 | Repo created. Firmware, Home Assistant files, schematic, and first PCB placement published |
@@ -361,9 +363,79 @@ The Zero (red) lead is needed for everything below 100% Output, for heater detec
 - **Mains Frequency reads 0** and **Zero-Cross Signal** reads Disconnected.
 - **One Home Assistant notification** ("Fog Machine: no zero-cross signal") appears only while Output is below 100%, and clears itself when the signal returns or Output goes back to 100%. At 100%, only the Zero-Cross Signal entity shows it.
 
+## Dashboard card
+
+A tile card for the Fog Machine device. It is Home Assistant's own tile card, wrapped, so every tile card option works the same way; the card adds the machine's LEDs and controls as tile features, an icon color that follows the machine, and a fog animation.
+
+<!-- PHOTO: the card, open and closed -->
+
+### Install
+
+- **HACS** (once this repository is public): HACS › ⋮ › **Custom repositories**, add this repository's URL with type **Dashboard**, then download **Fog Machine Card**.
+- **By hand:** copy [`dist/fog-machine-card.js`](dist/fog-machine-card.js) to `/config/www/`, then add it under **Settings › Dashboards › ⋮ › Resources** as `/local/fog-machine-card.js` (JavaScript module).
+
+Needs Home Assistant 2025.3 or later.
+
+### Add it
+
+Edit a dashboard, **Add card**, and pick **Fog Machine**. Choose the Fog Machine device; the card finds the device's entities by the names the firmware gives them.
+
+```yaml
+type: custom:fog-machine-card
+device: <your Fog Machine device>
+name:
+  type: device
+features_position: inline
+expanded: true
+features:
+  - type: custom:fog-machine-leds
+  - type: custom:fog-machine-mode
+  - type: custom:fog-machine-manual
+  - type: custom:fog-machine-timer
+  - type: custom:fog-machine-output-method
+  - type: custom:fog-machine-output
+```
+
+- **Tap the card** to show or hide the features. The icon opens Status.
+- **Icon color** follows the machine: green fogging, purple Ready and heating, blue Ready, red heating, amber when it needs you (Deadman limit, a calibration step), grey off.
+- **Burst** fires when pressed. **Deadman** fogs only while held (it sends the heartbeat every 250 ms; the controller stops 750 ms after the last one, and after 30 s).
+- **Output Method** and **Output** hide while Zero-Cross Signal is Disconnected.
+
+### Card options
+
+| Option | Values | Default |
+| --- | --- | --- |
+| `device` | the Fog Machine device | the first one found |
+| `style` | `none` (your theme), `brand` (matte black, with the machine's output port as the icon unless `icon` is set) | `none` |
+| `features_style` | `match` (controls on the card's style), `flat`, `console` | `match` |
+| `expanded` | Expanded on load | `false` |
+| `show_chevron` | a chevron at the top right that shows or hides the features | `false` |
+| `active_mode_only` | Manual and Timer show only in their own mode | `true` |
+| `fog_effect` | fog across the top row while the machine fogs, as dense as Output | `true` |
+| `fog_text` | `halo` or `color`: how the name and state stay readable under the fog | `halo` |
+
+The rest are the tile card's options. The default icon is `mdi:dots-circle`. The card is full width by default.
+
+### Features
+
+These also work in a plain tile card for the device's Status entity.
+
+| Feature | Options |
+| --- | --- |
+| `custom:fog-machine-leds` | `leds`: which LEDs and their order (`red`, `blue`, `green`, `yellow`, `white`) |
+| `custom:fog-machine-mode` | `style`: `dropdown` or `buttons`; with buttons, `icons` and `labels` |
+| `custom:fog-machine-manual` | `controls`: `buttons`, `burst_duration`; `buttons`: `burst`, `deadman` (order); `button_icons`, `button_labels`; `styles: { burst_duration: slider }` |
+| `custom:fog-machine-timer` | `controls`: `duration`, `interval`; `styles: { duration: slider, interval: slider }` |
+| `custom:fog-machine-output-method` | as Mode |
+| `custom:fog-machine-output` | `style`: `buttons` or `slider` |
+
+Numbers default to minus and plus buttons. Selector buttons with labels take the full width; icons alone fit half.
+
+The LEDs mirror the controller's, at its LED Brightness and trims. While Home Assistant can't reach the controller, Yellow blinks and the others show as unknown. A fired failsafe (solid Yellow on the controller) isn't shown.
+
 ## Home Assistant setup
 
-- **Dashboard button:** [`homeassistant/fog-button-card.yaml`](homeassistant/fog-button-card.yaml) (needs `custom:button-card` from HACS). Tap for a burst; press and hold for deadman fog.
+- **Dashboard:** the [Dashboard card](#dashboard-card). Without it, [`homeassistant/fog-button-card.yaml`](homeassistant/fog-button-card.yaml) is a single button (needs `custom:button-card` from HACS): tap for a burst; press and hold for deadman fog.
 - **Recorder exclusions:** [`homeassistant/recorder.yaml`](homeassistant/recorder.yaml) keeps fast-changing entities out of history and the logbook.
 - **Machine power (optional):** if the machine is on a smart plug, create a **Template switch** helper named **Power** with the plug's on/off actions, set its state to the **Powered** entity (`binary_sensor.fog_machine_powered`), and assign it to the Fog Machine device.
 - **Entity IDs:** the files use the IDs a fresh install of 0.1.0 creates. If you upgraded from an earlier build, Home Assistant keeps your old IDs; adjust the files to match.

@@ -6,7 +6,7 @@ Free for personal, hobby, educational, and other noncommercial use. Commercial u
 
 | What | License |
 | --- | --- |
-| Firmware and Home Assistant configuration (`firmware/`, `homeassistant/`, `docs/output-methods.html`) | [PolyForm Noncommercial 1.0.0](LICENSES/PolyForm-Noncommercial-1.0.0.md) |
+| Firmware, Home Assistant configuration and the dashboard card (`firmware/`, `homeassistant/`, `dist/`, `hacs.json`, `docs/output-methods.html`) | [PolyForm Noncommercial 1.0.0](LICENSES/PolyForm-Noncommercial-1.0.0.md) |
 | Hardware designs, documentation, and images (`hardware/`, `docs/images/`, README files) | [Creative Commons Attribution-NonCommercial-ShareAlike 4.0](LICENSES/CC-BY-NC-SA-4.0.txt) |
 
 Required Notice: Copyright (c) 2026 GizmoGoody (https://github.com/GizmoGoody)
