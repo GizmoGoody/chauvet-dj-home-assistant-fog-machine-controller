@@ -14,7 +14,7 @@ _📷 Photo coming soon: the controller on the fog machine._
 | --- | --- |
 | Remote port reverse-engineering | ✅ Done |
 | Firmware (ESPHome) | ✅ [v0.1.0](https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller/releases/tag/v0.1.0), running on my machine |
-| Dashboard card | ✅ 0.4.0 ([Dashboard card](#dashboard-card)) |
+| Dashboard card | ✅ 0.4.1 ([Dashboard card](#dashboard-card)) |
 | Variable output | ✅ Calibrated (Volumetric, default table) |
 | Heater detection | ✅ Working |
 | Breadboard prototype | ✅ Done |
@@ -27,6 +27,7 @@ _📷 Photo coming soon: the controller on the fog machine._
 
 | Date | Update |
 | --- | --- |
+| 2026-11-01 | **Dashboard card 0.4.1**: Expanded on load sets the state at each page load (taps no longer stored in the browser); Power is Home Assistant's sliding switch; fog `text` kept when the effect is turned off; the tap note is the Fog Machine section's description |
 | 2026-11-01 | **Dashboard card 0.4.0**: Power feature (a switch's on and off, second after LEDs); Output Method and Output hide unless Zero-Cross Signal is Connected or last read Connected (it reads Unknown while the machine is off); Transparent for every color, a thin white outline on carets and rings; the caret no longer blocks presses on the icon; Last changed ignores countdown ticks; editor: "header" for the always-visible row, Fog text is Text, helper text, note that a tap shows or hides the features; entities found by entity ID only; needs Home Assistant 2025.10 |
 | 2026-11-01 | **Dashboard card 0.3.3**: Wind direction and Wind speed pickers list only weather entities that report it and sensors of that device class; helpers reworded |
 | 2026-11-01 | **Dashboard card 0.3.2**: Fog and Wind are sections inside Fog Machine in the editor, laid out as Home Assistant's own (nested sections, helpers, features-list rows and Add buttons); smaller caret; thinner outline on a transparent caret; clearer Wind direction and Wind speed helpers |
@@ -438,7 +439,7 @@ fog:
 | `entity` | the Fog Machine device's Status (the editor's Device picker sets it) | required |
 | `style` | `none` (your theme), `brand` (plain matte black, with the machine's output port as the icon unless `icon` is set) | `none` |
 | `features_style` | `match` (controls on the card's style), `flat`, `console` | `match` |
-| `expanded` | Expanded on load | `false` |
+| `expanded` | features shown when the page loads; a tap shows or hides them until the page reloads | `false` |
 | `show_chevron` | a chevron at the top right that shows or hides the features | `false` |
 | `active_mode_only` | Manual and Timer show only in their own mode | `true` |
 | `fog` | `effect`: fog across the header while the machine fogs, always straight to the right (Wind `align` doesn't apply) (`true`); `opacity`: how opaque each puff is, 0 to 1 (`1`); `text`: `halo` or `color`, how the name and state stay readable under the fog (`halo`); `drift`: the fog drifts with the [wind](#wind) (`true`). The amount of fog follows Output while Zero-Cross Signal is Connected. | as listed |

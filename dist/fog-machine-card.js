@@ -27,7 +27,7 @@
  * PolyForm Noncommercial 1.0.0 (see LICENSES/PolyForm-Noncommercial-1.0.0.md)
  */
 
-const VERSION = "0.4.0";
+const VERSION = "0.4.1";
 const CARD_TYPE = "fog-machine-card";
 const EDITOR_TYPE = "fog-machine-card-editor";
 const TILE_EDITOR_TYPE = "fog-machine-tile-card-editor";
@@ -433,6 +433,14 @@ const FEATURE_CSS = `
     color: var(--primary-text-color); font-size: 14px; border-radius: 12px; padding: 2px 7px; box-shadow: 0 2px 5px rgba(0, 0, 0, .25); pointer-events: none;
   }
 
+  .sw { position: relative; display: flex; box-sizing: border-box; padding: 4px; border-radius: var(--feature-border-radius, 12px); cursor: pointer; outline: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  .sw .bg { position: absolute; inset: 0; border-radius: inherit; background-color: var(--disabled-color); opacity: .2; transition: background-color 180ms ease-in-out; }
+  .sw:hover .bg, .sw:focus-visible .bg { opacity: .4; }
+  .sw .knob { position: relative; width: 50%; height: 100%; display: flex; align-items: center; justify-content: center; color: #fff;
+    border-radius: calc(var(--feature-border-radius, 12px) - 4px); background-color: var(--disabled-color); transition: transform 180ms ease-in-out, background-color 180ms ease-in-out; }
+  .sw[aria-checked="true"] .bg, .sw[aria-checked="true"] .knob { background-color: var(--feature-color); }
+  .sw[aria-checked="true"] .knob { transform: translateX(100%); }
+
   /* Flat and Console: the card's style does not show through the controls */
   :host([fm-features="flat"]) .btn, :host([fm-features="flat"]) .nb, :host([fm-features="flat"]) .dd,
   :host([fm-features="flat"]) .cs, :host([fm-features="flat"]) .sl, :host([fm-features="console"]) .sl {
@@ -459,6 +467,14 @@ const FEATURE_CSS = `
   :host([fm-features="console"]) .cs button { border-radius: var(--feature-border-radius, 12px); }
   :host([fm-features="console"]) .sl { box-shadow: inset 0 2px 5px rgba(0, 0, 0, .7), 0 0 0 2px rgba(0, 0, 0, .45); }
   :host([fm-features="console"]) .sl .bg { opacity: .12; background: #000; }
+  :host([fm-features="flat"]) .sw .bg { opacity: 1; background: var(--fm-backing, transparent) linear-gradient(var(--fm-tint), var(--fm-tint)); }
+  :host([fm-features="console"]) .sw { box-shadow: inset 0 2px 5px rgba(0, 0, 0, .7), 0 0 0 2px rgba(0, 0, 0, .45); }
+  :host([fm-features="console"]) .sw .bg { opacity: .12; background: #000; }
+  :host([fm-features="console"]) .sw .knob {
+    background: linear-gradient(color-mix(in srgb, var(--primary-text-color) 22%, #2a2a2a), color-mix(in srgb, var(--primary-text-color) 8%, #1a1a1a));
+    box-shadow: 0 0 0 2px rgba(0, 0, 0, .45), 0 2px 0 rgba(0, 0, 0, .9), 0 3px 5px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .18); color: #eee;
+  }
+  :host([fm-features="console"]) .sw[aria-checked="true"] .knob { color: var(--feature-color); }
 `;
 let featureSheet;
 function adoptFeatureCss(root) {
@@ -895,18 +911,27 @@ class FogMachinePower extends FogMachineFeature {
     const id = powerOf(this._config, view);
     const s = id ? this._hass.states[id] : undefined;
     const off = !s || s.state === UNAVAILABLE;
-    const name = s?.attributes?.friendly_name ?? "Power";
-    return `<div class="row"><div class="cs ionly${off ? " off" : ""}" role="radiogroup" aria-label="${esc(name)}">${[["off", ICON.powerOff], ["on", ICON.power]].map(([value, path]) =>
-      `<button type="button" role="radio" aria-checked="${s?.state === value}" data-pw="${esc(id ?? "")}" data-v="${value}" title="${esc(`${name}: ${value === "on" ? "On" : "Off"}`)}" aria-label="${value === "on" ? "On" : "Off"}">${svg(path, "oi")}</button>`).join("")}</div></div>`;
+    const on = s?.state === "on";
+    return `<div class="row"><div class="sw${off ? " off" : ""}" role="switch" tabindex="0" aria-checked="${on}" data-pw="${esc(id ?? "")}"
+      aria-label="Toggle" title="${esc(s?.attributes?.friendly_name ?? "Power")}"><div class="bg"></div><div class="knob">${svg(on ? ICON.power : ICON.powerOff, "oi")}</div></div></div>`;
   }
 
   _wire(view) {
     super._wire(view);
-    this.shadowRoot.querySelectorAll("[data-pw]").forEach((b) => b.addEventListener("click", () => {
-      if (!b.dataset.pw) return;
-      for (const other of b.parentNode.querySelectorAll("[data-pw]")) other.setAttribute("aria-checked", String(other === b));
-      this._call(b.dataset.pw.split(".")[0], b.dataset.v === "on" ? "turn_on" : "turn_off", { entity_id: b.dataset.pw });
-    }));
+    const sw = this.shadowRoot.querySelector(".sw");
+    if (!sw?.dataset.pw) return;
+    const toggle = () => {
+      const on = sw.getAttribute("aria-checked") !== "true";
+      sw.setAttribute("aria-checked", String(on));
+      sw.querySelector(".knob").innerHTML = svg(on ? ICON.power : ICON.powerOff, "oi");
+      this._call(sw.dataset.pw.split(".")[0], on ? "turn_on" : "turn_off", { entity_id: sw.dataset.pw });
+    };
+    sw.addEventListener("click", toggle);
+    sw.addEventListener("keydown", (ev) => {
+      if (ev.key !== "Enter" && ev.key !== " ") return;
+      ev.preventDefault();
+      toggle();
+    });
   }
 }
 
@@ -1349,6 +1374,8 @@ const FOG_DEFAULTS = { effect: true, opacity: 1, text: "halo", drift: true };
 const fogOf = (config) => ({ ...FOG_DEFAULTS, ...(config?.fog && typeof config.fog === "object" ? config.fog : {}) });
 const own = (config) => ({ ...DEFAULTS, ...Object.fromEntries(OWN_KEYS.filter((k) => config?.[k] !== undefined).map((k) => [k, config[k]])) });
 const DEFAULT_ICON = "mdi:dots-circle";
+// Shown or hidden features, kept while the page stays loaded (a reload starts from Expanded on load)
+const OPEN_STATE = new Map();
 const TOGGLE_ACTION = { action: "fire-dom-event", fog_machine_card: "toggle" };
 const INLINE_BLOCKED = "Always displayed at the bottom if the first feature shows button labels";
 
@@ -1572,8 +1599,11 @@ class FogMachineCard extends HTMLElement {
     // Like the tile card
     if (!config.entity) throw new Error("Specify an entity");
     if (config.features !== undefined && !Array.isArray(config.features)) throw new Error("features must be a list");
+    const expanded = own(config).expanded === true;
+    // A changed Expanded on load (in the editor) shows at once
+    if (this._config && own(this._config).expanded !== expanded) OPEN_STATE.delete(this._storageKey);
     this._config = config;
-    this._open = this._storedOpen() ?? own(config).expanded === true;
+    this._open = OPEN_STATE.get(this._storageKey) ?? expanded;
     this._tileKey = undefined;
     this._apply();
   }
@@ -1630,18 +1660,9 @@ class FogMachineCard extends HTMLElement {
     return deviceOf(this._hass, this._config?.entity);
   }
 
-  // Whether the card is open is remembered in this browser, per machine
+  // Whether the card is open is kept per machine while the page stays loaded
   get _storageKey() {
     return `${CARD_TYPE}:${this._config?.entity || "card"}`;
-  }
-
-  _storedOpen() {
-    try {
-      const value = window.localStorage.getItem(this._storageKey);
-      return value === null ? undefined : value === "1";
-    } catch (err) {
-      return undefined;
-    }
   }
 
   _setOpen(open) {
@@ -1650,11 +1671,7 @@ class FogMachineCard extends HTMLElement {
     // Keep the card where it is on screen while its height changes
     this._anchor = { top: this.getBoundingClientRect().top, until: performance.now() + 1500 };
     this._watchSize();
-    try {
-      window.localStorage.setItem(this._storageKey, open ? "1" : "0");
-    } catch (err) {
-      // Storage can be unavailable (private windows); the card still works
-    }
+    OPEN_STATE.set(this._storageKey, open);
     this._apply();
   }
 
@@ -2176,6 +2193,7 @@ class FogMachineCardEditor extends HTMLElement {
         <ha-svg-icon slot="leading-icon" data-icon="dotsCircle"></ha-svg-icon>
         <div slot="header" role="heading" aria-level="3">Fog Machine</div>
         <div class="content">
+          <p>A tap on the card shows or hides the features, in place of a Tap behavior (under Interactions). The other behaviors under Interactions work as on a tile card.</p>
           <ha-form id="main"></ha-form>
           <ha-expansion-panel outlined id="wind-panel">
             <ha-svg-icon slot="leading-icon" data-icon="weatherWindy"></ha-svg-icon>
@@ -2197,7 +2215,6 @@ class FogMachineCardEditor extends HTMLElement {
       for (const key of ["style", "features_style", "expanded", "show_chevron", "mode_badge", "active_mode_only"]) if (key in value) next[key] = value[key];
       if (value.fog) {
         next.fog = { ...fogOf(this._config), ...value.fog, opacity: Number(value.fog.opacity ?? 100) / 100 };
-        if (!next.fog.effect) delete next.fog.text;
       }
       this._config = next;
       this._render();
@@ -2336,7 +2353,7 @@ class FogMachineCardEditor extends HTMLElement {
     this._main.schema = [
       dropdown("style", "Style", [["none", "None"], ["brand", "Brand"]]),
       dropdown("features_style", "Features style", [["match", "Match style"], ["flat", "Flat"], ["console", "Console"]]),
-      toggle("expanded", "Expanded on load", "A tap on the card shows or hides the features, instead of a Tap behavior (under Interactions). The other behaviors under Interactions still work."),
+      toggle("expanded", "Expanded on load", "Show the features when the page loads. Off: they start hidden."),
       toggle("show_chevron", "Chevron"),
       toggle("mode_badge", "Mode badge", "A letter on the icon for the mode: M (Manual), T (Timer) or C (Continuous)."),
       toggle("active_mode_only", "Active mode features only", "Only display features for the active mode"),
