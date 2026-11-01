@@ -27,7 +27,7 @@
  * PolyForm Noncommercial 1.0.0 (see LICENSES/PolyForm-Noncommercial-1.0.0.md)
  */
 
-const VERSION = "0.2.2";
+const VERSION = "0.2.3";
 const CARD_TYPE = "fog-machine-card";
 const EDITOR_TYPE = "fog-machine-card-editor";
 const TILE_EDITOR_TYPE = "fog-machine-tile-card-editor";
@@ -657,9 +657,11 @@ class FogMachineFeature extends HTMLElement {
     const s = id ? this._hass.states[id] : undefined;
     const off = !s || s.state === UNAVAILABLE;
     const options = s?.attributes?.options ?? [];
+    // Mode with the machine off: no button shows as selected
+    const selected = marks && !view.powered ? undefined : s?.state;
     if (style === "buttons") {
       return `<div class="cs${show.labels ? "" : " ionly"}${marks ? " modes" : ""}${off ? " off" : ""}" role="radiogroup" aria-label="${esc(label)}">${options.map((o) =>
-        `<button type="button" role="radio" aria-checked="${o === s?.state}" data-sel="${id}" data-v="${esc(o)}" title="${esc(`${label}: ${o}`)}" aria-label="${esc(o)}"${
+        `<button type="button" role="radio" aria-checked="${o === selected}" data-sel="${id}" data-v="${esc(o)}" title="${esc(`${label}: ${o}`)}" aria-label="${esc(o)}"${
           marks && MODE_MARKS[o] ? ` style="--fm-mode:${MODE_MARKS[o][1]}"` : ""}>${
           show.icons && OPTION_ICONS[o] ? svg(OPTION_ICONS[o], "oi") : ""}${show.labels || !OPTION_ICONS[o] ? `<span>${esc(o)}</span>` : ""}</button>`).join("")}</div>`;
     }
@@ -800,7 +802,7 @@ class FogMachineMode extends FogMachineFeature {
   }
 
   _roles() {
-    return ["mode"];
+    return ["mode", "powered"];
   }
 
   _html(view) {
@@ -1676,7 +1678,8 @@ class FogMachineCard extends HTMLElement {
     const r = (icon?.shadowRoot?.querySelector(".container") ?? icon)?.getBoundingClientRect();
     if (r?.height && chevron) this._chevron.style.top = `${r.top - f.top + r.height / 2 - 16}px`;
     // The mode's letter: M (Manual) green, T (Timer) yellow, C (Continuous) red
-    const mark = this._view?.available && own(this._config).mode_badge !== false ? MODE_MARKS[this._view.mode] : undefined;
+    // Only while the machine is on
+    const mark = this._view?.available && this._view.powered && own(this._config).mode_badge !== false ? MODE_MARKS[this._view.mode] : undefined;
     const wind = this._wind;
     const drawn = wind && r?.height ? windSvg(wind, Math.min(r.width, r.height) / 2) : "";
     this._windSvg.toggleAttribute("hidden", !drawn);   // an <svg> has no hidden property

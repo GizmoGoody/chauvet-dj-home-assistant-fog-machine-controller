@@ -14,7 +14,7 @@ _📷 Photo coming soon: the controller on the fog machine._
 | --- | --- |
 | Remote port reverse-engineering | ✅ Done |
 | Firmware (ESPHome) | ✅ [v0.1.0](https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller/releases/tag/v0.1.0), running on my machine |
-| Dashboard card | ✅ 0.2.2 ([Dashboard card](#dashboard-card)) |
+| Dashboard card | ✅ 0.2.3 ([Dashboard card](#dashboard-card)) |
 | Variable output | ✅ Calibrated (Volumetric, default table) |
 | Heater detection | ✅ Working |
 | Breadboard prototype | ✅ Done |
@@ -27,6 +27,7 @@ _📷 Photo coming soon: the controller on the fog machine._
 
 | Date | Update |
 | --- | --- |
+| 2026-11-01 | **Dashboard card 0.2.3**: with the machine off, the mode letter hides and no Mode button shows as selected |
 | 2026-11-01 | **Dashboard card 0.2.2**: Wind editor: numbers only (entities in YAML), Default color above the ranges, directions wrap 0 to 359 |
 | 2026-11-01 | **Dashboard card 0.2.1**: caret shows only when configured (`default` alone colors every speed); `rings` takes `opacity` and `ranges`; fog drifts from a quarter of the way across; mode letter stays put |
 | 2026-10-31 | **Dashboard card 0.2.0**: [Wind](#wind): caret colored by speed, direction rings, fog that drifts with the wind; optional mode badge |
@@ -417,7 +418,7 @@ fog_text: color
 
 - **Tap the card** to show or hide the features. The icon opens Status.
 - **WiFi Signal:** the controller's WiFi Signal can be added to **State content** (it's offered there as an attribute of Status).
-- **Mode letter** on the icon: green **M** (Manual), yellow **T** (Timer), red **C** (Continuous). The selected Mode button's icon takes the same color.
+- **Mode letter** on the icon: green **M** (Manual), yellow **T** (Timer), red **C** (Continuous). The selected Mode button's icon takes the same color. With the machine off, the letter hides and no Mode button shows as selected.
 - **Icon color** follows the machine: green fogging, purple Ready and heating, blue Ready, red heating, amber when it needs you (Deadman limit, a calibration step), grey off.
 - **Burst** fires when pressed. **Deadman** fogs only while held (it sends the heartbeat every 250 ms; the controller stops 750 ms after the last one, and after 30 s).
 - **Output Method** and **Output** hide while Zero-Cross Signal is Disconnected.
