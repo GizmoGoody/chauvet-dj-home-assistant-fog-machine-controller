@@ -14,7 +14,7 @@ _📷 Photo coming soon: the controller on the fog machine._
 | --- | --- |
 | Remote port reverse-engineering | ✅ Done |
 | Firmware (ESPHome) | ✅ [v0.1.0](https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller/releases/tag/v0.1.0), running on my machine |
-| Dashboard card | ✅ 0.2.3 ([Dashboard card](#dashboard-card)) |
+| Dashboard card | ✅ 0.3.0 ([Dashboard card](#dashboard-card)) |
 | Variable output | ✅ Calibrated (Volumetric, default table) |
 | Heater detection | ✅ Working |
 | Breadboard prototype | ✅ Done |
@@ -27,6 +27,7 @@ _📷 Photo coming soon: the controller on the fog machine._
 
 | Date | Update |
 | --- | --- |
+| 2026-11-01 | **Dashboard card 0.3.0**: `fog` group (`effect`, `opacity`, `text`, `drift`) replaces `fog_effect` and `fog_text`; `wind.align` (card or true north); later ranges override earlier ones; ranges reorder by dragging; transparent caret is a white outline, other colors solid; tighter rings and caret; Wind Direction and Wind Speed in State content; Output and Output Method show Not compatible without the Zero lead; editor in Style, Features display, Fog and Wind panels; Brand is plain matte black; with the machine off the Mode button stays selected but uncolored |
 | 2026-11-01 | **Dashboard card 0.2.3**: with the machine off, the mode letter hides and no Mode button shows as selected |
 | 2026-11-01 | **Dashboard card 0.2.2**: Wind editor: numbers only (entities in YAML), Default color above the ranges, directions wrap 0 to 359 |
 | 2026-11-01 | **Dashboard card 0.2.1**: caret shows only when configured (`default` alone colors every speed); `rings` takes `opacity` and `ranges`; fog drifts from a quarter of the way across; mode letter stays put |
@@ -413,12 +414,13 @@ features:
 features_position: inline
 style: brand
 features_style: console
-fog_text: color
+fog:
+  text: color
 ```
 
 - **Tap the card** to show or hide the features. The icon opens Status.
-- **WiFi Signal:** the controller's WiFi Signal can be added to **State content** (it's offered there as an attribute of Status).
-- **Mode letter** on the icon: green **M** (Manual), yellow **T** (Timer), red **C** (Continuous). The selected Mode button's icon takes the same color. With the machine off, the letter hides and no Mode button shows as selected.
+- **State content:** the controller's WiFi Signal, and Wind Direction and Wind Speed (with [Wind](#wind) set), can be added to **State content** (they're offered there as attributes of Status).
+- **Mode letter** on the icon: green **M** (Manual), yellow **T** (Timer), red **C** (Continuous). The selected Mode button's icon takes the same color. With the machine off, the letter hides and the selected Mode button's icon isn't colored.
 - **Icon color** follows the machine: green fogging, purple Ready and heating, blue Ready, red heating, amber when it needs you (Deadman limit, a calibration step), grey off.
 - **Burst** fires when pressed. **Deadman** fogs only while held (it sends the heartbeat every 250 ms; the controller stops 750 ms after the last one, and after 30 s).
 - **Output Method** and **Output** hide while Zero-Cross Signal is Disconnected.
@@ -428,13 +430,12 @@ fog_text: color
 | Option | Values | Default |
 | --- | --- | --- |
 | `entity` | the Fog Machine device's Status (the editor's Device picker sets it) | required |
-| `style` | `none` (your theme), `brand` (matte black, with the machine's output port as the icon unless `icon` is set) | `none` |
+| `style` | `none` (your theme), `brand` (plain matte black, with the machine's output port as the icon unless `icon` is set) | `none` |
 | `features_style` | `match` (controls on the card's style), `flat`, `console` | `match` |
 | `expanded` | Expanded on load | `false` |
 | `show_chevron` | a chevron at the top right that shows or hides the features | `false` |
 | `active_mode_only` | Manual and Timer show only in their own mode | `true` |
-| `fog_effect` | fog across the top row while the machine fogs, as dense as Output | `true` |
-| `fog_text` | `halo` or `color`: how the name and state stay readable under the fog | `halo` |
+| `fog` | `effect`: fog across the top row while the machine fogs (`true`); `opacity`: how opaque each puff is, 0 to 1 (`1`); `text`: `halo` or `color`, how the name and state stay readable under the fog (`halo`); `drift`: the fog drifts with the [wind](#wind) (`true`). The amount of fog follows Output while Zero-Cross Signal is Connected. | as listed |
 | `mode_badge` | the M / T / C letter on the icon | `true` |
 | `wind` | wind on the icon, and fog that drifts with it ([Wind](#wind)) | none |
 
@@ -449,6 +450,7 @@ wind:
   direction: weather.forecast_home   # a weather entity, or a sensor
   speed: weather.forecast_home
   machine: 90                        # compass direction the fog leaves the machine
+  align: card                        # card or north
   caret:
     default: transparent             # any speed outside the ranges
     ranges:
@@ -470,9 +472,10 @@ wind:
 
 - **Directions** are in degrees true, the direction the wind comes from (as Home Assistant's weather entities report it). Measure the machine's direction with true north too (iPhone Compass: Settings › Compass › Use True North).
 - **Speeds** are in the unit your wind speed entity shows (your Home Assistant setting).
-- `machine` and every `from` and `to` take a number, or (in YAML only) an `input_number` / `number` entity. Directions run 0 to 359. Ranges are inclusive; where they overlap, the first wins; a missing `from` or `to` has no limit.
-- **Caret:** the first range the speed falls in gives its color, otherwise `default`. Only `default`: one color for every speed. Neither (or no `caret`): no caret. A plain list of ranges works too. Colors are Home Assistant's color names, `transparent`, or any CSS color.
-- **Rings:** arcs around the icon for direction ranges (such as where the wind helps), with one `opacity` for all (default 0.5). None by default. A plain list of ranges works too.
+- `machine` and every `from` and `to` take a number, or (in YAML only) an `input_number` / `number` entity. Directions run 0 to 359. Ranges are inclusive; where they overlap, the later one wins (list higher ranges after lower ones); a missing `from` or `to` has no limit.
+- **Align:** `card` (default) draws the caret and rings relative to the machine, with the fog's direction to the right. `north` puts true north at the top. Fog drift is always relative to the card.
+- **Caret:** the range the speed falls in gives its color, otherwise `default`. Only `default`: one color for every speed. Neither (or no `caret`): no caret. Colors are Home Assistant's color names, `transparent` (a thin white outline), or any CSS color.
+- **Rings:** arcs around the icon for direction ranges (such as where the wind helps), with one `opacity` for all (default 0.5). None by default. Each ring's inside edge touches the icon.
 - The mode letter stays at the lower right, over the caret if they meet.
 
 ### Features

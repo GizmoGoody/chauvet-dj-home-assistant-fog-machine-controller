@@ -6,7 +6,7 @@ ESPHome controller (Seeed XIAO ESP32-S3) for a Chauvet DJ Hurricane 1600 fog mac
 
 ## Read first
 
-1. This repo: `README.md`, `firmware/`, `homeassistant/`, `dist/fog-machine-card.js` (dashboard card 0.2.3, a wrapped tile card with `custom:fog-machine-*` features; `hacs.json` makes the repo a HACS Dashboard repository), `hardware/` (`.sch` / `.brd`, 25 parts, 50 × 50 mm, placed but unrouted; `render_board.py` previews and checks it; `pcb-checklist.md` tracks pre-order checks), `docs/`.
+1. This repo: `README.md`, `firmware/`, `homeassistant/`, `dist/fog-machine-card.js` (dashboard card 0.3.0, a wrapped tile card with `custom:fog-machine-*` features; `hacs.json` makes the repo a HACS Dashboard repository), `hardware/` (`.sch` / `.brd`, 25 parts, 50 × 50 mm, placed but unrouted; `render_board.py` previews and checks it; `pcb-checklist.md` tracks pre-order checks), `docs/`.
 2. **Findings Log** (Claude Docs): https://claude.ai/artifact/5Sn3kTdLt2LpT6ntSge2MV
    - Read the **Findings (0.1.0)** tab only. **Archive** is the old development log, kept word for word; don't read or edit it.
    - Findings holds every current measurement, decision, the 0.1.0 schematic, PCB requirements P1–P6, open items, and the Publishing inputs Log.
@@ -22,6 +22,7 @@ ESPHome controller (Seeed XIAO ESP32-S3) for a Chauvet DJ Hurricane 1600 fog mac
 
 ## Rules
 
+- **No backwards compatibility while in development.** Old keys and alternative syntaxes are removed, not migrated or aliased.
 - **Publishing log.** Whenever something worth publishing changes (a decision, a measured result, a new file version), add a dated row to the Log in Findings (0.1.0) › Publishing inputs. Don't wait until the end.
 - **Where files go.** GitHub holds firmware, Home Assistant files, schematic and board files, diagrams and the write-up. Printables holds the case (Fusion source, STL, 3MF, print settings). Never duplicate files between them; link instead. The Printables draft lives in the Findings Log, not in GitHub.
 - **No audio recordings** on GitHub or Printables.
