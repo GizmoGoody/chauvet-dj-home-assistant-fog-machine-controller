@@ -27,7 +27,7 @@
  * PolyForm Noncommercial 1.0.0 (see LICENSES/PolyForm-Noncommercial-1.0.0.md)
  */
 
-const VERSION = "0.2.1";
+const VERSION = "0.2.2";
 const CARD_TYPE = "fog-machine-card";
 const EDITOR_TYPE = "fog-machine-card-editor";
 const TILE_EDITOR_TYPE = "fog-machine-tile-card-editor";
@@ -49,7 +49,6 @@ const ICON = {
   beakerOutline: "M3,3H21V5A2,2 0 0,0 19,7V19A2,2 0 0,1 17,21H7A2,2 0 0,1 5,19V7A2,2 0 0,0 3,5V3M7,5V7H12V8H7V9H10V10H7V11H10V12H7V13H12V14H7V15H10V16H7V19H17V5H7Z",
   pump: "M2 21V15H3.5C3.18 14.06 3 13.05 3 12C3 7.03 7.03 3 12 3H22V9H20.5C20.82 9.94 21 10.95 21 12C21 16.97 16.97 21 12 21H2M5 12C5 13.28 5.34 14.47 5.94 15.5L9.4 13.5C9.15 13.06 9 12.55 9 12C9 11.35 9.21 10.75 9.56 10.26L6.3 7.93C5.5 9.08 5 10.5 5 12M12 19C14.59 19 16.85 17.59 18.06 15.5L14.6 13.5C14.08 14.4 13.11 15 12 15L11.71 15L11.33 18.97L12 19M12 9C13.21 9 14.26 9.72 14.73 10.76L18.37 9.1C17.27 6.68 14.83 5 12 5V9M12 11C11.45 11 11 11.45 11 12C11 12.55 11.45 13 12 13C12.55 13 13 12.55 13 12C13 11.45 12.55 11 12 11Z",
   weatherWindy: "M4,10A1,1 0 0,1 3,9A1,1 0 0,1 4,8H12A2,2 0 0,0 14,6A2,2 0 0,0 12,4C11.45,4 10.95,4.22 10.59,4.59C10.2,5 9.56,5 9.17,4.59C8.78,4.2 8.78,3.56 9.17,3.17C9.9,2.45 10.9,2 12,2A4,4 0 0,1 16,6A4,4 0 0,1 12,10H4M19,12A1,1 0 0,0 20,11A1,1 0 0,0 19,10C18.72,10 18.47,10.11 18.29,10.29C17.9,10.68 17.27,10.68 16.88,10.29C16.5,9.9 16.5,9.27 16.88,8.88C17.42,8.34 18.17,8 19,8A3,3 0 0,1 22,11A3,3 0 0,1 19,14H5A1,1 0 0,1 4,13A1,1 0 0,1 5,12H19M18,18H4A1,1 0 0,1 3,17A1,1 0 0,1 4,16H18A3,3 0 0,1 21,19A3,3 0 0,1 18,22C17.17,22 16.42,21.66 15.88,21.12C15.5,20.73 15.5,20.1 15.88,19.71C16.27,19.32 16.9,19.32 17.29,19.71C17.47,19.89 17.72,20 18,20A1,1 0 0,0 19,19A1,1 0 0,0 18,18Z",
-  swapHorizontal: "M21,9L17,5V8H10V10H17V13M7,11L3,15L7,19V16H14V14H7V11Z",
   close: "M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z",
   emoticonDead: "M12,2C6.47,2 2,6.47 2,12C2,17.53 6.47,22 12,22A10,10 0 0,0 22,12C22,6.47 17.5,2 12,2M6.76,8.82L7.82,7.76L8.88,8.82L9.94,7.76L11,8.82L9.94,9.88L11,10.94L9.94,12L8.88,10.94L7.82,12L6.76,10.94L7.82,9.88L6.76,8.82M6.89,17.5C7.69,15.46 9.67,14 12,14C14.33,14 16.31,15.46 17.11,17.5H6.89M17.24,10.94L16.18,12L15.12,10.94L14.06,12L13,10.94L14.06,9.88L13,8.82L14.06,7.76L15.12,8.82L16.18,7.76L17.24,8.82L16.18,9.88L17.24,10.94Z",
   gestureTapHold: "M10,9A1,1 0 0,1 11,8A1,1 0 0,1 12,9V13.47L13.21,13.6L18.15,15.79C18.68,16.03 19,16.56 19,17.14V21.5C18.97,22.32 18.32,22.97 17.5,23H11C10.62,23 10.26,22.85 10,22.57L5.1,18.37L5.84,17.6C6.03,17.39 6.3,17.28 6.58,17.28H6.8L10,19V9M9,12.44V9A2,2 0 0,1 11,7A2,2 0 0,1 13,9V12.44C14.19,11.75 15,10.47 15,9A4,4 0 0,0 11,5A4,4 0 0,0 7,9C7,10.47 7.81,11.75 9,12.44Z",
@@ -2225,30 +2224,30 @@ class FogMachineCardEditor extends HTMLElement {
     return form;
   }
 
-  // A number, or (switch with the arrows) a number entity
-  _numberField(key, label, value, changed, number = {}) {
+  // A number. An entity in its place is set in YAML only, and shown here as is.
+  // Directions run 0 to 359 and wrap around (down from 0 is 359).
+  _numberField(label, value, changed, direction = false) {
     const wrap = document.createElement("div");
     wrap.className = "wfield";
-    this._entityMode ??= {};
-    const entity = this._entityMode[key] ?? isEntityId(value);
-    wrap.append(this._field(
-      entity
-        ? { name: "v", label, selector: { entity: { domain: ["input_number", "number", "sensor"] } } }
-        : { name: "v", label, selector: { number: { mode: "box", step: "any", ...number } } },
-      value ?? "", (v) => changed(v === "" || v === null ? undefined : v),
-    ));
-    const swap = document.createElement("button");
-    swap.type = "button";
-    swap.className = "wbtn";
-    swap.title = entity ? "Use a number" : "Use an entity";
-    swap.setAttribute("aria-label", swap.title);
-    swap.innerHTML = svg(ICON.swapHorizontal);
-    swap.addEventListener("click", () => {
-      this._entityMode[key] = !entity;
-      this._windKey = undefined;
-      changed(undefined);
-    });
-    wrap.append(swap);
+    if (isEntityId(value)) {
+      const form = this._field({ name: "v", label, selector: { text: {} } }, value, () => {});
+      form.disabled = true;
+      wrap.append(form);
+      return wrap;
+    }
+    const form = this._field(
+      { name: "v", label, selector: { number: direction ? { mode: "box", min: -1, max: 360, step: 1 } : { mode: "box", min: 0, step: "any" } } },
+      value ?? "", (v) => {
+        if (v === "" || v === null || v === undefined) return changed(undefined);
+        let n = Number(v);
+        if (direction && Number.isFinite(n)) {
+          n = ((Math.round(n) % 360) + 360) % 360;
+          if (n !== Number(v)) form.data = { v: n };
+        }
+        changed(Number.isFinite(n) ? n : undefined);
+      },
+    );
+    wrap.append(form);
     return wrap;
   }
 
@@ -2273,7 +2272,7 @@ class FogMachineCardEditor extends HTMLElement {
   }
 
   // Rows of From, To and Color; each change reads the current list, so edits never undo each other
-  _rangeRows(host, getList, prefix, save) {
+  _rangeRows(host, getList, direction, save) {
     getList().forEach((range, i) => {
       const row = document.createElement("div");
       row.className = "wrow";
@@ -2284,8 +2283,8 @@ class FogMachineCardEditor extends HTMLElement {
         save(next);
       };
       row.append(
-        this._numberField(`${prefix}${i}.from`, "From", range.from, (v) => update("from", v)),
-        this._numberField(`${prefix}${i}.to`, "To", range.to, (v) => update("to", v)),
+        this._numberField("From", range.from, (v) => update("from", v), direction),
+        this._numberField("To", range.to, (v) => update("to", v), direction),
         this._field({ name: "v", label: "Color", selector: { ui_color: {} } }, range.color ?? "", (v) => update("color", v || undefined)),
         this._removeButton(() => save(getList().filter((_, j) => j !== i))),
       );
@@ -2299,7 +2298,7 @@ class FogMachineCardEditor extends HTMLElement {
     const wind = this._windConfig;
     const caret = caretOf(wind.caret);
     // Rebuild only when the layout changes, so typing in a field keeps its focus
-    const key = JSON.stringify([caret.ranges.length, ringsOf(wind.rings).ranges.length, this._entityMode, Boolean(this._hass)]);
+    const key = JSON.stringify([caret.ranges.length, ringsOf(wind.rings).ranges.length, Boolean(this._hass)]);
     if (key === this._windKey) return;
     this._windKey = key;
     host.replaceChildren();
@@ -2316,7 +2315,7 @@ class FogMachineCardEditor extends HTMLElement {
         wind.speed ?? "", (v) => this._setWind({ speed: v || undefined })),
     );
     host.append(entities);
-    host.append(this._numberField("machine", "Machine direction", wind.machine, (v) => this._setWind({ machine: v }), { min: 0, max: 359 }));
+    host.append(this._numberField("Machine direction", wind.machine, (v) => this._setWind({ machine: v }), true));
     const unit = windReading(this._hass, wind.speed, "speed").unit ?? this._hass.config?.unit_system?.wind_speed;
     const help = document.createElement("div");
     help.className = "whelp";
@@ -2336,14 +2335,14 @@ class FogMachineCardEditor extends HTMLElement {
     caretTitle.className = "wsub";
     caretTitle.textContent = "Caret colors";
     host.append(caretTitle);
-    this._rangeRows(host, () => currentCaret().ranges, "caret", (ranges) => saveCaret(ranges));
-    host.append(this._addButton("+ Add caret color", () => saveCaret([...currentCaret().ranges, { color: "green" }])));
     const other = this._field(
       { name: "v", label: "Default color", selector: { ui_color: { extra_options: [{ value: "transparent", label: "Transparent" }] } } },
       caret.default ?? "", (v) => saveCaret(currentCaret().ranges, v || undefined));
     other.style.display = "block";
-    other.style.marginTop = "12px";
+    other.style.marginBottom = "12px";
     host.append(other);
+    this._rangeRows(host, () => currentCaret().ranges, false, (ranges) => saveCaret(ranges));
+    host.append(this._addButton("+ Add caret color", () => saveCaret([...currentCaret().ranges, { color: "green" }])));
 
     // Rings: direction ranges around the icon, one opacity for all
     const currentRings = () => ringsOf(this._windConfig.rings).ranges;
@@ -2353,7 +2352,7 @@ class FogMachineCardEditor extends HTMLElement {
     ringsTitle.className = "wsub";
     ringsTitle.textContent = "Rings";
     host.append(ringsTitle);
-    this._rangeRows(host, currentRings, "ring", (next) => saveRings(next));
+    this._rangeRows(host, currentRings, true, (next) => saveRings(next));
     host.append(this._addButton("+ Add ring", () => saveRings([...currentRings(), { from: 0, to: 90, color: "green" }])));
     const opacity = this._field(
       { name: "v", label: "Ring opacity", selector: { number: { min: 0, max: 100, step: 5, mode: "slider", unit_of_measurement: "%" } } },

@@ -6,7 +6,7 @@ ESPHome controller (Seeed XIAO ESP32-S3) for a Chauvet DJ Hurricane 1600 fog mac
 
 ## Read first
 
-1. This repo: `README.md`, `firmware/`, `homeassistant/`, `dist/fog-machine-card.js` (dashboard card 0.2.1, a wrapped tile card with `custom:fog-machine-*` features; `hacs.json` makes the repo a HACS Dashboard repository), `hardware/` (`.sch` / `.brd`, 25 parts, 50 × 50 mm, placed but unrouted; `render_board.py` previews and checks it; `pcb-checklist.md` tracks pre-order checks), `docs/`.
+1. This repo: `README.md`, `firmware/`, `homeassistant/`, `dist/fog-machine-card.js` (dashboard card 0.2.2, a wrapped tile card with `custom:fog-machine-*` features; `hacs.json` makes the repo a HACS Dashboard repository), `hardware/` (`.sch` / `.brd`, 25 parts, 50 × 50 mm, placed but unrouted; `render_board.py` previews and checks it; `pcb-checklist.md` tracks pre-order checks), `docs/`.
 2. **Findings Log** (Claude Docs): https://claude.ai/artifact/5Sn3kTdLt2LpT6ntSge2MV
    - Read the **Findings (0.1.0)** tab only. **Archive** is the old development log, kept word for word; don't read or edit it.
    - Findings holds every current measurement, decision, the 0.1.0 schematic, PCB requirements P1–P6, open items, and the Publishing inputs Log.

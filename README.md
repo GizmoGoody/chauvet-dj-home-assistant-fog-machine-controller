@@ -14,7 +14,7 @@ _📷 Photo coming soon: the controller on the fog machine._
 | --- | --- |
 | Remote port reverse-engineering | ✅ Done |
 | Firmware (ESPHome) | ✅ [v0.1.0](https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller/releases/tag/v0.1.0), running on my machine |
-| Dashboard card | ✅ 0.2.1 ([Dashboard card](#dashboard-card)) |
+| Dashboard card | ✅ 0.2.2 ([Dashboard card](#dashboard-card)) |
 | Variable output | ✅ Calibrated (Volumetric, default table) |
 | Heater detection | ✅ Working |
 | Breadboard prototype | ✅ Done |
@@ -27,6 +27,7 @@ _📷 Photo coming soon: the controller on the fog machine._
 
 | Date | Update |
 | --- | --- |
+| 2026-11-01 | **Dashboard card 0.2.2**: Wind editor: numbers only (entities in YAML), Default color above the ranges, directions wrap 0 to 359 |
 | 2026-11-01 | **Dashboard card 0.2.1**: caret shows only when configured (`default` alone colors every speed); `rings` takes `opacity` and `ranges`; fog drifts from a quarter of the way across; mode letter stays put |
 | 2026-10-31 | **Dashboard card 0.2.0**: [Wind](#wind): caret colored by speed, direction rings, fog that drifts with the wind; optional mode badge |
 | 2026-10-31 | **Dashboard card 0.1.2**: Mode taps no longer get lost while Status counts down; mode letter tucked onto the icon; number captions in Title Case (short with Active mode features only), none on sliders (the name shows while dragging); WiFi Signal in State content |
@@ -468,7 +469,7 @@ wind:
 
 - **Directions** are in degrees true, the direction the wind comes from (as Home Assistant's weather entities report it). Measure the machine's direction with true north too (iPhone Compass: Settings › Compass › Use True North).
 - **Speeds** are in the unit your wind speed entity shows (your Home Assistant setting).
-- `machine` and every `from` and `to` take a number or an `input_number` / `number` entity. Ranges are inclusive; where they overlap, the first wins; a missing `from` or `to` has no limit.
+- `machine` and every `from` and `to` take a number, or (in YAML only) an `input_number` / `number` entity. Directions run 0 to 359. Ranges are inclusive; where they overlap, the first wins; a missing `from` or `to` has no limit.
 - **Caret:** the first range the speed falls in gives its color, otherwise `default`. Only `default`: one color for every speed. Neither (or no `caret`): no caret. A plain list of ranges works too. Colors are Home Assistant's color names, `transparent`, or any CSS color.
 - **Rings:** arcs around the icon for direction ranges (such as where the wind helps), with one `opacity` for all (default 0.5). None by default. A plain list of ranges works too.
 - The mode letter stays at the lower right, over the caret if they meet.
