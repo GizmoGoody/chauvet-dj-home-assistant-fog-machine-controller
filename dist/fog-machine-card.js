@@ -27,7 +27,7 @@
  * PolyForm Noncommercial 1.0.0 (see LICENSES/PolyForm-Noncommercial-1.0.0.md)
  */
 
-const VERSION = "0.3.2";
+const VERSION = "0.3.3";
 const CARD_TYPE = "fog-machine-card";
 const EDITOR_TYPE = "fog-machine-card-editor";
 const TILE_EDITOR_TYPE = "fog-machine-tile-card-editor";
@@ -2383,6 +2383,18 @@ class FogMachineCardEditor extends HTMLElement {
     });
   }
 
+  // Valid entities for a wind field: weather entities that report it, and
+  // sensors of its device class (plus the one set now, so it still shows)
+  _windEntities(attribute, deviceClass, current) {
+    const ids = Object.values(this._hass.states).filter((s) => {
+      const domain = s.entity_id.split(".")[0];
+      if (domain === "weather") return s.attributes[attribute] !== undefined;
+      return domain === "sensor" && s.attributes.device_class === deviceClass;
+    }).map((s) => s.entity_id);
+    if (isEntityId(current) && !ids.includes(current)) ids.push(current);
+    return ids.sort();
+  }
+
   _renderWind() {
     const host = this.shadowRoot.getElementById("wind");
     if (!host || !this._hass) return;
@@ -2390,14 +2402,18 @@ class FogMachineCardEditor extends HTMLElement {
     const caret = caretOf(wind.caret);
     const unit = windReading(this._hass, wind.speed, "speed").unit ?? this._hass.config?.unit_system?.wind_speed;
     // Rebuild only when the layout changes, so typing in a field keeps its focus
-    const key = JSON.stringify([caret.ranges.length, ringsOf(wind.rings).ranges.length, isEntityId(wind.machine), unit]);
+    const directions = this._windEntities("wind_bearing", "wind_direction", wind.direction);
+    const speeds = this._windEntities("wind_speed", "wind_speed", wind.speed);
+    const key = JSON.stringify([caret.ranges.length, ringsOf(wind.rings).ranges.length, isEntityId(wind.machine), unit, directions, speeds]);
     if (key === this._windKey) return;
     this._windKey = key;
     host.replaceChildren();
 
     host.append(this._form([
-      { name: "direction", label: "Wind direction", helper: "Where the wind comes from, in degrees true: a weather entity, or a sensor.", selector: { entity: { domain: ["weather", "sensor", "input_number", "number"] } } },
-      { name: "speed", label: "Wind speed", helper: `A weather entity, or a sensor. In your Home Assistant unit${unit ? ` (${unit})` : ""}.`, selector: { entity: { domain: ["weather", "sensor", "input_number", "number"] } } },
+      { name: "direction", label: "Wind direction", helper: "The weather or sensor entity used for wind direction.",
+        selector: { entity: { include_entities: directions } } },
+      { name: "speed", label: "Wind speed", helper: `The weather or sensor entity used for wind speed in your Home Assistant unit${unit ? ` (${unit})` : ""}.`,
+        selector: { entity: { include_entities: speeds } } },
       this._numberSchema("machine", "Machine direction", wind.machine, true,
         "The compass direction the fog leaves the machine, in degrees true (0 to 359). An input_number or number entity can be set in YAML instead."),
       { name: "align", label: "Align", helper: "Card: the fog's direction is to the right. True north: north is up.",
