@@ -121,7 +121,7 @@ _The FC-T's circuit board, with the pin names printed on it._
 | 100 Ω resistor | 2 | Blue, white LEDs |
 | 5 mm LEDs | 5 | Red, green, blue, yellow, white |
 | 5-pin DIN cable | 1 | All 5 pins wired. Most MIDI cables only wire 3! Known good: [Cable Matters 5-pin DIN MIDI cable](https://a.co/d/002A4YY9) |
-| 1×5 female header (or 5-pin DIN socket) | 1 | Remote port connection on the circuit board. You solder whichever suits you |
+| 1×5 female header (or 5-pin DIN socket) | 1 | Remote port connection on the circuit board. You solder whichever suits you. The DIN footprint fits the uxcell "5 Pcs DIN 5 Pin PCB Mounting Female Sockets" (Amazon): right-angle, 5 pins + 2 metal front legs |
 | Cable tie, 2.5 mm wide (optional) | 1 | Strain relief for the wires on the 1×5 header |
 | Perfboard | 1 | Until the PCB is ready |
 
@@ -177,7 +177,7 @@ The XIAO and LEDs sit in female headers on top; the resistors and wiring are on 
 - **LEDs on the board:** red, blue, green, yellow, white, left to right. Blue and green are swapped compared with the perfboard, so the board needs the circuit-board firmware ([`firmware/fogmachinecontroller-pcb.yaml`](firmware/fogmachinecontroller-pcb.yaml), 0.1.1).
 - **Extras:** two pairs of cable-tie slots that hold the remote cable (a standard 2.5 mm tie around a 6 mm MIDI cable) when the header is used, and the revision etched in copper.
 - **Fitting the LEDs:** bend the leads at least 2 mm from the LED body and solder the LEDs with a printed alignment comb that holds them straight and evenly spaced. Then mount the board and fix each LED in its case hole with clear epoxy or hot glue; superglue can fog clear LEDs. Optional: snap-in 5 mm LED clips in the case wall instead of glue.
-- **Remote port:** the board has pads for both a 1×5 pin header and a 5-pin DIN socket (right-angle), wired to the same five signals in the standard pin order above. Solder one or the other, not both. The DIN socket needs a fully wired 5-pin cable. The footprint is currently the TruConnect 20-0551's; it will be redrawn for the uxcell 5-pin DIN PCB socket (Amazon) once I've measured one.
+- **Remote port:** the board has pads for both a 1×5 pin header and a 5-pin DIN socket (right-angle), wired to the same five signals in the standard pin order above. Solder one or the other, not both. The DIN socket needs a fully wired 5-pin cable. The footprint fits the uxcell 5-pin DIN PCB socket (Amazon), drawn from a measured part; the TruConnect 20-0551 (Rapid, UK) has the same pin pattern but rear legs this board has no holes for.
 - **Optional spots, left empty and not used:** a 1N4148 across the transistor's base–emitter (D1) and a small filter capacitor on GPIO6 (C1). Neither was needed in testing.
 - **Left out for 0.1.0:** static-shock protection on the remote port pins (my perfboard has run daily without it) and capacitors on the machine's 5V line (the board only senses that pin, it takes no power from it).
 
@@ -550,7 +550,7 @@ This is built and tested only for the Chauvet DJ Hurricane 1600.
 
 - [x] **Isolation check:** the machine's remote-port ground has no direct connection to mains; only a weak leak, about 0 V in LoZ mode ([details](hardware/README.md#is-the-remote-port-ground-isolated-from-mains-checked-2026-10-30)). Decided: USB-C stays accessible on the case's bottom edge; no USB isolator recommendation
 - [x] Confirm the DIN socket's pin-to-signal mapping against my cable
-- [ ] Measure the uxcell DIN socket and fit the board's footprint to it
+- [x] Measure the uxcell DIN socket and fit the board's footprint to it
 - [ ] Route, check, and order the PCB
 - [ ] Design and print the case, then publish it on Printables
 - [ ] Photos of the finished build and Home Assistant screens

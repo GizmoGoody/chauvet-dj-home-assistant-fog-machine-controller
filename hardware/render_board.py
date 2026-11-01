@@ -154,6 +154,7 @@ for i, s in enumerate(slots):
     item(f"slot {i + 1}", min(xs_), min(ys_), max(xs_), max(ys_))
 
 padpos = {}
+padrad = {}
 boxes = {}
 owner = {}      # part label -> its part (a label may sit on its own part)
 
@@ -196,6 +197,7 @@ for e in board.find("elements"):
         elif g.tag == "pad":
             c = xf(float(g.get("x")), float(g.get("y")), ex, ey, ang)
             padpos[(e.get("name"), g.get("name"))] = c
+            padrad[(e.get("name"), g.get("name"))] = float(g.get("diameter")) / 2
             grow(e.get("name"), c[0], c[1], float(g.get("diameter")) / 2)
             r = float(g.get("diameter")) / 2 * S
             dr = float(g.get("drill")) / 2 * S
@@ -270,9 +272,17 @@ for i, a in enumerate(inames):
         if A[0] < B[2] and B[0] < A[2] and A[1] < B[3] and B[1] < A[3]:
             problems.append(f"overlap: {a} / {b}")
     if a.startswith("slot"):
+        # a slot is a stadium: its centre line, inset by half its width at each end
+        r = min(A[2] - A[0], A[3] - A[1]) / 2
+        if A[3] - A[1] >= A[2] - A[0]:
+            x1 = x2 = (A[0] + A[2]) / 2
+            y1, y2 = A[1] + r, A[3] - r
+        else:
+            y1 = y2 = (A[1] + A[3]) / 2
+            x1, x2 = A[0] + r, A[2] - r
         for (n, pad), (px, py) in padpos.items():
-            nx, ny = min(max(px, A[0]), A[2]), min(max(py, A[1]), A[3])
-            if math.dist((px, py), (nx, ny)) < 1.25 + 0.5:
+            nx, ny = min(max(px, x1), x2), min(max(py, y1), y2)
+            if math.dist((px, py), (nx, ny)) - r - padrad[(n, pad)] < 0.5:   # 0.5 mm copper to slot edge
                 problems.append(f"{a} too close to {n} pad {pad}")
 for p in problems:
     print(p)
