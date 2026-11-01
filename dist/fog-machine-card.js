@@ -27,7 +27,7 @@
  * PolyForm Noncommercial 1.0.0 (see LICENSES/PolyForm-Noncommercial-1.0.0.md)
  */
 
-const VERSION = "0.4.1";
+const VERSION = "0.4.2";
 const CARD_TYPE = "fog-machine-card";
 const EDITOR_TYPE = "fog-machine-card-editor";
 const TILE_EDITOR_TYPE = "fog-machine-tile-card-editor";
@@ -1377,6 +1377,7 @@ const DEFAULT_ICON = "mdi:dots-circle";
 // Shown or hidden features, kept while the page stays loaded (a reload starts from Expanded on load)
 const OPEN_STATE = new Map();
 const TOGGLE_ACTION = { action: "fire-dom-event", fog_machine_card: "toggle" };
+const TAP_NOTE = "A tap on the card shows or hides the features, in place of a Tap behavior. The other behaviors work as on a tile card.";
 const INLINE_BLOCKED = "Always displayed at the bottom if the first feature shows button labels";
 
 // The Hurricane 1600's output port, head on: a matte black boss with a ring of holes
@@ -1827,6 +1828,12 @@ class FogMachineCard extends HTMLElement {
         }
       } else style?.remove();
     }
+    if (!root.getElementById("fm-icon")) {
+      const still = document.createElement("style");
+      still.id = "fm-icon";
+      still.textContent = "ha-tile-icon { transform: none !important; }";
+      root.append(still);
+    }
     const icon = root.querySelector("ha-tile-icon");
     const f = this._frame.getBoundingClientRect();
     const r = (icon?.shadowRoot?.querySelector(".container") ?? icon)?.getBoundingClientRect();
@@ -2133,7 +2140,8 @@ function tileEditorType() {
       const helper = this._computeHelperCallback;
       if (typeof helper === "function") {
         this._computeHelperCallback = (schema) =>
-          schema?.name === "features_position" && inlineBlocked(this._config?.features) ? INLINE_BLOCKED : helper(schema);
+          schema?.name === "features_position" && inlineBlocked(this._config?.features) ? INLINE_BLOCKED
+            : schema?.name === "interactions" ? TAP_NOTE : helper(schema);
       }
     }
   });
@@ -2170,7 +2178,6 @@ class FogMachineCardEditor extends HTMLElement {
         #wind-panel { margin-top: 24px; }
         ha-expansion-panel > ha-svg-icon { color: var(--secondary-text-color); }
         .content { padding: 12px; }
-        .content > p { margin: 0 0 24px; }
         .heading { margin: 24px 0 8px; }
         .info { color: var(--secondary-text-color); margin-top: 0; margin-bottom: 8px; }
         .range { display: flex; align-items: center; }
@@ -2193,7 +2200,6 @@ class FogMachineCardEditor extends HTMLElement {
         <ha-svg-icon slot="leading-icon" data-icon="dotsCircle"></ha-svg-icon>
         <div slot="header" role="heading" aria-level="3">Fog Machine</div>
         <div class="content">
-          <p>A tap on the card shows or hides the features, in place of a Tap behavior (under Interactions). The other behaviors under Interactions work as on a tile card.</p>
           <ha-form id="main"></ha-form>
           <ha-expansion-panel outlined id="wind-panel">
             <ha-svg-icon slot="leading-icon" data-icon="weatherWindy"></ha-svg-icon>
@@ -2542,8 +2548,7 @@ class FogMachineCardEditor extends HTMLElement {
     const currentCaret = () => caretOf(this._windConfig.caret);
     const saveCaret = (ranges, def = currentCaret().default) => {
       const caretValue = {};
-      if (def && def !== "transparent") caretValue.default = def;
-      else if (def === "transparent" && ranges.length) caretValue.default = def;
+      if (def) caretValue.default = def;
       if (ranges.length) caretValue.ranges = ranges;
       this._setWind({ caret: Object.keys(caretValue).length ? caretValue : undefined });
     };
@@ -2560,7 +2565,7 @@ class FogMachineCardEditor extends HTMLElement {
     // Rings: direction ranges around the icon, one opacity for all
     const currentRings = () => ringsOf(this._windConfig.rings).ranges;
     const saveRings = (ranges, opacity = ringsOf(this._windConfig.rings).opacity) =>
-      this._setWind({ rings: ranges.length ? { ...(opacity !== undefined ? { opacity } : {}), ranges } : undefined });
+      this._setWind({ rings: ranges.length || opacity !== undefined ? { ...(opacity !== undefined ? { opacity } : {}), ...(ranges.length ? { ranges } : {}) } : undefined });
     host.append(...this._heading("Rings", "Arcs around the icon for wind directions. From and To in degrees (0 to 359, inclusive); they can be input_number or number entities in YAML."));
     this._rangeRows(host, currentRings, true, (next) => saveRings(next));
     host.append(this._addButton("Add ring", () => saveRings([...currentRings(), { from: 0, to: 90, color: "green" }])));
