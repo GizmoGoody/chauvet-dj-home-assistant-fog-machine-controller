@@ -27,7 +27,7 @@
  * PolyForm Noncommercial 1.0.0 (see LICENSES/PolyForm-Noncommercial-1.0.0.md)
  */
 
-const VERSION = "0.2.0";
+const VERSION = "0.2.1";
 const CARD_TYPE = "fog-machine-card";
 const EDITOR_TYPE = "fog-machine-card-editor";
 const TILE_EDITOR_TYPE = "fog-machine-tile-card-editor";
@@ -1106,7 +1106,6 @@ const HA_COLORS = [
   "light-grey", "grey", "dark-grey", "blue-grey", "black", "white", "disabled",
 ];
 const cssColor = (color) => (!color ? undefined : HA_COLORS.includes(color) ? `var(--${color}-color)` : color);
-const DEFAULT_CARET = [{ from: 0, to: 5, color: "green" }, { from: 5, to: 10, color: "yellow" }, { from: 10, color: "red" }];
 const DEFAULT_RING_OPACITY = 0.5;
 // Speed units to mph (for the fog's drift)
 const TO_MPH = { mph: 1, "km/h": 0.621371, "m/s": 2.23694, kn: 1.15078, "ft/s": 0.681818 };
@@ -1133,12 +1132,19 @@ function windReading(hass, entity, kind) {
   return { value: Number(stateObj.state), unit: stateObj.attributes.unit_of_measurement };
 }
 
-// caret: a list of ranges, or { default, ranges }; left out: the green, yellow, red defaults
+// caret: { default, ranges } (or just a list of ranges). The first range the
+// speed falls in gives the color, otherwise default; neither: no caret
 function caretOf(caret) {
-  if (caret === false || caret === null) return { ranges: [], default: "transparent" };
-  if (Array.isArray(caret)) return { ranges: caret, default: "transparent" };
-  if (caret && typeof caret === "object") return { ranges: Array.isArray(caret.ranges) ? caret.ranges : DEFAULT_CARET, default: caret.default ?? "transparent" };
-  return { ranges: DEFAULT_CARET, default: "transparent" };
+  if (Array.isArray(caret)) return { ranges: caret, default: undefined };
+  if (caret && typeof caret === "object") return { ranges: Array.isArray(caret.ranges) ? caret.ranges : [], default: caret.default || undefined };
+  return { ranges: [], default: undefined };
+}
+
+// rings: { opacity, ranges } (or just a list of ranges)
+function ringsOf(rings) {
+  if (Array.isArray(rings)) return { ranges: rings, opacity: undefined };
+  if (rings && typeof rings === "object") return { ranges: Array.isArray(rings.ranges) ? rings.ranges : [], opacity: rings.opacity };
+  return { ranges: [], opacity: undefined };
 }
 
 function windView(hass, wind) {
@@ -1151,7 +1157,7 @@ function windView(hass, wind) {
   const known = Number.isFinite(direction) && Number.isFinite(speed);
   let caret = null;
   const c = caretOf(wind.caret);
-  if (known && speed > 0 && c.ranges.length) {
+  if (known && speed > 0 && (c.ranges.length || c.default)) {
     let color = c.default;
     for (const range of c.ranges) {
       const from = readNumber(hass, range?.from);
@@ -1164,11 +1170,12 @@ function windView(hass, wind) {
     const css = cssColor(color);
     if (css && css !== "transparent") caret = { angle: direction - machine, color: css };
   }
-  const rings = (Array.isArray(wind.rings) ? wind.rings : [])
+  const ringConfig = ringsOf(wind.rings);
+  const rings = ringConfig.ranges
     .map((ring) => ({ from: readNumber(hass, ring?.from), to: readNumber(hass, ring?.to), color: cssColor(ring?.color) }))
     .filter((ring) => ring.from !== undefined && ring.to !== undefined && ring.color && ring.color !== "transparent")
     .map((ring) => ({ a0: ring.from - machine, a1: ring.to - machine, color: ring.color }));
-  const opacity = Number.isFinite(Number(wind.ring_opacity)) ? Math.min(1, Math.max(0, Number(wind.ring_opacity))) : DEFAULT_RING_OPACITY;
+  const opacity = ringConfig.opacity !== undefined && Number.isFinite(Number(ringConfig.opacity)) ? Math.min(1, Math.max(0, Number(ringConfig.opacity))) : DEFAULT_RING_OPACITY;
   return {
     caret, rings, opacity, direction, speed, unit: speedReading.unit,
     // Which way it blows, on screen (0 = right, clockwise), and how hard, for the fog
@@ -1686,10 +1693,7 @@ class FogMachineCard extends HTMLElement {
       this._badge.style.color = mark[1];
       this._badge.title = `Mode: ${this._view.mode}`;
       this._badge.setAttribute("aria-label", `Mode: ${this._view.mode}`);
-      // Lower right, or lower left while the wind caret is there
-      const caretAt = wind?.caret ? (((wind.caret.angle % 360) + 360) % 360) : null;
-      const side = caretAt !== null && Math.abs(caretAt - 45) < 35 ? -1 : 1;
-      this._badge.style.left = `${r.left - f.left + r.width / 2 + side * radius * 0.7071}px`;
+      this._badge.style.left = `${r.left - f.left + r.width / 2 + radius * 0.7071}px`;
       this._badge.style.top = `${r.top - f.top + r.height / 2 + radius * 0.7071}px`;
     }
   }
@@ -1760,9 +1764,9 @@ class FogMachineCard extends HTMLElement {
       q.y += q.vy;
       q.vx *= 0.995;
       q.vy *= 0.99;
-      // Past the middle of the card, the fog drifts the way the wind blows
-      if (drift && q.x > g.w * 0.5) {
-        const ease = Math.min(1, (q.x - g.w * 0.5) / (g.w * 0.15));
+      // A quarter of the way across the card, the fog starts to drift the way the wind blows
+      if (drift && q.x > g.w * 0.25) {
+        const ease = Math.min(1, (q.x - g.w * 0.25) / (g.w * 0.15));
         q.vx += drift.x * ease;
         q.vy += drift.y * ease;
       } else q.y += (g.top + g.rh / 2 - q.y) * 0.003;
@@ -2295,7 +2299,7 @@ class FogMachineCardEditor extends HTMLElement {
     const wind = this._windConfig;
     const caret = caretOf(wind.caret);
     // Rebuild only when the layout changes, so typing in a field keeps its focus
-    const key = JSON.stringify([caret.ranges.length, (wind.rings ?? []).length, this._entityMode, Boolean(this._hass)]);
+    const key = JSON.stringify([caret.ranges.length, ringsOf(wind.rings).ranges.length, this._entityMode, Boolean(this._hass)]);
     if (key === this._windKey) return;
     this._windKey = key;
     host.replaceChildren();
@@ -2321,7 +2325,13 @@ class FogMachineCardEditor extends HTMLElement {
 
     // Caret colors: removing every range removes the caret
     const currentCaret = () => caretOf(this._windConfig.caret);
-    const saveCaret = (ranges, def = currentCaret().default) => this._setWind({ caret: { default: def, ranges } });
+    const saveCaret = (ranges, def = currentCaret().default) => {
+      const caretValue = {};
+      if (def && def !== "transparent") caretValue.default = def;
+      else if (def === "transparent" && ranges.length) caretValue.default = def;
+      if (ranges.length) caretValue.ranges = ranges;
+      this._setWind({ caret: Object.keys(caretValue).length ? caretValue : undefined });
+    };
     const caretTitle = document.createElement("div");
     caretTitle.className = "wsub";
     caretTitle.textContent = "Caret colors";
@@ -2329,24 +2339,26 @@ class FogMachineCardEditor extends HTMLElement {
     this._rangeRows(host, () => currentCaret().ranges, "caret", (ranges) => saveCaret(ranges));
     host.append(this._addButton("+ Add caret color", () => saveCaret([...currentCaret().ranges, { color: "green" }])));
     const other = this._field(
-      { name: "v", label: "Any other speed", selector: { ui_color: { extra_options: [{ value: "transparent", label: "Transparent" }] } } },
-      caret.default, (v) => saveCaret(currentCaret().ranges, v || "transparent"));
+      { name: "v", label: "Default color", selector: { ui_color: { extra_options: [{ value: "transparent", label: "Transparent" }] } } },
+      caret.default ?? "", (v) => saveCaret(currentCaret().ranges, v || undefined));
     other.style.display = "block";
     other.style.marginTop = "12px";
     host.append(other);
 
     // Rings: direction ranges around the icon, one opacity for all
-    const currentRings = () => (Array.isArray(this._windConfig.rings) ? this._windConfig.rings : []);
+    const currentRings = () => ringsOf(this._windConfig.rings).ranges;
+    const saveRings = (ranges, opacity = ringsOf(this._windConfig.rings).opacity) =>
+      this._setWind({ rings: ranges.length ? { ...(opacity !== undefined ? { opacity } : {}), ranges } : undefined });
     const ringsTitle = document.createElement("div");
     ringsTitle.className = "wsub";
     ringsTitle.textContent = "Rings";
     host.append(ringsTitle);
-    this._rangeRows(host, currentRings, "ring", (next) => this._setWind({ rings: next.length ? next : undefined }));
-    host.append(this._addButton("+ Add ring", () => this._setWind({ rings: [...currentRings(), { from: 0, to: 90, color: "green" }] })));
+    this._rangeRows(host, currentRings, "ring", (next) => saveRings(next));
+    host.append(this._addButton("+ Add ring", () => saveRings([...currentRings(), { from: 0, to: 90, color: "green" }])));
     const opacity = this._field(
       { name: "v", label: "Ring opacity", selector: { number: { min: 0, max: 100, step: 5, mode: "slider", unit_of_measurement: "%" } } },
-      Math.round((Number.isFinite(Number(wind.ring_opacity)) ? Number(wind.ring_opacity) : DEFAULT_RING_OPACITY) * 100),
-      (v) => this._setWind({ ring_opacity: Number.isFinite(Number(v)) ? Number(v) / 100 : undefined }));
+      Math.round((Number.isFinite(Number(ringsOf(wind.rings).opacity)) ? Number(ringsOf(wind.rings).opacity) : DEFAULT_RING_OPACITY) * 100),
+      (v) => saveRings(currentRings(), Number.isFinite(Number(v)) ? Number(v) / 100 : undefined));
     opacity.style.display = "block";
     opacity.style.marginTop = "12px";
     host.append(opacity);
