@@ -27,7 +27,7 @@
  * PolyForm Noncommercial 1.0.0 (see LICENSES/PolyForm-Noncommercial-1.0.0.md)
  */
 
-const VERSION = "0.3.1";
+const VERSION = "0.3.2";
 const CARD_TYPE = "fog-machine-card";
 const EDITOR_TYPE = "fog-machine-card-editor";
 const TILE_EDITOR_TYPE = "fog-machine-tile-card-editor";
@@ -49,7 +49,8 @@ const ICON = {
   beakerOutline: "M3,3H21V5A2,2 0 0,0 19,7V19A2,2 0 0,1 17,21H7A2,2 0 0,1 5,19V7A2,2 0 0,0 3,5V3M7,5V7H12V8H7V9H10V10H7V11H10V12H7V13H12V14H7V15H10V16H7V19H17V5H7Z",
   pump: "M2 21V15H3.5C3.18 14.06 3 13.05 3 12C3 7.03 7.03 3 12 3H22V9H20.5C20.82 9.94 21 10.95 21 12C21 16.97 16.97 21 12 21H2M5 12C5 13.28 5.34 14.47 5.94 15.5L9.4 13.5C9.15 13.06 9 12.55 9 12C9 11.35 9.21 10.75 9.56 10.26L6.3 7.93C5.5 9.08 5 10.5 5 12M12 19C14.59 19 16.85 17.59 18.06 15.5L14.6 13.5C14.08 14.4 13.11 15 12 15L11.71 15L11.33 18.97L12 19M12 9C13.21 9 14.26 9.72 14.73 10.76L18.37 9.1C17.27 6.68 14.83 5 12 5V9M12 11C11.45 11 11 11.45 11 12C11 12.55 11.45 13 12 13C12.55 13 13 12.55 13 12C13 11.45 12.55 11 12 11Z",
   weatherWindy: "M4,10A1,1 0 0,1 3,9A1,1 0 0,1 4,8H12A2,2 0 0,0 14,6A2,2 0 0,0 12,4C11.45,4 10.95,4.22 10.59,4.59C10.2,5 9.56,5 9.17,4.59C8.78,4.2 8.78,3.56 9.17,3.17C9.9,2.45 10.9,2 12,2A4,4 0 0,1 16,6A4,4 0 0,1 12,10H4M19,12A1,1 0 0,0 20,11A1,1 0 0,0 19,10C18.72,10 18.47,10.11 18.29,10.29C17.9,10.68 17.27,10.68 16.88,10.29C16.5,9.9 16.5,9.27 16.88,8.88C17.42,8.34 18.17,8 19,8A3,3 0 0,1 22,11A3,3 0 0,1 19,14H5A1,1 0 0,1 4,13A1,1 0 0,1 5,12H19M18,18H4A1,1 0 0,1 3,17A1,1 0 0,1 4,16H18A3,3 0 0,1 21,19A3,3 0 0,1 18,22C17.17,22 16.42,21.66 15.88,21.12C15.5,20.73 15.5,20.1 15.88,19.71C16.27,19.32 16.9,19.32 17.29,19.71C17.47,19.89 17.72,20 18,20A1,1 0 0,0 19,19A1,1 0 0,0 18,18Z",
-  close: "M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z",
+  delete: "M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z",
+  weatherFog: "M3,15H13A1,1 0 0,1 14,16A1,1 0 0,1 13,17H3A1,1 0 0,1 2,16A1,1 0 0,1 3,15M16,15H21A1,1 0 0,1 22,16A1,1 0 0,1 21,17H16A1,1 0 0,1 15,16A1,1 0 0,1 16,15M1,12A5,5 0 0,1 6,7C7,4.65 9.3,3 12,3C15.43,3 18.24,5.66 18.5,9.03L19,9C21.19,9 22.97,10.76 23,13H21A2,2 0 0,0 19,11H17V10A5,5 0 0,0 12,5C9.5,5 7.45,6.82 7.06,9.19C6.73,9.07 6.37,9 6,9A3,3 0 0,0 3,12C3,12.35 3.06,12.69 3.17,13H1.1L1,12M3,19H5A1,1 0 0,1 6,20A1,1 0 0,1 5,21H3A1,1 0 0,1 2,20A1,1 0 0,1 3,19M8,19H21A1,1 0 0,1 22,20A1,1 0 0,1 21,21H8A1,1 0 0,1 7,20A1,1 0 0,1 8,19Z",
   drag: "M21 11H3V9H21V11M21 13H3V15H21V13Z",
   emoticonDead: "M12,2C6.47,2 2,6.47 2,12C2,17.53 6.47,22 12,22A10,10 0 0,0 22,12C22,6.47 17.5,2 12,2M6.76,8.82L7.82,7.76L8.88,8.82L9.94,7.76L11,8.82L9.94,9.88L11,10.94L9.94,12L8.88,10.94L7.82,12L6.76,10.94L7.82,9.88L6.76,8.82M6.89,17.5C7.69,15.46 9.67,14 12,14C14.33,14 16.31,15.46 17.11,17.5H6.89M17.24,10.94L16.18,12L15.12,10.94L14.06,12L13,10.94L14.06,9.88L13,8.82L14.06,7.76L15.12,8.82L16.18,7.76L17.24,8.82L16.18,9.88L17.24,10.94Z",
   gestureTapHold: "M10,9A1,1 0 0,1 11,8A1,1 0 0,1 12,9V13.47L13.21,13.6L18.15,15.79C18.68,16.03 19,16.56 19,17.14V21.5C18.97,22.32 18.32,22.97 17.5,23H11C10.62,23 10.26,22.85 10,22.57L5.1,18.37L5.84,17.6C6.03,17.39 6.3,17.28 6.58,17.28H6.8L10,19V9M9,12.44V9A2,2 0 0,1 11,7A2,2 0 0,1 13,9V12.44C14.19,11.75 15,10.47 15,9A4,4 0 0,0 11,5A4,4 0 0,0 7,9C7,10.47 7.81,11.75 9,12.44Z",
@@ -1221,9 +1222,9 @@ function windSvg(view, r) {
     // The caret's tip on the icon's edge where the wind comes from, pointing in
     const a = view.caret.angle;
     const [tx, ty] = at(a, r);
-    const [bx, by] = at(a, r + 5);
-    const px = -Math.sin(rad(a)) * 4.6;
-    const py = Math.cos(rad(a)) * 4.6;
+    const [bx, by] = at(a, r + 4);
+    const px = -Math.sin(rad(a)) * 3.7;
+    const py = Math.cos(rad(a)) * 3.7;
     const d = `M${(bx + px).toFixed(2)},${(by + py).toFixed(2)} L${tx.toFixed(2)},${ty.toFixed(2)} L${(bx - px).toFixed(2)},${(by - py).toFixed(2)}`;
     const title = `Wind ${view.speed} ${view.unit ?? ""} from ${Math.round(view.direction)}°`.replace(/ +/g, " ");
     const line = `fill="none" stroke-linecap="round" stroke-linejoin="round"`;
@@ -1232,10 +1233,10 @@ function windSvg(view, r) {
       const id = `fmc${maskCount++}`;
       out += `<g style="pointer-events: stroke"><title>${esc(title)}</title>
         <mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="80" height="80">
-          <path d="${d}" ${line} stroke="#fff" stroke-width="3.6"/><path d="${d}" ${line} stroke="#000" stroke-width="1.8"/></mask>
-        <path d="${d}" ${line} stroke="#fff" stroke-width="3.6" mask="url(#${id})"/></g>`;
+          <path d="${d}" ${line} stroke="#fff" stroke-width="3"/><path d="${d}" ${line} stroke="#000" stroke-width="2"/></mask>
+        <path d="${d}" ${line} stroke="#fff" stroke-width="3" mask="url(#${id})"/></g>`;
     } else {
-      out += `<g style="pointer-events: stroke"><title>${esc(title)}</title><path d="${d}" ${line} stroke="${view.caret.color}" stroke-width="2.6"/></g>`;
+      out += `<g style="pointer-events: stroke"><title>${esc(title)}</title><path d="${d}" ${line} stroke="${view.caret.color}" stroke-width="2.2"/></g>`;
     }
   }
   return out;
@@ -2027,6 +2028,9 @@ class FogMachineCardEditor extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
+    // The card's own sections follow Home Assistant's: ha-expansion-panel as
+    // ha-form-expandable draws it, ha-form fields with their helpers, and the
+    // features list's rows (drag handle, delete button, filled Add button).
     this.shadowRoot.innerHTML = `
       <style>
         :host { display: block; }
@@ -2035,69 +2039,72 @@ class FogMachineCardEditor extends HTMLElement {
         .device > * { display: block; }
         #tile { display: block; }
         ha-alert { display: block; margin-bottom: 24px; }
+        ha-form { display: block; }
         ha-expansion-panel {
-          display: block; margin-top: 24px;
+          display: block;
           --expansion-panel-content-padding: 0;
           border-radius: var(--ha-border-radius-md, 8px);
           --ha-card-border-radius: var(--ha-border-radius-md, 8px);
         }
-        ha-expansion-panel ha-svg-icon { color: var(--secondary-text-color); }
-        ha-expansion-panel > [slot="header"] { margin: 0; font-size: inherit; font-weight: inherit; }
+        #machine { margin-top: 24px; }
+        #wind-panel { margin-top: 24px; }
+        ha-expansion-panel > ha-svg-icon { color: var(--secondary-text-color); }
         .content { padding: 12px; }
-        #fog { display: block; margin-top: 24px; }
-        .wsub { margin: 20px 0 4px; color: var(--primary-text-color); }
-        .whelp { color: var(--secondary-text-color); font-size: 12px; margin: 4px 0 12px; }
-        .wrow { display: grid; grid-template-columns: 28px 1fr 1fr 1.3fr 40px; gap: 8px; align-items: center; margin-bottom: 8px; }
-        .handle { cursor: grab; color: var(--secondary-text-color); display: grid; place-items: center; }
-        .handle svg { width: 22px; height: 22px; fill: currentColor; }
-        .wfield { display: flex; align-items: center; gap: 2px; min-width: 0; }
-        .wfield ha-form { flex: 1; min-width: 0; }
-        .wbtn { background: none; border: 0; color: var(--secondary-text-color); cursor: pointer; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; flex: none; padding: 0; }
-        .wbtn:hover { background: var(--secondary-background-color); }
-        .wbtn svg { width: 20px; height: 20px; fill: currentColor; }
-        .wadd { border: 0; border-radius: 18px; padding: 8px 16px; cursor: pointer; font: inherit; font-size: 14px;
-          background: color-mix(in srgb, var(--primary-color) 15%, transparent); color: var(--primary-color); }
+        .content > p { margin: 0 0 24px; }
+        .heading { margin: 24px 0 8px; }
+        .info { color: var(--secondary-text-color); margin-top: 0; margin-bottom: 8px; }
+        .range { display: flex; align-items: center; }
+        .range .handle {
+          cursor: move; cursor: grab;
+          padding-right: var(--ha-space-2, 8px); padding-inline-end: var(--ha-space-2, 8px); padding-inline-start: initial;
+          direction: var(--direction);
+        }
+        .range .handle > * { pointer-events: none; }
+        .range ha-svg-icon { color: var(--secondary-text-color); }
+        .range ha-form { flex-grow: 1; padding: 4px 0; }
+        .remove-icon { --ha-icon-button-size: var(--ha-space-9, 36px); color: var(--secondary-text-color); }
+        ha-button { display: inline-block; align-self: flex-start; margin-top: var(--ha-space-2, 8px); }
+        .after { margin-top: 24px; }
       </style>
       <div class="device"></div>
       <ha-alert alert-type="error" hidden></ha-alert>
       <div id="tile"></div>
-      <ha-expansion-panel outlined expanded>
+      <ha-expansion-panel outlined expanded id="machine">
         <ha-svg-icon slot="leading-icon" data-icon="dotsCircle"></ha-svg-icon>
         <div slot="header" role="heading" aria-level="3">Fog Machine</div>
-        <div class="content"><ha-form id="main"></ha-form><ha-form id="fog"></ha-form></div>
-      </ha-expansion-panel>
-      <ha-expansion-panel outlined>
-        <ha-svg-icon slot="leading-icon" data-icon="weatherWindy"></ha-svg-icon>
-        <div slot="header" role="heading" aria-level="3">Wind</div>
-        <div class="content" id="wind"></div>
+        <div class="content">
+          <ha-form id="main"></ha-form>
+          <ha-expansion-panel outlined id="wind-panel">
+            <ha-svg-icon slot="leading-icon" data-icon="weatherWindy"></ha-svg-icon>
+            <div slot="header" role="heading" aria-level="4">Wind</div>
+            <div class="content" id="wind"></div>
+          </ha-expansion-panel>
+        </div>
       </ha-expansion-panel>`;
     this._deviceSlot = this.shadowRoot.querySelector(".device");
     this._error = this.shadowRoot.querySelector("ha-alert");
     this.shadowRoot.querySelectorAll("ha-svg-icon[data-icon]").forEach((icon) => { icon.path = ICON[icon.dataset.icon]; });
-    this._forms = ["main", "fog"].map((id) => this.shadowRoot.getElementById(id));
-    for (const form of this._forms) {
-      form.computeLabel = (s) => s.label ?? s.name;
-      form.computeHelper = (s) => s.helper;
-      form.addEventListener("value-changed", (ev) => {
-        ev.stopPropagation();
-        const value = ev.detail.value;
-        const next = { ...this._config };
-        if (form.id === "fog") {
-          next.fog = { ...fogOf(this._config), ...value, opacity: Number(value.opacity) / 100 };
-          if (!next.fog.effect) delete next.fog.text;
-        } else {
-          for (const key of ["style", "features_style", "mode_badge", "expanded", "show_chevron", "active_mode_only"]) if (key in value) next[key] = value[key];
-        }
-        this._config = next;
-        this._render();
-        this._fire();
-      });
-    }
+    this._main = this.shadowRoot.getElementById("main");
+    this._main.computeLabel = (s) => s.label ?? s.title ?? s.name;
+    this._main.computeHelper = (s) => s.helper;
+    this._main.addEventListener("value-changed", (ev) => {
+      ev.stopPropagation();
+      const value = ev.detail.value;
+      const next = { ...this._config };
+      for (const key of ["style", "features_style", "expanded", "show_chevron", "mode_badge", "active_mode_only"]) if (key in value) next[key] = value[key];
+      if (value.fog) {
+        next.fog = { ...fogOf(this._config), ...value.fog, opacity: Number(value.fog.opacity ?? 100) / 100 };
+        if (!next.fog.effect) delete next.fog.text;
+      }
+      this._config = next;
+      this._render();
+      this._fire();
+    });
   }
 
   set hass(hass) {
     this._hass = hass;
-    for (const form of this._forms) form.hass = hass;
+    this._main.hass = hass;
     this.shadowRoot.querySelectorAll("#wind ha-form").forEach((form) => { form.hass = hass; });
     if (this._picker) this._picker.hass = hass;
     if (this._tileEditor) this._tileEditor.hass = this._tileHass();
@@ -2229,25 +2236,26 @@ class FogMachineCardEditor extends HTMLElement {
   _render() {
     const c = own(this._config);
     const fog = fogOf(this._config);
-    const [main, fogForm] = this._forms;
-    main.schema = [
+    this._main.schema = [
       dropdown("style", "Style", [["none", "None"], ["brand", "Brand"]]),
       dropdown("features_style", "Features style", [["match", "Match style"], ["flat", "Flat"], ["console", "Console"]]),
       toggle("expanded", "Expanded on load"),
       toggle("show_chevron", "Chevron"),
       toggle("mode_badge", "Mode badge", "A letter on the icon for the mode: M (Manual), T (Timer) or C (Continuous)."),
       toggle("active_mode_only", "Active mode features only", "Only display features for the active mode"),
+      {
+        type: "expandable", name: "fog", title: "Fog", iconPath: ICON.weatherFog, headingLevel: 4,
+        schema: [
+          toggle("effect", "Fog effect", "Fog animation across the top row matching the timing, duration, and output of the machine."),
+          ...(fog.effect ? [
+            { name: "opacity", label: "Opacity", selector: { number: { min: 0, max: 100, step: 5, mode: "slider", unit_of_measurement: "%" } } },
+            dropdown("text", "Fog text", [["halo", "Halo"], ["color", "Color"]]),
+            toggle("drift", "Drift with the wind", "A quarter of the way across the card, the fog drifts the way the wind blows. Needs Wind direction, speed and machine direction."),
+          ] : []),
+        ],
+      },
     ];
-    main.data = c;
-    fogForm.schema = [
-      toggle("effect", "Fog effect", "Fog animation across the top row matching the timing, duration, and output of the machine."),
-      ...(fog.effect ? [
-        { name: "opacity", label: "Opacity", selector: { number: { min: 0, max: 100, step: 5, mode: "slider", unit_of_measurement: "%" } } },
-        dropdown("text", "Fog text", [["halo", "Halo"], ["color", "Color"]]),
-        toggle("drift", "Drift with the wind", "A quarter of the way across the card, the fog drifts the way the wind blows. Needs Wind direction, speed and machine direction."),
-      ] : []),
-    ];
-    fogForm.data = { ...fog, opacity: Math.round(Number(fog.opacity) * 100) };
+    this._main.data = { ...c, fog: { ...fog, opacity: Math.round(Number(fog.opacity) * 100) } };
     if (this._picker) this._picker.value = this._deviceId ?? "";
     this._renderWind();
   }
@@ -2267,82 +2275,62 @@ class FogMachineCardEditor extends HTMLElement {
     this._fire();
   }
 
-  // A form of one field, so every field is Home Assistant's own
-  _field(schema, value, changed) {
+  _form(schema, data, changed) {
     const form = document.createElement("ha-form");
     form.hass = this._hass;
-    form.schema = [schema];
-    form.data = { v: value };
-    form.computeLabel = (s) => s.label;
+    form.schema = schema;
+    form.data = data;
+    form.computeLabel = (s) => s.label ?? s.name;
     form.computeHelper = (s) => s.helper;
     form.addEventListener("value-changed", (ev) => {
       ev.stopPropagation();
-      changed(ev.detail.value.v);
+      changed(ev.detail.value, form);
     });
     return form;
   }
 
-  // A number. An entity in its place is set in YAML only, and shown here as is.
-  // Directions run 0 to 359 and wrap around (down from 0 is 359).
-  _numberField(label, value, changed, direction = false, helper = undefined) {
-    const wrap = document.createElement("div");
-    wrap.className = "wfield";
-    if (isEntityId(value)) {
-      const form = this._field({ name: "v", label, helper, selector: { text: {} } }, value, () => {});
-      form.disabled = true;
-      wrap.append(form);
-      return wrap;
-    }
-    const form = this._field(
-      { name: "v", label, helper, selector: { number: direction ? { mode: "box", min: -1, max: 360, step: 1 } : { mode: "box", min: 0, step: "any" } } },
-      value ?? "", (v) => {
-        if (v === "" || v === null || v === undefined) return changed(undefined);
-        let n = Number(v);
-        if (direction && Number.isFinite(n)) {
-          n = ((Math.round(n) % 360) + 360) % 360;
-          if (n !== Number(v)) form.data = { v: n };
-        }
-        changed(Number.isFinite(n) ? n : undefined);
-      },
-    );
-    wrap.append(form);
-    return wrap;
+  // A number field. An entity in its place is set in YAML only: shown, disabled.
+  _numberSchema(name, label, value, direction, helper) {
+    if (isEntityId(value)) return { name, label, helper: helper ? `${helper} Set in YAML.` : "Set in YAML.", disabled: true, selector: { text: {} } };
+    return { name, label, ...(helper ? { helper } : {}), selector: { number: direction ? { mode: "box", min: -1, max: 360, step: 1 } : { mode: "box", min: 0, step: "any" } } };
   }
 
-  _help(text) {
-    const help = document.createElement("div");
-    help.className = "whelp";
-    help.textContent = text;
-    return help;
+  // A typed number, or undefined. Directions run 0 to 359 and wrap (down from 0 is 359).
+  _number(v, direction) {
+    if (v === "" || v === null || v === undefined || isEntityId(v)) return v === "" || v === null ? undefined : v;
+    let n = Number(v);
+    if (!Number.isFinite(n)) return undefined;
+    if (direction) n = ((Math.round(n) % 360) + 360) % 360;
+    return n;
   }
 
-  _removeButton(remove) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "wbtn";
-    button.title = "Remove";
-    button.setAttribute("aria-label", "Remove");
-    button.innerHTML = svg(ICON.close);
-    button.addEventListener("click", remove);
-    return button;
+  _heading(text, info) {
+    const heading = document.createElement("div");
+    heading.className = "heading";
+    heading.textContent = text;
+    const p = document.createElement("p");
+    p.className = "info";
+    p.textContent = info;
+    return [heading, p];
   }
 
   _addButton(text, add) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "wadd";
-    button.textContent = text;
+    const button = document.createElement("ha-button");
+    button.setAttribute("appearance", "filled");
+    button.setAttribute("size", "s");
+    const icon = document.createElement("ha-svg-icon");
+    icon.slot = "start";
+    icon.path = ICON.plus;
+    button.append(icon, text);
     button.addEventListener("click", add);
     return button;
   }
 
-  // Rows of From, To and Color; each change reads the current list, so edits never undo each other
+  // Rows of From, To and Color, as Home Assistant's features list: a drag
+  // handle, the fields, a delete button. Each change reads the current list.
   _rangeRows(host, getList, direction, save) {
-    // Drag a row by its handle to reorder (Home Assistant's own sortable list)
-    const list = document.createElement("div");
     const sortable = document.createElement("ha-sortable");
     sortable.setAttribute("handle-selector", ".handle");
-    sortable.setAttribute("draggable-selector", ".wrow");
     sortable.addEventListener("item-moved", (ev) => {
       ev.stopPropagation();
       const { oldIndex, newIndex } = ev.detail;
@@ -2351,28 +2339,46 @@ class FogMachineCardEditor extends HTMLElement {
       this._windKey = undefined;
       save(next);
     });
+    const list = document.createElement("div");
     sortable.append(list);
     host.append(sortable);
     getList().forEach((range, i) => {
       const row = document.createElement("div");
-      row.className = "wrow";
+      row.className = "range";
       const handle = document.createElement("div");
       handle.className = "handle";
-      handle.title = "Drag to reorder";
-      handle.innerHTML = svg(ICON.drag);
-      const update = (key, v) => {
+      const grip = document.createElement("ha-svg-icon");
+      grip.path = ICON.drag;
+      handle.append(grip);
+      const schema = [{
+        name: "", type: "grid", column_min_width: "80px",
+        schema: [
+          this._numberSchema("from", "From", range.from, direction),
+          this._numberSchema("to", "To", range.to, direction),
+          { name: "color", label: "Color", selector: { ui_color: {} } },
+        ],
+      }];
+      const form = this._form(schema, { from: range.from, to: range.to, color: range.color ?? "" }, (value) => {
         const next = getList().map((item) => ({ ...item }));
-        next[i][key] = v;
-        if (v === undefined) delete next[i][key];
+        for (const key of ["from", "to"]) {
+          const n = this._number(value[key], direction);
+          if (n === undefined) delete next[i][key];
+          else next[i][key] = n;
+        }
+        if (value.color) next[i].color = value.color;
+        else delete next[i].color;
+        if (direction) form.data = { from: next[i].from, to: next[i].to, color: next[i].color ?? "" };
         save(next);
-      };
-      row.append(
-        handle,
-        this._numberField("From", range.from, (v) => update("from", v), direction),
-        this._numberField("To", range.to, (v) => update("to", v), direction),
-        this._field({ name: "v", label: "Color", selector: { ui_color: {} } }, range.color ?? "", (v) => update("color", v || undefined)),
-        this._removeButton(() => save(getList().filter((_, j) => j !== i))),
-      );
+      });
+      const remove = document.createElement("ha-icon-button");
+      remove.className = "remove-icon";
+      remove.label = "Delete";
+      remove.path = ICON.delete;
+      remove.addEventListener("click", () => {
+        this._windKey = undefined;
+        save(getList().filter((_, j) => j !== i));
+      });
+      row.append(handle, form, remove);
       list.append(row);
     });
   }
@@ -2382,31 +2388,25 @@ class FogMachineCardEditor extends HTMLElement {
     if (!host || !this._hass) return;
     const wind = this._windConfig;
     const caret = caretOf(wind.caret);
+    const unit = windReading(this._hass, wind.speed, "speed").unit ?? this._hass.config?.unit_system?.wind_speed;
     // Rebuild only when the layout changes, so typing in a field keeps its focus
-    const key = JSON.stringify([caret.ranges.length, ringsOf(wind.rings).ranges.length, Boolean(this._hass)]);
+    const key = JSON.stringify([caret.ranges.length, ringsOf(wind.rings).ranges.length, isEntityId(wind.machine), unit]);
     if (key === this._windKey) return;
     this._windKey = key;
     host.replaceChildren();
 
-    const entities = document.createElement("div");
-    entities.append(
-      this._field({ name: "v", label: "Wind direction", helper: "A weather entity, or a sensor in degrees. The direction the wind comes from.", selector: { entity: { domain: ["weather", "sensor", "input_number", "number"] } } },
-        wind.direction ?? "", (v) => this._setWind({ direction: v || undefined })),
-      this._field({ name: "v", label: "Wind speed", helper: "A weather entity, or a sensor.", selector: { entity: { domain: ["weather", "sensor", "input_number", "number"] } } },
-        wind.speed ?? "", (v) => this._setWind({ speed: v || undefined })),
-    );
-    host.append(entities);
-    host.append(this._numberField("Machine direction", wind.machine, (v) => this._setWind({ machine: v }), true,
-      "The compass direction the fog leaves the machine, in degrees true (0 to 359). An input_number or number entity can be set in YAML instead."));
-    host.append(this._field(
-      { name: "v", label: "Align", helper: "Card: the fog's direction is to the right. True north: north is up.",
+    host.append(this._form([
+      { name: "direction", label: "Wind direction", helper: "Where the wind comes from, in degrees true: a weather entity, or a sensor.", selector: { entity: { domain: ["weather", "sensor", "input_number", "number"] } } },
+      { name: "speed", label: "Wind speed", helper: `A weather entity, or a sensor. In your Home Assistant unit${unit ? ` (${unit})` : ""}.`, selector: { entity: { domain: ["weather", "sensor", "input_number", "number"] } } },
+      this._numberSchema("machine", "Machine direction", wind.machine, true,
+        "The compass direction the fog leaves the machine, in degrees true (0 to 359). An input_number or number entity can be set in YAML instead."),
+      { name: "align", label: "Align", helper: "Card: the fog's direction is to the right. True north: north is up.",
         selector: { select: { mode: "dropdown", options: [{ value: "card", label: "Card" }, { value: "north", label: "True north" }] } } },
-      alignOf(wind), (v) => this._setWind({ align: v || "card" })));
-    const unit = windReading(this._hass, wind.speed, "speed").unit ?? this._hass.config?.unit_system?.wind_speed;
-    const help = document.createElement("div");
-    help.className = "whelp";
-    help.textContent = `Directions in degrees true. Speeds according to your Home Assistant setting${unit ? ` (${unit})` : ""}.`;
-    host.append(help);
+    ], { direction: wind.direction ?? "", speed: wind.speed ?? "", machine: wind.machine, align: alignOf(wind) }, (value, form) => {
+      const machine = this._number(value.machine, true);
+      if (machine !== value.machine && machine !== undefined) form.data = { ...value, machine };
+      this._setWind({ direction: value.direction || undefined, speed: value.speed || undefined, machine, align: value.align === "north" ? "north" : undefined });
+    }));
 
     // Caret colors: removing every range removes the caret
     const currentCaret = () => caretOf(this._windConfig.caret);
@@ -2417,35 +2417,28 @@ class FogMachineCardEditor extends HTMLElement {
       if (ranges.length) caretValue.ranges = ranges;
       this._setWind({ caret: Object.keys(caretValue).length ? caretValue : undefined });
     };
-    const caretTitle = document.createElement("div");
-    caretTitle.className = "wsub";
-    caretTitle.textContent = "Caret colors";
-    host.append(caretTitle, this._help("The caret takes the color of the range the wind speed falls in, otherwise the default color. From and To are inclusive; where ranges overlap, the later one wins. Leave From or To empty for no limit. From and To can be input_number or number entities in YAML."));
-    const other = this._field(
-      { name: "v", label: "Default color", selector: { ui_color: { extra_options: [{ value: "transparent", label: "Transparent" }] } } },
-      caret.default ?? "", (v) => saveCaret(currentCaret().ranges, v || undefined));
-    other.style.display = "block";
-    other.style.marginBottom = "12px";
-    host.append(other);
-    this._rangeRows(host, () => currentCaret().ranges, false, (ranges) => saveCaret(ranges));
-    host.append(this._addButton("+ Add caret color", () => saveCaret([...currentCaret().ranges, { color: "green" }])));
+    host.append(...this._heading("Caret colors", "The caret takes the color of the range the wind speed falls in, otherwise the default color. From and To are inclusive; where ranges overlap, the later one wins. Leave From or To empty for no limit. From and To can be input_number or number entities in YAML."));
+    host.append(this._form(
+      [{ name: "default", label: "Default color", selector: { ui_color: { extra_options: [{ value: "transparent", label: "Transparent" }] } } }],
+      { default: caret.default ?? "" }, (value) => saveCaret(currentCaret().ranges, value.default || undefined)));
+    const caretList = document.createElement("div");
+    caretList.style.marginTop = "8px";
+    host.append(caretList);
+    this._rangeRows(caretList, () => currentCaret().ranges, false, (ranges) => saveCaret(ranges));
+    host.append(this._addButton("Add caret color", () => saveCaret([...currentCaret().ranges, { color: "green" }])));
 
     // Rings: direction ranges around the icon, one opacity for all
     const currentRings = () => ringsOf(this._windConfig.rings).ranges;
     const saveRings = (ranges, opacity = ringsOf(this._windConfig.rings).opacity) =>
       this._setWind({ rings: ranges.length ? { ...(opacity !== undefined ? { opacity } : {}), ranges } : undefined });
-    const ringsTitle = document.createElement("div");
-    ringsTitle.className = "wsub";
-    ringsTitle.textContent = "Rings";
-    host.append(ringsTitle, this._help("Arcs around the icon for wind directions. From and To in degrees (0 to 359, inclusive); they can be input_number or number entities in YAML."));
+    host.append(...this._heading("Rings", "Arcs around the icon for wind directions. From and To in degrees (0 to 359, inclusive); they can be input_number or number entities in YAML."));
     this._rangeRows(host, currentRings, true, (next) => saveRings(next));
-    host.append(this._addButton("+ Add ring", () => saveRings([...currentRings(), { from: 0, to: 90, color: "green" }])));
-    const opacity = this._field(
-      { name: "v", label: "Ring opacity", selector: { number: { min: 0, max: 100, step: 5, mode: "slider", unit_of_measurement: "%" } } },
-      Math.round((Number.isFinite(Number(ringsOf(wind.rings).opacity)) ? Number(ringsOf(wind.rings).opacity) : DEFAULT_RING_OPACITY) * 100),
-      (v) => saveRings(currentRings(), Number.isFinite(Number(v)) ? Number(v) / 100 : undefined));
-    opacity.style.display = "block";
-    opacity.style.marginTop = "12px";
+    host.append(this._addButton("Add ring", () => saveRings([...currentRings(), { from: 0, to: 90, color: "green" }])));
+    const opacity = this._form(
+      [{ name: "opacity", label: "Ring opacity", selector: { number: { min: 0, max: 100, step: 5, mode: "slider", unit_of_measurement: "%" } } }],
+      { opacity: Math.round((Number.isFinite(Number(ringsOf(wind.rings).opacity)) ? Number(ringsOf(wind.rings).opacity) : DEFAULT_RING_OPACITY) * 100) },
+      (value) => saveRings(currentRings(), Number.isFinite(Number(value.opacity)) ? Number(value.opacity) / 100 : undefined));
+    opacity.className = "after";
     host.append(opacity);
   }
 
