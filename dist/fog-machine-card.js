@@ -27,7 +27,7 @@
  * PolyForm Noncommercial 1.0.0 (see LICENSES/PolyForm-Noncommercial-1.0.0.md)
  */
 
-const VERSION = "0.3.0";
+const VERSION = "0.3.1";
 const CARD_TYPE = "fog-machine-card";
 const EDITOR_TYPE = "fog-machine-card-editor";
 const TILE_EDITOR_TYPE = "fog-machine-tile-card-editor";
@@ -50,9 +50,6 @@ const ICON = {
   pump: "M2 21V15H3.5C3.18 14.06 3 13.05 3 12C3 7.03 7.03 3 12 3H22V9H20.5C20.82 9.94 21 10.95 21 12C21 16.97 16.97 21 12 21H2M5 12C5 13.28 5.34 14.47 5.94 15.5L9.4 13.5C9.15 13.06 9 12.55 9 12C9 11.35 9.21 10.75 9.56 10.26L6.3 7.93C5.5 9.08 5 10.5 5 12M12 19C14.59 19 16.85 17.59 18.06 15.5L14.6 13.5C14.08 14.4 13.11 15 12 15L11.71 15L11.33 18.97L12 19M12 9C13.21 9 14.26 9.72 14.73 10.76L18.37 9.1C17.27 6.68 14.83 5 12 5V9M12 11C11.45 11 11 11.45 11 12C11 12.55 11.45 13 12 13C12.55 13 13 12.55 13 12C13 11.45 12.55 11 12 11Z",
   weatherWindy: "M4,10A1,1 0 0,1 3,9A1,1 0 0,1 4,8H12A2,2 0 0,0 14,6A2,2 0 0,0 12,4C11.45,4 10.95,4.22 10.59,4.59C10.2,5 9.56,5 9.17,4.59C8.78,4.2 8.78,3.56 9.17,3.17C9.9,2.45 10.9,2 12,2A4,4 0 0,1 16,6A4,4 0 0,1 12,10H4M19,12A1,1 0 0,0 20,11A1,1 0 0,0 19,10C18.72,10 18.47,10.11 18.29,10.29C17.9,10.68 17.27,10.68 16.88,10.29C16.5,9.9 16.5,9.27 16.88,8.88C17.42,8.34 18.17,8 19,8A3,3 0 0,1 22,11A3,3 0 0,1 19,14H5A1,1 0 0,1 4,13A1,1 0 0,1 5,12H19M18,18H4A1,1 0 0,1 3,17A1,1 0 0,1 4,16H18A3,3 0 0,1 21,19A3,3 0 0,1 18,22C17.17,22 16.42,21.66 15.88,21.12C15.5,20.73 15.5,20.1 15.88,19.71C16.27,19.32 16.9,19.32 17.29,19.71C17.47,19.89 17.72,20 18,20A1,1 0 0,0 19,19A1,1 0 0,0 18,18Z",
   close: "M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z",
-  palette: "M17.5,12A1.5,1.5 0 0,1 16,10.5A1.5,1.5 0 0,1 17.5,9A1.5,1.5 0 0,1 19,10.5A1.5,1.5 0 0,1 17.5,12M14.5,8A1.5,1.5 0 0,1 13,6.5A1.5,1.5 0 0,1 14.5,5A1.5,1.5 0 0,1 16,6.5A1.5,1.5 0 0,1 14.5,8M9.5,8A1.5,1.5 0 0,1 8,6.5A1.5,1.5 0 0,1 9.5,5A1.5,1.5 0 0,1 11,6.5A1.5,1.5 0 0,1 9.5,8M6.5,12A1.5,1.5 0 0,1 5,10.5A1.5,1.5 0 0,1 6.5,9A1.5,1.5 0 0,1 8,10.5A1.5,1.5 0 0,1 6.5,12M12,3A9,9 0 0,0 3,12A9,9 0 0,0 12,21A1.5,1.5 0 0,0 13.5,19.5C13.5,19.11 13.35,18.76 13.11,18.5C12.88,18.23 12.73,17.88 12.73,17.5A1.5,1.5 0 0,1 14.23,16H16A5,5 0 0,0 21,11C21,6.58 16.97,3 12,3Z",
-  eye: "M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9M12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17M12,4.5C7,4.5 2.73,7.61 1,12C2.73,16.39 7,19.5 12,19.5C17,19.5 21.27,16.39 23,12C21.27,7.61 17,4.5 12,4.5Z",
-  weatherFog: "M3,15H13A1,1 0 0,1 14,16A1,1 0 0,1 13,17H3A1,1 0 0,1 2,16A1,1 0 0,1 3,15M16,15H21A1,1 0 0,1 22,16A1,1 0 0,1 21,17H16A1,1 0 0,1 15,16A1,1 0 0,1 16,15M1,12A5,5 0 0,1 6,7C7,4.65 9.3,3 12,3C15.43,3 18.24,5.66 18.5,9.03L19,9C21.19,9 22.97,10.76 23,13H21A2,2 0 0,0 19,11H17V10A5,5 0 0,0 12,5C9.5,5 7.45,6.82 7.06,9.19C6.73,9.07 6.37,9 6,9A3,3 0 0,0 3,12C3,12.35 3.06,12.69 3.17,13H1.1L1,12M3,19H5A1,1 0 0,1 6,20A1,1 0 0,1 5,21H3A1,1 0 0,1 2,20A1,1 0 0,1 3,19M8,19H21A1,1 0 0,1 22,20A1,1 0 0,1 21,21H8A1,1 0 0,1 7,20A1,1 0 0,1 8,19Z",
   drag: "M21 11H3V9H21V11M21 13H3V15H21V13Z",
   emoticonDead: "M12,2C6.47,2 2,6.47 2,12C2,17.53 6.47,22 12,22A10,10 0 0,0 22,12C22,6.47 17.5,2 12,2M6.76,8.82L7.82,7.76L8.88,8.82L9.94,7.76L11,8.82L9.94,9.88L11,10.94L9.94,12L8.88,10.94L7.82,12L6.76,10.94L7.82,9.88L6.76,8.82M6.89,17.5C7.69,15.46 9.67,14 12,14C14.33,14 16.31,15.46 17.11,17.5H6.89M17.24,10.94L16.18,12L15.12,10.94L14.06,12L13,10.94L14.06,9.88L13,8.82L14.06,7.76L15.12,8.82L16.18,7.76L17.24,8.82L16.18,9.88L17.24,10.94Z",
   gestureTapHold: "M10,9A1,1 0 0,1 11,8A1,1 0 0,1 12,9V13.47L13.21,13.6L18.15,15.79C18.68,16.03 19,16.56 19,17.14V21.5C18.97,22.32 18.32,22.97 17.5,23H11C10.62,23 10.26,22.85 10,22.57L5.1,18.37L5.84,17.6C6.03,17.39 6.3,17.28 6.58,17.28H6.8L10,19V9M9,12.44V9A2,2 0 0,1 11,7A2,2 0 0,1 13,9V12.44C14.19,11.75 15,10.47 15,9A4,4 0 0,0 11,5A4,4 0 0,0 7,9C7,10.47 7.81,11.75 9,12.44Z",
@@ -2047,6 +2044,7 @@ class FogMachineCardEditor extends HTMLElement {
         ha-expansion-panel ha-svg-icon { color: var(--secondary-text-color); }
         ha-expansion-panel > [slot="header"] { margin: 0; font-size: inherit; font-weight: inherit; }
         .content { padding: 12px; }
+        #fog { display: block; margin-top: 24px; }
         .wsub { margin: 20px 0 4px; color: var(--primary-text-color); }
         .whelp { color: var(--secondary-text-color); font-size: 12px; margin: 4px 0 12px; }
         .wrow { display: grid; grid-template-columns: 28px 1fr 1fr 1.3fr 40px; gap: 8px; align-items: center; margin-bottom: 8px; }
@@ -2063,20 +2061,10 @@ class FogMachineCardEditor extends HTMLElement {
       <div class="device"></div>
       <ha-alert alert-type="error" hidden></ha-alert>
       <div id="tile"></div>
-      <ha-expansion-panel outlined>
-        <ha-svg-icon slot="leading-icon" data-icon="palette"></ha-svg-icon>
-        <div slot="header" role="heading" aria-level="3">Style</div>
-        <div class="content"><ha-form id="style"></ha-form></div>
-      </ha-expansion-panel>
-      <ha-expansion-panel outlined>
-        <ha-svg-icon slot="leading-icon" data-icon="eye"></ha-svg-icon>
-        <div slot="header" role="heading" aria-level="3">Features display</div>
-        <div class="content"><ha-form id="display"></ha-form></div>
-      </ha-expansion-panel>
-      <ha-expansion-panel outlined>
-        <ha-svg-icon slot="leading-icon" data-icon="weatherFog"></ha-svg-icon>
-        <div slot="header" role="heading" aria-level="3">Fog</div>
-        <div class="content"><ha-form id="fog"></ha-form></div>
+      <ha-expansion-panel outlined expanded>
+        <ha-svg-icon slot="leading-icon" data-icon="dotsCircle"></ha-svg-icon>
+        <div slot="header" role="heading" aria-level="3">Fog Machine</div>
+        <div class="content"><ha-form id="main"></ha-form><ha-form id="fog"></ha-form></div>
       </ha-expansion-panel>
       <ha-expansion-panel outlined>
         <ha-svg-icon slot="leading-icon" data-icon="weatherWindy"></ha-svg-icon>
@@ -2086,7 +2074,7 @@ class FogMachineCardEditor extends HTMLElement {
     this._deviceSlot = this.shadowRoot.querySelector(".device");
     this._error = this.shadowRoot.querySelector("ha-alert");
     this.shadowRoot.querySelectorAll("ha-svg-icon[data-icon]").forEach((icon) => { icon.path = ICON[icon.dataset.icon]; });
-    this._forms = ["style", "display", "fog"].map((id) => this.shadowRoot.getElementById(id));
+    this._forms = ["main", "fog"].map((id) => this.shadowRoot.getElementById(id));
     for (const form of this._forms) {
       form.computeLabel = (s) => s.label ?? s.name;
       form.computeHelper = (s) => s.helper;
@@ -2241,19 +2229,16 @@ class FogMachineCardEditor extends HTMLElement {
   _render() {
     const c = own(this._config);
     const fog = fogOf(this._config);
-    const [style, display, fogForm] = this._forms;
-    style.schema = [
+    const [main, fogForm] = this._forms;
+    main.schema = [
       dropdown("style", "Style", [["none", "None"], ["brand", "Brand"]]),
       dropdown("features_style", "Features style", [["match", "Match style"], ["flat", "Flat"], ["console", "Console"]]),
-      toggle("mode_badge", "Mode badge", "A letter on the icon for the mode: M (Manual), T (Timer) or C (Continuous)."),
-    ];
-    style.data = c;
-    display.schema = [
       toggle("expanded", "Expanded on load"),
       toggle("show_chevron", "Chevron"),
+      toggle("mode_badge", "Mode badge", "A letter on the icon for the mode: M (Manual), T (Timer) or C (Continuous)."),
       toggle("active_mode_only", "Active mode features only", "Only display features for the active mode"),
     ];
-    display.data = c;
+    main.data = c;
     fogForm.schema = [
       toggle("effect", "Fog effect", "Fog animation across the top row matching the timing, duration, and output of the machine."),
       ...(fog.effect ? [

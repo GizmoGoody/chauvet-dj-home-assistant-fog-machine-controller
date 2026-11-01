@@ -14,7 +14,7 @@ _📷 Photo coming soon: the controller on the fog machine._
 | --- | --- |
 | Remote port reverse-engineering | ✅ Done |
 | Firmware (ESPHome) | ✅ [v0.1.0](https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller/releases/tag/v0.1.0), running on my machine |
-| Dashboard card | ✅ 0.3.0 ([Dashboard card](#dashboard-card)) |
+| Dashboard card | ✅ 0.3.1 ([Dashboard card](#dashboard-card)) |
 | Variable output | ✅ Calibrated (Volumetric, default table) |
 | Heater detection | ✅ Working |
 | Breadboard prototype | ✅ Done |
@@ -27,7 +27,8 @@ _📷 Photo coming soon: the controller on the fog machine._
 
 | Date | Update |
 | --- | --- |
-| 2026-11-01 | **Dashboard card 0.3.0**: `fog` group (`effect`, `opacity`, `text`, `drift`) replaces `fog_effect` and `fog_text`; `wind.align` (card or true north); later ranges override earlier ones; ranges reorder by dragging; transparent caret is a white outline, other colors solid; tighter rings and caret; Wind Direction and Wind Speed in State content; Output and Output Method show Not compatible without the Zero lead; editor in Style, Features display, Fog and Wind panels; Brand is plain matte black; with the machine off the Mode button stays selected but uncolored |
+| 2026-11-01 | **Dashboard card 0.3.1**: editor back to the tile card's own sections plus two of the card's: Fog Machine (style, display and fog options) and Wind |
+| 2026-11-01 | **Dashboard card 0.3.0**: `fog` group (`effect`, `opacity`, `text`, `drift`) replaces `fog_effect` and `fog_text`; `wind.align` (card or true north); later ranges override earlier ones; ranges reorder by dragging; transparent caret is a white outline, other colors solid; tighter rings and caret; Wind Direction and Wind Speed in State content; Output and Output Method show Not compatible without the Zero lead; Wind in its own editor section; Brand is plain matte black; with the machine off the Mode button stays selected but uncolored |
 | 2026-11-01 | **Dashboard card 0.2.3**: with the machine off, the mode letter hides and no Mode button shows as selected |
 | 2026-11-01 | **Dashboard card 0.2.2**: Wind editor: numbers only (entities in YAML), Default color above the ranges, directions wrap 0 to 359 |
 | 2026-11-01 | **Dashboard card 0.2.1**: caret shows only when configured (`default` alone colors every speed); `rings` takes `opacity` and `ranges`; fog drifts from a quarter of the way across; mode letter stays put |
