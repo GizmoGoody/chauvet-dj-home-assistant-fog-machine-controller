@@ -14,7 +14,7 @@ _📷 Photo coming soon: the controller on the fog machine._
 | --- | --- |
 | Remote port reverse-engineering | ✅ Done |
 | Firmware (ESPHome) | ✅ [v0.1.0](https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller/releases/tag/v0.1.0), running on my machine |
-| Dashboard card | ✅ 0.3.3 ([Dashboard card](#dashboard-card)) |
+| Dashboard card | ✅ 0.4.0 ([Dashboard card](#dashboard-card)) |
 | Variable output | ✅ Calibrated (Volumetric, default table) |
 | Heater detection | ✅ Working |
 | Breadboard prototype | ✅ Done |
@@ -27,6 +27,7 @@ _📷 Photo coming soon: the controller on the fog machine._
 
 | Date | Update |
 | --- | --- |
+| 2026-11-01 | **Dashboard card 0.4.0**: Power feature (a switch's on and off, second after LEDs); Output Method and Output hide unless Zero-Cross Signal is Connected or last read Connected (it reads Unknown while the machine is off); Transparent for every color, a thin white outline on carets and rings; the caret no longer blocks presses on the icon; Last changed ignores countdown ticks; editor: "header" for the always-visible row, Fog text is Text, helper text, note that a tap shows or hides the features; entities found by entity ID only; needs Home Assistant 2025.10 |
 | 2026-11-01 | **Dashboard card 0.3.3**: Wind direction and Wind speed pickers list only weather entities that report it and sensors of that device class; helpers reworded |
 | 2026-11-01 | **Dashboard card 0.3.2**: Fog and Wind are sections inside Fog Machine in the editor, laid out as Home Assistant's own (nested sections, helpers, features-list rows and Add buttons); smaller caret; thinner outline on a transparent caret; clearer Wind direction and Wind speed helpers |
 | 2026-11-01 | **Dashboard card 0.3.1**: editor back to the tile card's own sections plus two of the card's: Fog Machine (style, display and fog options) and Wind |
@@ -384,7 +385,7 @@ A tile card for the Fog Machine device. It is Home Assistant's own tile card, wr
 - **HACS** (once this repository is public): HACS › ⋮ › **Custom repositories**, add this repository's URL with type **Dashboard**, then download **Fog Machine Card**.
 - **By hand:** copy [`dist/fog-machine-card.js`](dist/fog-machine-card.js) to `/config/www/`, then add it under **Settings › Dashboards › ⋮ › Resources** as `/local/fog-machine-card.js` (JavaScript module).
 
-Needs Home Assistant 2025.3 or later.
+Needs Home Assistant 2025.10 or later.
 
 ### Add it
 
@@ -398,6 +399,7 @@ state_content:
   - last_changed
 features:
   - type: custom:fog-machine-leds
+  - type: custom:fog-machine-power
   - type: custom:fog-machine-mode
     style: buttons
     icons: true
@@ -421,12 +423,13 @@ fog:
   text: color
 ```
 
-- **Tap the card** to show or hide the features. The icon opens Status.
+- **Tap the card** to show or hide the features (this takes the place of Tap behavior; the other behaviors under Interactions work as on a tile card). The icon opens Status.
+- **Last changed** on Status ignores the countdown ticks ("Timer Fogging (3s)"), so it shows when the status itself changed.
 - **State content:** the controller's WiFi Signal, and Wind Direction and Wind Speed (with [Wind](#wind) set), can be added to **State content** (they're offered there as attributes of Status).
 - **Mode letter** on the icon: green **M** (Manual), yellow **T** (Timer), red **C** (Continuous). The selected Mode button's icon takes the same color. With the machine off, the letter hides and the selected Mode button's icon isn't colored.
 - **Icon color** follows the machine: green fogging, purple Ready and heating, blue Ready, red heating, amber when it needs you (Deadman limit, a calibration step), grey off.
 - **Burst** fires when pressed. **Deadman** fogs only while held (it sends the heartbeat every 250 ms; the controller stops 750 ms after the last one, and after 30 s).
-- **Output Method** and **Output** hide while Zero-Cross Signal is Disconnected.
+- **Output Method** and **Output** hide unless Zero-Cross Signal reads Connected. With the machine off it reads Unknown, so its last Connected / Disconnected reading counts (from Home Assistant's history if needed); never read Connected: hidden. In the editor they show as Not compatible, with a note on their Feature editor page.
 
 ### Card options
 
@@ -438,7 +441,7 @@ fog:
 | `expanded` | Expanded on load | `false` |
 | `show_chevron` | a chevron at the top right that shows or hides the features | `false` |
 | `active_mode_only` | Manual and Timer show only in their own mode | `true` |
-| `fog` | `effect`: fog across the top row while the machine fogs (`true`); `opacity`: how opaque each puff is, 0 to 1 (`1`); `text`: `halo` or `color`, how the name and state stay readable under the fog (`halo`); `drift`: the fog drifts with the [wind](#wind) (`true`). The amount of fog follows Output while Zero-Cross Signal is Connected. | as listed |
+| `fog` | `effect`: fog across the header while the machine fogs, always straight to the right (Wind `align` doesn't apply) (`true`); `opacity`: how opaque each puff is, 0 to 1 (`1`); `text`: `halo` or `color`, how the name and state stay readable under the fog (`halo`); `drift`: the fog drifts with the [wind](#wind) (`true`). The amount of fog follows Output while Zero-Cross Signal is Connected. | as listed |
 | `mode_badge` | the M / T / C letter on the icon | `true` |
 | `wind` | wind on the icon, and fog that drifts with it ([Wind](#wind)) | none |
 
@@ -476,8 +479,9 @@ wind:
 - **Directions** are in degrees true, the direction the wind comes from (as Home Assistant's weather entities report it). Measure the machine's direction with true north too (iPhone Compass: Settings › Compass › Use True North).
 - **Speeds** are in the unit your wind speed entity shows (your Home Assistant setting).
 - `machine` and every `from` and `to` take a number, or (in YAML only) an `input_number` / `number` entity. Directions run 0 to 359. Ranges are inclusive; where they overlap, the later one wins (list higher ranges after lower ones); a missing `from` or `to` has no limit.
-- **Align:** `card` (default) draws the caret and rings relative to the machine, with the fog's direction to the right. `north` puts true north at the top. Fog drift is always relative to the card.
-- **Caret:** the range the speed falls in gives its color, otherwise `default`. Only `default`: one color for every speed. Neither (or no `caret`): no caret. Colors are Home Assistant's color names, `transparent` (a thin white outline), or any CSS color.
+- **Align:** `card` (default) draws the caret and rings relative to the machine, with the fog's direction to the right. `north` puts true north at the top. The fog effect and its drift are always relative to the card.
+- **Caret:** the range the speed falls in gives its color, otherwise `default`. Only `default`: one color for every speed. Neither (or no `caret`): no caret. Colors are Home Assistant's color names, `transparent`, or any CSS color.
+- **Transparent** (caret or ring): a thin white outline only.
 - **Rings:** arcs around the icon for direction ranges (such as where the wind helps), with one `opacity` for all (default 0.5). None by default. Each ring's inside edge touches the icon.
 - The mode letter stays at the lower right, over the caret if they meet.
 
@@ -488,6 +492,7 @@ These also work in a plain tile card for the device's Status entity.
 | Feature | Options |
 | --- | --- |
 | `custom:fog-machine-leds` | `leds`: which LEDs and their order (`red`, `blue`, `green`, `yellow`, `white`) |
+| `custom:fog-machine-power` | `entity`: the switch to turn on and off (default: the Fog Machine device's Power switch, see [Machine power](#home-assistant-setup)) |
 | `custom:fog-machine-mode` | `style`: `dropdown` or `buttons`; with buttons, `icons` and `labels` |
 | `custom:fog-machine-manual` | `controls`: `buttons`, `burst_duration`; `buttons`: `burst`, `deadman` (order); `button_icons`, `button_labels`; `styles: { burst_duration: slider }` |
 | `custom:fog-machine-timer` | `controls`: `duration`, `interval`; `styles: { duration: slider, interval: slider }` |

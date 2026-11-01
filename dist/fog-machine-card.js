@@ -9,7 +9,7 @@
  * - an icon color that follows the machine, like the controller's LEDs,
  * - a Brand style (matte black, the machine's output port as the icon),
  * - features that hide and show with a tap on the card (or a chevron),
- * - a fog animation across the top row while the machine fogs.
+ * - a fog animation across the header while the machine fogs.
  *
  * Tile features (they also work in a plain tile card for the device's Status):
  * - custom:fog-machine-leds           the controller's five LEDs
@@ -27,7 +27,7 @@
  * PolyForm Noncommercial 1.0.0 (see LICENSES/PolyForm-Noncommercial-1.0.0.md)
  */
 
-const VERSION = "0.3.3";
+const VERSION = "0.4.0";
 const CARD_TYPE = "fog-machine-card";
 const EDITOR_TYPE = "fog-machine-card-editor";
 const TILE_EDITOR_TYPE = "fog-machine-tile-card-editor";
@@ -35,6 +35,8 @@ const FEATURE_EDITOR_TYPE = "fog-machine-feature-editor";
 
 // Material Design Icons (Pictogrammers, Apache 2.0) used by the card
 const ICON = {
+  power: "M16.56,5.44L15.11,6.89C16.84,7.94 18,9.83 18,12A6,6 0 0,1 12,18A6,6 0 0,1 6,12C6,9.83 7.16,7.94 8.88,6.88L7.44,5.44C5.36,6.88 4,9.28 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12C20,9.28 18.64,6.88 16.56,5.44M13,3H11V13H13",
+  powerOff: "M12,3A9,9 0 0,0 3,12A9,9 0 0,0 12,21A9,9 0 0,0 21,12A9,9 0 0,0 12,3M12,19A7,7 0 0,1 5,12A7,7 0 0,1 12,5A7,7 0 0,1 19,12A7,7 0 0,1 12,19Z",
   dotsCircle: "M12 19C13.1 19 14 19.9 14 21S13.1 23 12 23 10 22.1 10 21 10.9 19 12 19M12 1C13.1 1 14 1.9 14 3S13.1 5 12 5 10 4.1 10 3 10.9 1 12 1M6 16C7.1 16 8 16.9 8 18S7.1 20 6 20 4 19.1 4 18 4.9 16 6 16M3 10C4.1 10 5 10.9 5 12S4.1 14 3 14 1 13.1 1 12 1.9 10 3 10M6 4C7.1 4 8 4.9 8 6S7.1 8 6 8 4 7.1 4 6 4.9 4 6 4M18 16C19.1 16 20 16.9 20 18S19.1 20 18 20 16 19.1 16 18 16.9 16 18 16M21 10C22.1 10 23 10.9 23 12S22.1 14 21 14 19 13.1 19 12 19.9 10 21 10M18 4C19.1 4 20 4.9 20 6S19.1 8 18 8 16 7.1 16 6 16.9 4 18 4Z",
   chevronDown: "M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z",
   menuDown: "M7,10L12,15L17,10H7Z",
@@ -74,6 +76,7 @@ const MACHINE_ROLES = {
   ready: ["binary_sensor", "Ready"],
   heater: ["binary_sensor", "Heater"],
   zero: ["binary_sensor", "Zero-Cross Signal"],
+  power: ["switch", "Power"],
 };
 // On the controller (the Fog Machine device's parent)
 const CONTROLLER_ROLES = {
@@ -90,8 +93,7 @@ const CONTROLLER_ROLES = {
 const slug = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
 const roleCache = new WeakMap();
 
-// Entity IDs end in the entity's name (Home Assistant builds them that way);
-// a renamed ID is still found by its friendly name
+// Entity IDs end in the entity's name (Home Assistant builds them that way)
 function findRoles(hass, deviceId, table) {
   if (!hass?.entities || !deviceId) return {};
   let perHass = roleCache.get(hass.entities);
@@ -102,7 +104,6 @@ function findRoles(hass, deviceId, table) {
   const found = {};
   for (const [role, [domain, name]] of Object.entries(table)) {
     const s = slug(name);
-    let byName;
     for (const id of ids) {
       if (!id.startsWith(`${domain}.`)) continue;
       const object = id.slice(domain.length + 1);
@@ -110,10 +111,7 @@ function findRoles(hass, deviceId, table) {
         found[role] = id;
         break;
       }
-      const friendly = hass.states[id]?.attributes?.friendly_name;
-      if (!byName && friendly && (friendly === name || friendly.endsWith(` ${name}`))) byName = id;
     }
-    if (!found[role] && byName) found[role] = byName;
   }
   perHass.set(key, found);
   return found;
@@ -140,6 +138,38 @@ const deviceName = (hass, deviceId) => {
 
 const UNAVAILABLE = "unavailable";
 
+// Zero-Cross Signal reads Unknown while the machine is off (no mains, so no
+// signal to look for). Then the last Connected / Disconnected reading counts:
+// seen live, or else from Home Assistant's history. Never known: Disconnected.
+const zeroMemory = new Map();
+const ZERO_EVENT = "fog-machine-zero";
+function zeroReading(hass, id) {
+  if (!id) return { connected: false, now: undefined, last: undefined };
+  let entry = zeroMemory.get(id);
+  if (!entry) zeroMemory.set(id, (entry = {}));
+  const now = hass.states[id]?.state;
+  if (now === "on" || now === "off") entry.last = now;
+  else if (!entry.last && !entry.asked && hass.callWS) {
+    entry.asked = true;
+    hass.callWS({
+      type: "history/history_during_period",
+      start_time: new Date(Date.now() - 10 * 86400000).toISOString(),
+      entity_ids: [id], minimal_response: true, no_attributes: true, significant_changes_only: false,
+    }).then((result) => {
+      const states = result?.[id] ?? [];
+      for (let i = states.length - 1; i >= 0; i--) {
+        const value = states[i].s ?? states[i].state;
+        if (value === "on" || value === "off") {
+          if (!entry.last) entry.last = value;
+          break;
+        }
+      }
+      if (entry.last) window.dispatchEvent(new CustomEvent(ZERO_EVENT));
+    }).catch(() => {});
+  }
+  return { connected: entry.last === "on", now, last: entry.last };
+}
+
 function machineView(hass, deviceId) {
   const r = machineRoles(hass, deviceId);
   const c = controllerRoles(hass, deviceId);
@@ -147,7 +177,7 @@ function machineView(hass, deviceId) {
   const on = (id) => state(id)?.state === "on";
   const status = state(r.status)?.state;
   const available = Boolean(status) && status !== UNAVAILABLE;
-  const zeroState = state(r.zero)?.state;
+  const zero = zeroReading(hass, r.zero);
   const number = (id, fallback) => {
     const v = Number(state(id)?.state);
     return Number.isFinite(v) ? v : fallback;
@@ -161,8 +191,9 @@ function machineView(hass, deviceId) {
     powered: on(r.powered),
     ready: on(r.ready),
     heater: on(r.heater),
-    // Disconnected (or unreachable): Output Method and Output do nothing without the Zero lead
-    zero: available && zeroState !== "off" && zeroState !== UNAVAILABLE,
+    // Output Method and Output do nothing without the Zero lead: Connected, or last read Connected
+    zero: available && zero.connected,
+    zeroReading: zero,
     fogging: /Fogging|^Manual Burst$/.test(status ?? ""),
     capped: /^Manual Deadman Limit/.test(status ?? ""),
     // Calibration is waiting on the person (the controller blinks Yellow)
@@ -231,6 +262,7 @@ function ledLevels(view, now = Date.now()) {
 
 const FEATURES = {
   leds: "Fog Machine LEDs",
+  power: "Fog Machine power",
   mode: "Fog Machine mode",
   manual: "Fog Machine manual",
   timer: "Fog Machine timer",
@@ -276,6 +308,9 @@ const selectorShow = (f) => showOf(f.icons, f.labels);
 const buttonShow = (f) => showOf(f.button_icons, f.button_labels);
 const numberStyle = (f, control) => (f.styles?.[control] ?? (control === "output" ? f.style : undefined)) === "slider" ? "slider" : "buttons";
 const selectStyle = (f) => (f.style === "buttons" ? "buttons" : "dropdown");
+
+// The switch the Power feature turns on and off: its own, or the device's Power switch
+const powerOf = (f, view) => f.entity || view.roles.power;
 
 // Selector buttons with labels need the full width; everything else fits half
 function isHalf(feature) {
@@ -351,7 +386,7 @@ const FEATURE_CSS = `
   .sl { position: relative; border-radius: var(--feature-border-radius, 12px); overflow: hidden; cursor: pointer; touch-action: none; outline: none; }
   .sl:focus-visible { box-shadow: 0 0 0 2px var(--feature-color); }
   .sl .bg { position: absolute; inset: 0; background: var(--feature-color); opacity: .2; }
-  .sl .bar { position: absolute; inset: 0 auto 0 0; background: var(--feature-color); border-radius: min(var(--feature-border-radius, 12px), var(--ha-border-radius-md, 8px)); transition: width .18s ease-in-out; }
+  .sl .bar { position: absolute; inset: 0 auto 0 0; background: var(--feature-color); border-radius: min(var(--feature-border-radius, 12px), var(--ha-border-radius-md)); transition: width .18s ease-in-out; }
   .sl.drag .bar { transition: none; }
   .sl .bar::after { content: ""; position: absolute; top: 25%; bottom: 25%; right: 5px; width: 4px; border-radius: 4px; background: #fff; }
 
@@ -546,10 +581,13 @@ class FogMachineFeature extends HTMLElement {
 
   connectedCallback() {
     this._key = undefined;
+    this._onZero ??= () => { this._key = undefined; this._render(); };
+    window.addEventListener(ZERO_EVENT, this._onZero);
     this._render();
   }
 
   disconnectedCallback() {
+    window.removeEventListener(ZERO_EVENT, this._onZero);
     this._release?.();
     if (openMenu && this.shadowRoot.contains(openMenu.anchor)) closeMenu();
     clearInterval(this._ticker);
@@ -595,7 +633,7 @@ class FogMachineFeature extends HTMLElement {
     const deviceId = this._deviceId;
     const view = machineView(this._hass, deviceId);
     const look = findCard(this)?.fmLook;
-    const key = JSON.stringify([this._config, look, this._stateKey(view)]);
+    const key = JSON.stringify([this._config, look, view.zero, this._stateKey(view)]);
     if (key === this._key) return;
     if (this._busy) {
       this._dirty = true;
@@ -842,6 +880,36 @@ class FogMachineOutput extends FogMachineFeature {
   }
 }
 
+// Home Assistant's Toggle feature, for a switch the card names
+class FogMachinePower extends FogMachineFeature {
+  static getStubConfig() {
+    return { type: `custom:${featureTag("power")}` };
+  }
+
+  _stateKey(view) {
+    const id = powerOf(this._config, view);
+    return [id, id ? this._hass.states[id]?.state : null];
+  }
+
+  _html(view) {
+    const id = powerOf(this._config, view);
+    const s = id ? this._hass.states[id] : undefined;
+    const off = !s || s.state === UNAVAILABLE;
+    const name = s?.attributes?.friendly_name ?? "Power";
+    return `<div class="row"><div class="cs ionly${off ? " off" : ""}" role="radiogroup" aria-label="${esc(name)}">${[["off", ICON.powerOff], ["on", ICON.power]].map(([value, path]) =>
+      `<button type="button" role="radio" aria-checked="${s?.state === value}" data-pw="${esc(id ?? "")}" data-v="${value}" title="${esc(`${name}: ${value === "on" ? "On" : "Off"}`)}" aria-label="${value === "on" ? "On" : "Off"}">${svg(path, "oi")}</button>`).join("")}</div></div>`;
+  }
+
+  _wire(view) {
+    super._wire(view);
+    this.shadowRoot.querySelectorAll("[data-pw]").forEach((b) => b.addEventListener("click", () => {
+      if (!b.dataset.pw) return;
+      for (const other of b.parentNode.querySelectorAll("[data-pw]")) other.setAttribute("aria-checked", String(other === b));
+      this._call(b.dataset.pw.split(".")[0], b.dataset.v === "on" ? "turn_on" : "turn_off", { entity_id: b.dataset.pw });
+    }));
+  }
+}
+
 class FogMachineTimer extends FogMachineFeature {
   static getStubConfig() {
     return { type: `custom:${featureTag("timer")}` };
@@ -981,7 +1049,7 @@ class FogMachineFeatureEditor extends HTMLElement {
         ha-alert { display: block; margin-bottom: 16px; }
         [hidden] { display: none !important; }
       </style>
-      <ha-alert alert-type="info" id="zero" hidden>Output Method and Output need the Zero lead. They show while Zero-Cross Signal is Connected; it reads Disconnected now.</ha-alert>
+      <ha-alert alert-type="info" id="zero" hidden></ha-alert>
       <ha-form id="a"></ha-form>
       <div class="label" id="showLabel" hidden>Show</div>
       <ha-form id="show" hidden></ha-form>
@@ -1005,6 +1073,7 @@ class FogMachineFeatureEditor extends HTMLElement {
 
   set context(context) {
     this._context = context;
+    if (this._config) this._render();
     this._zeroAlert();
   }
 
@@ -1013,7 +1082,12 @@ class FogMachineFeatureEditor extends HTMLElement {
     const kind = kindOf(this._config);
     const device = deviceOf(this._hass, this._context?.entity_id);
     const view = device ? machineView(this._hass, device) : null;
-    this.shadowRoot.getElementById("zero").hidden = !((kind === "output" || kind === "output-method") && view?.available && !view.zero);
+    const alert = this.shadowRoot.getElementById("zero");
+    alert.hidden = !((kind === "output" || kind === "output-method") && view?.available && !view.zero);
+    if (alert.hidden) return;
+    const z = view.zeroReading;
+    alert.textContent = `Output Method and Output need the Zero lead. They show while Zero-Cross Signal is Connected; ${
+      z.now === "off" ? "it reads Disconnected now." : z.last === "off" ? "it read Disconnected when the machine was last on." : "it hasn't read Connected yet."}`;
   }
 
   setConfig(config) {
@@ -1033,6 +1107,10 @@ class FogMachineFeatureEditor extends HTMLElement {
     if (kind === "leds") {
       aSchema = [{ name: "leds", label: "LEDs", selector: chips(LED_IDS.map((id) => [id, LED_NAMES[id]])) }];
       data.leds = ledsOf(f);
+    } else if (kind === "power") {
+      aSchema = [{ name: "entity", label: "Entity", selector: { entity: { filter: { domain: "switch" } } } }];
+      const device = deviceOf(this._hass, this._context?.entity_id);
+      data.entity = f.entity ?? (device ? machineRoles(this._hass, device).power : undefined) ?? "";
     } else if (kind === "mode" || kind === "output-method") {
       aSchema = [{ name: "style", label: "Style", selector: SELECT_STYLE }];
       data.style = selectStyle(f);
@@ -1091,6 +1169,9 @@ class FogMachineFeatureEditor extends HTMLElement {
       }
     } else if (kind === "leds") {
       f.leds = value.leds ?? [];
+    } else if (kind === "power") {
+      if (value.entity) f.entity = value.entity;
+      else delete f.entity;
     } else if (kind === "mode" || kind === "output-method" || kind === "output") {
       f.style = value.style;
     } else {
@@ -1189,7 +1270,7 @@ function windView(hass, wind) {
   const ringConfig = ringsOf(wind.rings);
   const rings = !screen ? [] : ringConfig.ranges
     .map((ring) => ({ from: readNumber(hass, ring?.from), to: readNumber(hass, ring?.to), color: cssColor(ring?.color) }))
-    .filter((ring) => ring.from !== undefined && ring.to !== undefined && ring.color && ring.color !== "transparent")
+    .filter((ring) => ring.from !== undefined && ring.to !== undefined && ring.color)
     .map((ring) => ({ a0: screen(ring.from), a1: screen(ring.to), color: ring.color }));
   const opacity = ringConfig.opacity !== undefined && Number.isFinite(Number(ringConfig.opacity)) ? Math.min(1, Math.max(0, Number(ringConfig.opacity))) : DEFAULT_RING_OPACITY;
   return {
@@ -1208,15 +1289,34 @@ function windSvg(view, r) {
   let out = "";
   // Rings: the stroke's inside edge on the icon's edge
   const R = r + 1.5;
+  const outline = (d, ends) => {
+    // Transparent: only a thin white outline of the shape
+    const id = `fmc${maskCount++}`;
+    return `<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="80" height="80">
+        <path d="${d}" fill="none" stroke="#fff" stroke-width="3" ${ends}/><path d="${d}" fill="none" stroke="#000" stroke-width="2" ${ends}/></mask>
+      <path d="${d}" fill="none" stroke="#fff" stroke-width="3" ${ends} mask="url(#${id})"/>`;
+  };
   for (const ring of view.rings) {
     let a0 = ring.a0;
     let a1 = ring.a1;
     while (a1 <= a0) a1 += 360;
-    const [x0, y0] = at(a0, R);
-    const [x1, y1] = at(a1, R);
-    out += a1 - a0 >= 359.9
-      ? `<circle cx="40" cy="40" r="${R}" fill="none" stroke="${ring.color}" stroke-opacity="${view.opacity}" stroke-width="3"/>`
-      : `<path d="M${x0.toFixed(2)},${y0.toFixed(2)} A${R},${R} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)},${y1.toFixed(2)}" fill="none" stroke="${ring.color}" stroke-opacity="${view.opacity}" stroke-width="3"/>`;
+    const full = a1 - a0 >= 359.9;
+    const arc = (radius, b0, b1) => {
+      if (full) return `M${40 + radius},40 A${radius},${radius} 0 1 1 ${40 - radius},40 A${radius},${radius} 0 1 1 ${40 + radius},40`;
+      const [x0, y0] = at(b0, radius);
+      const [x1, y1] = at(b1, radius);
+      return `M${x0.toFixed(2)},${y0.toFixed(2)} A${radius},${radius} 0 ${b1 - b0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)},${y1.toFixed(2)}`;
+    };
+    if (ring.color === "transparent") {
+      // The outline closes the arc's ends: a 3 px band, less a 2 px band 0.5 px shorter at each end
+      const id = `fmc${maskCount++}`;
+      const inset = full ? 0 : (0.5 / R) * (180 / Math.PI);
+      out += `<g opacity="${view.opacity}"><mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="80" height="80">
+          <path d="${arc(R, a0, a1)}" fill="none" stroke="#fff" stroke-width="3"/><path d="${arc(R, a0 + inset, a1 - inset)}" fill="none" stroke="#000" stroke-width="2"/></mask>
+        <path d="${arc(R, a0, a1)}" fill="none" stroke="#fff" stroke-width="3" mask="url(#${id})"/></g>`;
+    } else {
+      out += `<path d="${arc(R, a0, a1)}" fill="none" stroke="${ring.color}" stroke-opacity="${view.opacity}" stroke-width="3"/>`;
+    }
   }
   if (view.caret) {
     // The caret's tip on the icon's edge where the wind comes from, pointing in
@@ -1226,18 +1326,10 @@ function windSvg(view, r) {
     const px = -Math.sin(rad(a)) * 3.7;
     const py = Math.cos(rad(a)) * 3.7;
     const d = `M${(bx + px).toFixed(2)},${(by + py).toFixed(2)} L${tx.toFixed(2)},${ty.toFixed(2)} L${(bx - px).toFixed(2)},${(by - py).toFixed(2)}`;
-    const title = `Wind ${view.speed} ${view.unit ?? ""} from ${Math.round(view.direction)}°`.replace(/ +/g, " ");
-    const line = `fill="none" stroke-linecap="round" stroke-linejoin="round"`;
-    if (view.caret.color === "transparent") {
-      // Transparent: only a thin white outline of the caret
-      const id = `fmc${maskCount++}`;
-      out += `<g style="pointer-events: stroke"><title>${esc(title)}</title>
-        <mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="80" height="80">
-          <path d="${d}" ${line} stroke="#fff" stroke-width="3"/><path d="${d}" ${line} stroke="#000" stroke-width="2"/></mask>
-        <path d="${d}" ${line} stroke="#fff" stroke-width="3" mask="url(#${id})"/></g>`;
-    } else {
-      out += `<g style="pointer-events: stroke"><title>${esc(title)}</title><path d="${d}" ${line} stroke="${view.caret.color}" stroke-width="2.2"/></g>`;
-    }
+    const line = `stroke-linecap="round" stroke-linejoin="round"`;
+    out += view.caret.color === "transparent"
+      ? outline(d, line)
+      : `<path d="${d}" fill="none" ${line} stroke="${view.caret.color}" stroke-width="2.2"/>`;
   }
   return out;
 }
@@ -1293,7 +1385,13 @@ function withExtras(hass, status, port, memo, wind) {
     attributes.wind_direction = Number.isFinite(direction) ? `${Math.round(direction)}°` : "";
     attributes.wind_speed = Number.isFinite(speed.value) ? `${speed.value}${speed.unit ? ` ${speed.unit}` : ""}` : "";
     if (port) attributes.entity_picture = PORT_PICTURE;
-    memo.state = { ...stateObj, attributes };
+    // Last changed and Last updated stay put while only a countdown ticks ("Timer Fogging (3s)")
+    const base = stateObj.state.replace(/ \(\d+s\)$/, "");
+    if (base !== memo.base) {
+      memo.base = base;
+      memo.since = stateObj.last_changed;
+    }
+    memo.state = { ...stateObj, attributes, last_changed: memo.since, last_updated: memo.since };
     const original = hass.formatEntityAttributeName;
     memo.formatName = (s, attribute) =>
       s?.entity_id === status && attribute in EXTRA_NAMES ? EXTRA_NAMES[attribute] : original ? original(s, attribute) : attribute;
@@ -1455,6 +1553,7 @@ class FogMachineCard extends HTMLElement {
       state_content: ["state", "last_changed"],
       features: [
         { type: `custom:${featureTag("leds")}` },
+        ...(device && machineRoles(hass, device).power ? [{ type: `custom:${featureTag("power")}` }] : []),
         { type: `custom:${featureTag("mode")}`, style: "buttons", icons: true, labels: false },
         { type: `custom:${featureTag("manual")}`, button_icons: true, button_labels: false },
         { type: `custom:${featureTag("timer")}`, styles: { duration: "buttons", interval: "slider" } },
@@ -1515,10 +1614,13 @@ class FogMachineCard extends HTMLElement {
   }
 
   connectedCallback() {
+    this._onZero ??= () => this._hass && this._apply();
+    window.addEventListener(ZERO_EVENT, this._onZero);
     if (this._hass) this._apply();
   }
 
   disconnectedCallback() {
+    window.removeEventListener(ZERO_EVENT, this._onZero);
     cancelAnimationFrame(this._raf);
     this._raf = undefined;
   }
@@ -1580,8 +1682,8 @@ class FogMachineCard extends HTMLElement {
     this._layout = layout;
     const tile = { ...config, type: "tile", entity: status };
     for (const key of OWN_KEYS) delete tile[key];
-    // The device's name unless the card says otherwise (composed names need a recent Home Assistant)
-    if (config.name === undefined || (typeof config.name !== "string" && !this._hass.formatEntityName)) tile.name = deviceName(this._hass, this._deviceId);
+    // The device's name unless the card says otherwise
+    if (config.name === undefined) tile.name = deviceName(this._hass, this._deviceId);
     const port = c.style === "brand" && !config.icon;
     tile.icon = config.icon || DEFAULT_ICON;
     if (port) tile.show_entity_picture = true;
@@ -1682,7 +1784,7 @@ class FogMachineCard extends HTMLElement {
     return withExtras(hass, status, port, (this._memo ??= {}), this._config?.wind);
   }
 
-  // The chevron sits at the right end of the top row; the feature there makes room for it
+  // The chevron sits at the right end of the header; the feature there makes room for it
   async _decorate() {
     const tile = this._tile;
     await tile?.updateComplete;
@@ -1693,8 +1795,8 @@ class FogMachineCard extends HTMLElement {
     const chevron = !this._chevron.hidden;
     const inline = root.querySelector('hui-card-features[slot="features-inline"]');
     if (inline) {
-      inline.style.width = chevron ? "calc(50% - var(--column-gap, 0px) / 2 - var(--ha-space-3, 12px) - 40px)" : "";
-      inline.style.paddingInlineEnd = chevron ? "calc(var(--ha-space-3, 12px) + 40px)" : "";
+      inline.style.width = chevron ? "calc(50% - var(--column-gap, 0px) / 2 - var(--ha-space-3) - 40px)" : "";
+      inline.style.paddingInlineEnd = chevron ? "calc(var(--ha-space-3) + 40px)" : "";
     }
     const container = root.querySelector("ha-tile-container")?.shadowRoot;
     if (container) {
@@ -1770,7 +1872,7 @@ class FogMachineCard extends HTMLElement {
     };
   }
 
-  // One cloud from the icon, across the top row: quick to build, slow to clear
+  // One cloud from the icon, across the header: quick to build, slow to clear
   _stepFog(emitting) {
     const g = this._geometry();
     if (!g) return;
@@ -1854,7 +1956,7 @@ class FogMachineCard extends HTMLElement {
       const u = q.age / q.life;
       if (this._port && u < 0.12) puff(f, q, q.a * 1.6 * (1 - u / 0.12));
     }
-    // The cloud fades out just below the top row
+    // The cloud fades out just below the header
     b.globalCompositeOperation = "destination-in";
     const fade = b.createLinearGradient(0, g.top + g.rh - 14, 0, g.top + g.rh + 10);
     fade.addColorStop(0, "rgba(0,0,0,1)");
@@ -2021,6 +2123,7 @@ function tileEditorType() {
   return TILE_EDITOR_TYPE;
 }
 
+const TRANSPARENT_COLOR = { ui_color: { extra_options: [{ value: "transparent", label: "Transparent" }] } };
 const toggle = (name, label, helper) => ({ name, label, ...(helper ? { helper } : {}), selector: { boolean: {} } });
 const dropdown = (name, label, options) => ({ name, label, selector: { select: { mode: "dropdown", options: options.map(([value, text]) => ({ value, label: text })) } } });
 
@@ -2043,8 +2146,8 @@ class FogMachineCardEditor extends HTMLElement {
         ha-expansion-panel {
           display: block;
           --expansion-panel-content-padding: 0;
-          border-radius: var(--ha-border-radius-md, 8px);
-          --ha-card-border-radius: var(--ha-border-radius-md, 8px);
+          border-radius: var(--ha-border-radius-md);
+          --ha-card-border-radius: var(--ha-border-radius-md);
         }
         #machine { margin-top: 24px; }
         #wind-panel { margin-top: 24px; }
@@ -2056,14 +2159,14 @@ class FogMachineCardEditor extends HTMLElement {
         .range { display: flex; align-items: center; }
         .range .handle {
           cursor: move; cursor: grab;
-          padding-right: var(--ha-space-2, 8px); padding-inline-end: var(--ha-space-2, 8px); padding-inline-start: initial;
+          padding-right: var(--ha-space-2); padding-inline-end: var(--ha-space-2); padding-inline-start: initial;
           direction: var(--direction);
         }
         .range .handle > * { pointer-events: none; }
         .range ha-svg-icon { color: var(--secondary-text-color); }
         .range ha-form { flex-grow: 1; padding: 4px 0; }
-        .remove-icon { --ha-icon-button-size: var(--ha-space-9, 36px); color: var(--secondary-text-color); }
-        ha-button { display: inline-block; align-self: flex-start; margin-top: var(--ha-space-2, 8px); }
+        .remove-icon { --ha-icon-button-size: var(--ha-space-9); color: var(--secondary-text-color); }
+        ha-button { display: inline-block; align-self: flex-start; margin-top: var(--ha-space-2); }
         .after { margin-top: 24px; }
       </style>
       <div class="device"></div>
@@ -2204,17 +2307,11 @@ class FogMachineCardEditor extends HTMLElement {
       probe.hass = this._hass;
       probe.selector = { device: {} };
       this._deviceSlot.append(probe);
-      await Promise.race([customElements.whenDefined("ha-device-picker"), new Promise((resolve) => setTimeout(resolve, 5000))]);
+      await customElements.whenDefined("ha-device-picker");
       probe.remove();
     }
-    let picker;
-    if (customElements.get("ha-device-picker")) {
-      picker = document.createElement("ha-device-picker");
-      picker.deviceFilter = (device) => isFogMachine(this._hass, device.id);
-    } else {
-      picker = document.createElement("ha-selector");
-      picker.selector = { device: { filter: [{ integration: "esphome" }] } };
-    }
+    const picker = document.createElement("ha-device-picker");
+    picker.deviceFilter = (device) => isFogMachine(this._hass, device.id);
     picker.label = "Device";
     picker.hass = this._hass;
     picker.value = this._deviceId ?? "";
@@ -2239,18 +2336,18 @@ class FogMachineCardEditor extends HTMLElement {
     this._main.schema = [
       dropdown("style", "Style", [["none", "None"], ["brand", "Brand"]]),
       dropdown("features_style", "Features style", [["match", "Match style"], ["flat", "Flat"], ["console", "Console"]]),
-      toggle("expanded", "Expanded on load"),
+      toggle("expanded", "Expanded on load", "A tap on the card shows or hides the features, instead of a Tap behavior (under Interactions). The other behaviors under Interactions still work."),
       toggle("show_chevron", "Chevron"),
       toggle("mode_badge", "Mode badge", "A letter on the icon for the mode: M (Manual), T (Timer) or C (Continuous)."),
       toggle("active_mode_only", "Active mode features only", "Only display features for the active mode"),
       {
         type: "expandable", name: "fog", title: "Fog", iconPath: ICON.weatherFog, headingLevel: 4,
         schema: [
-          toggle("effect", "Fog effect", "Fog animation across the top row matching the timing, duration, and output of the machine."),
+          toggle("effect", "Fog effect", "Fog animation across the header, matching the timing, duration, and output of the machine. The fog effect always emits straight to the right along the header (Wind | Align ignored)."),
           ...(fog.effect ? [
             { name: "opacity", label: "Opacity", selector: { number: { min: 0, max: 100, step: 5, mode: "slider", unit_of_measurement: "%" } } },
-            dropdown("text", "Fog text", [["halo", "Halo"], ["color", "Color"]]),
-            toggle("drift", "Drift with the wind", "A quarter of the way across the card, the fog drifts the way the wind blows. Needs Wind direction, speed and machine direction."),
+            dropdown("text", "Text", [["halo", "Halo"], ["color", "Color"]]),
+            toggle("drift", "Drift", "Fog drifts according to the wind direction, speed and machine direction if configured."),
           ] : []),
         ],
       },
@@ -2355,7 +2452,7 @@ class FogMachineCardEditor extends HTMLElement {
         schema: [
           this._numberSchema("from", "From", range.from, direction),
           this._numberSchema("to", "To", range.to, direction),
-          { name: "color", label: "Color", selector: { ui_color: {} } },
+          { name: "color", label: "Color", selector: TRANSPARENT_COLOR },
         ],
       }];
       const form = this._form(schema, { from: range.from, to: range.to, color: range.color ?? "" }, (value) => {
@@ -2412,10 +2509,10 @@ class FogMachineCardEditor extends HTMLElement {
     host.append(this._form([
       { name: "direction", label: "Wind direction", helper: "The weather or sensor entity used for wind direction.",
         selector: { entity: { include_entities: directions } } },
-      { name: "speed", label: "Wind speed", helper: `The weather or sensor entity used for wind speed in your Home Assistant unit${unit ? ` (${unit})` : ""}.`,
+      { name: "speed", label: "Wind speed", helper: `The weather or sensor entity used for wind speed. Units follow your Home Assistant settings${unit ? ` (currently ${unit})` : ""}.`,
         selector: { entity: { include_entities: speeds } } },
       this._numberSchema("machine", "Machine direction", wind.machine, true,
-        "The compass direction the fog leaves the machine, in degrees true (0 to 359). An input_number or number entity can be set in YAML instead."),
+        "The compass direction the fog machine is pointed, in degrees true (0 to 359)."),
       { name: "align", label: "Align", helper: "Card: the fog's direction is to the right. True north: north is up.",
         selector: { select: { mode: "dropdown", options: [{ value: "card", label: "Card" }, { value: "north", label: "True north" }] } } },
     ], { direction: wind.direction ?? "", speed: wind.speed ?? "", machine: wind.machine, align: alignOf(wind) }, (value, form) => {
@@ -2435,7 +2532,7 @@ class FogMachineCardEditor extends HTMLElement {
     };
     host.append(...this._heading("Caret colors", "The caret takes the color of the range the wind speed falls in, otherwise the default color. From and To are inclusive; where ranges overlap, the later one wins. Leave From or To empty for no limit. From and To can be input_number or number entities in YAML."));
     host.append(this._form(
-      [{ name: "default", label: "Default color", selector: { ui_color: { extra_options: [{ value: "transparent", label: "Transparent" }] } } }],
+      [{ name: "default", label: "Default color", selector: TRANSPARENT_COLOR }],
       { default: caret.default ?? "" }, (value) => saveCaret(currentCaret().ranges, value.default || undefined)));
     const caretList = document.createElement("div");
     caretList.style.marginTop = "8px";
@@ -2473,6 +2570,7 @@ const define = (name, cls) => {
 
 if (!customElements.get(CARD_TYPE)) {
   define(featureTag("leds"), FogMachineLeds);
+  define(featureTag("power"), FogMachinePower);
   define(featureTag("mode"), FogMachineMode);
   define(featureTag("manual"), FogMachineManual);
   define(featureTag("timer"), FogMachineTimer);
