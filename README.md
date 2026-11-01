@@ -173,7 +173,7 @@ The XIAO and LEDs sit in female headers on top; the resistors and wiring are on 
 
 🛠️ **In progress.** Placement is done on a 50 × 50 mm two-layer board, matching the GPIO map above (circuit-board column); traces aren't routed yet. It includes the Zero input stage.
 
-- **Layout:** USB-C and the remote port face the bottom edge; the five LEDs sit along the top edge with their leads bent 90° so they point up. M2 screws in the four corners. The XIAO can be soldered straight to the board or plugged into female headers; its USB-C port sticks out 1.5 mm past the edge and the DIN socket 0.5 mm.
+- **Layout:** USB-C and the remote port face the bottom edge; the five LEDs sit along the top edge with their leads bent 90° so they point up. M2 screws in the four corners. The XIAO can be soldered straight to the board or plugged into female headers; its USB-C port sticks out 1.5 mm past the edge and the DIN socket 1.4 mm.
 - **LEDs on the board:** red, blue, green, yellow, white, left to right. Blue and green are swapped compared with the perfboard, so the board needs the circuit-board firmware ([`firmware/fogmachinecontroller-pcb.yaml`](firmware/fogmachinecontroller-pcb.yaml), 0.1.1).
 - **Extras:** two pairs of cable-tie slots that hold the remote cable (a standard 2.5 mm tie around a 6 mm MIDI cable) when the header is used, and the revision etched in copper.
 - **Fitting the LEDs:** bend the leads at least 2 mm from the LED body and solder the LEDs with a printed alignment comb that holds them straight and evenly spaced. Then mount the board and fix each LED in its case hole with clear epoxy or hot glue; superglue can fog clear LEDs. Optional: snap-in 5 mm LED clips in the case wall instead of glue.
