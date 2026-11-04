@@ -117,11 +117,13 @@ _The FC-T's circuit board, with the pin names printed on it._
 | 10 kΩ resistor | 5 | |
 | 5.1 kΩ resistor | 2 | |
 | 1 kΩ resistor | 1 | |
-| 330 Ω resistor | 3 | Red, green, yellow LEDs |
+| 330 Ω resistor | 3 (5 on the circuit board) | Red, green, yellow LEDs. The circuit board uses two more for the fluid gauge (R14, R15) |
 | 100 Ω resistor | 2 | Blue, white LEDs |
 | 5 mm LEDs | 5 | Red, green, blue, yellow, white |
 | 5-pin DIN cable | 1 | All 5 pins wired. Most MIDI cables only wire 3! Known good: [Cable Matters 5-pin DIN MIDI cable](https://a.co/d/002A4YY9) |
 | 1×5 female header (or 5-pin DIN socket) | 1 | Remote port connection on the circuit board. You solder whichever suits you. The DIN footprint fits the uxcell "5 Pcs DIN 5 Pin PCB Mounting Female Sockets" (Amazon): right-angle, 5 pins + 2 metal front legs |
+| 1×3 male header (circuit board, fluid gauge) | 1 | J3: LEVEL, REFERENCE, GND to the copper strips on the tank. GND is the optional chassis wire, left empty by default |
+| 1×2 male header + 1N5817 diode (circuit board, optional) | 1 each | J4 and D2: external 5V power in instead of USB-C. Skip both if you use USB-C |
 | Cable tie, 2.5 mm wide (optional) | 1 | Strain relief for the wires on the 1×5 header |
 | Perfboard | 1 | Until the PCB is ready |
 
