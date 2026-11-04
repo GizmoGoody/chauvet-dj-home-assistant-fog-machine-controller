@@ -92,7 +92,7 @@
 <deviceset name="SCHOTTKY" prefix="D" uservalue="yes"><description>Schottky diode, 1 A (1N5817): keeps an external 5V supply and USB-C from back-feeding each other</description><gates><gate name="G$1" symbol="DIODE" x="0" y="0"/></gates><devices><device name="" package="DO41"><connects><connect gate="G$1" pin="A" pad="A"/><connect gate="G$1" pin="C" pad="C"/></connects><technologies><technology name=""/></technologies></device></devices></deviceset>
 <deviceset name="LED_PANEL" prefix="J" uservalue="yes"><description>Header to front-panel LEDs</description><gates><gate name="G$1" symbol="LEDHDR" x="0" y="0"/></gates><devices><device name="" package="HDR-1X6"><connects><connect gate="G$1" pin="RED" pad="1"/><connect gate="G$1" pin="GREEN" pad="2"/><connect gate="G$1" pin="BLUE" pad="3"/><connect gate="G$1" pin="YELLOW" pad="4"/><connect gate="G$1" pin="WHITE" pad="5"/><connect gate="G$1" pin="GND" pad="6"/></connects><technologies><technology name=""/></technologies></device></devices></deviceset>
 </devicesets></library></libraries>
-<attributes/><variantdefs/><classes><class number="0" name="default" width="0" drill="0"/></classes>
+<attributes/><variantdefs/><classes><class number="0" name="default" width="0" drill="0"/><class number="1" name="touch" width="0.25" drill="0"><clearance class="0" value="0.5"/></class><class number="2" name="power" width="0.5" drill="0"/></classes>
 <parts>
 <part name="U1" library="fog_controller" deviceset="XIAO_ESP32S3" device="" value="XIAO ESP32-S3"/>
 <part name="J1" library="fog_controller" deviceset="MACHINE_PORT" device="" value="Remote port header (1x5)"/>
@@ -272,27 +272,27 @@
 <segment><pinref part="R8" gate="G$1" pin="2"/><wire x1="40.640" y1="-55.880" x2="35.560" y2="-55.880" width="0.1524" layer="91"/><label x="35.560" y="-55.880" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 <segment><pinref part="Q2" gate="G$1" pin="G"/><wire x1="71.120" y1="-40.640" x2="66.040" y2="-40.640" width="0.1524" layer="91"/><label x="66.040" y="-40.640" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 </net>
-<net name="LEVEL_IO" class="0">
+<net name="LEVEL_IO" class="1">
 <segment><pinref part="U1" gate="G$1" pin="IO8"/><wire x1="15.240" y1="-2.540" x2="20.320" y2="-2.540" width="0.1524" layer="91"/><label x="20.320" y="-2.540" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 <segment><pinref part="R14" gate="G$1" pin="2"/><wire x1="85.080" y1="-76.200" x2="90.160" y2="-76.200" width="0.1524" layer="91"/><label x="90.160" y="-76.200" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 </net>
-<net name="REFERENCE_IO" class="0">
+<net name="REFERENCE_IO" class="1">
 <segment><pinref part="U1" gate="G$1" pin="IO9"/><wire x1="15.240" y1="0.000" x2="20.320" y2="0.000" width="0.1524" layer="91"/><label x="20.320" y="0.000" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 <segment><pinref part="R15" gate="G$1" pin="2"/><wire x1="85.080" y1="-86.360" x2="90.160" y2="-86.360" width="0.1524" layer="91"/><label x="90.160" y="-86.360" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 </net>
-<net name="LEVEL_IN" class="0">
+<net name="LEVEL_IN" class="1">
 <segment><pinref part="R14" gate="G$1" pin="1"/><wire x1="74.920" y1="-76.200" x2="69.840" y2="-76.200" width="0.1524" layer="91"/><label x="69.840" y="-76.200" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 <segment><pinref part="J3" gate="G$1" pin="LEVEL"/><wire x1="114.300" y1="-78.740" x2="119.380" y2="-78.740" width="0.1524" layer="91"/><label x="119.380" y="-78.740" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 </net>
-<net name="REFERENCE_IN" class="0">
+<net name="REFERENCE_IN" class="1">
 <segment><pinref part="R15" gate="G$1" pin="1"/><wire x1="74.920" y1="-86.360" x2="69.840" y2="-86.360" width="0.1524" layer="91"/><label x="69.840" y="-86.360" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 <segment><pinref part="J3" gate="G$1" pin="REFERENCE"/><wire x1="114.300" y1="-81.280" x2="119.380" y2="-81.280" width="0.1524" layer="91"/><label x="119.380" y="-81.280" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 </net>
-<net name="POWER_IN" class="0">
+<net name="POWER_IN" class="2">
 <segment><pinref part="J4" gate="G$1" pin="5V"/><wire x1="114.300" y1="-101.600" x2="119.380" y2="-101.600" width="0.1524" layer="91"/><label x="119.380" y="-101.600" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 <segment><pinref part="D2" gate="G$1" pin="A"/><wire x1="74.920" y1="-101.600" x2="69.840" y2="-101.600" width="0.1524" layer="91"/><label x="69.840" y="-101.600" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 </net>
-<net name="+5V" class="0">
+<net name="+5V" class="2">
 <segment><pinref part="D2" gate="G$1" pin="C"/><wire x1="85.080" y1="-101.600" x2="90.160" y2="-101.600" width="0.1524" layer="91"/><label x="90.160" y="-101.600" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 <segment><pinref part="U1" gate="G$1" pin="5V"/><wire x1="15.240" y1="7.620" x2="20.320" y2="7.620" width="0.1524" layer="91"/><label x="20.320" y="7.620" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 </net>

@@ -1,6 +1,6 @@
 # Hardware files
 
-🛠️ **Work in progress:** placement is done (revision 8, 2026-11-04: fluid gauge added); traces are not routed yet. Preview it with `python3 hardware/render_board.py`.
+🛠️ **Work in progress:** revision 8 is placed and routed (2026-11-04); the pre-order checks are next. Preview it with `python3 hardware/render_board.py` and check it with `python3 hardware/check_board.py`.
 
 > [!IMPORTANT]
 > The circuit board's pins differ from the perfboard's. Rev 4 swapped the blue and green LEDs (IO2 (D1) **blue (Ready)**, IO3 (D2) **green (trigger)**). Revision 8 adds the fluid gauge on IO8 and IO9 and moves Ready to IO44 (D7) and power sense to IO43 (D6). The circuit-board firmware ([`firmware/fogmachinecontroller-pcb.yaml`](../firmware/fogmachinecontroller-pcb.yaml), 0.1.1) has the LED swap only; it still needs the revision 8 pins. The perfboard keeps firmware 0.1.0.
@@ -10,6 +10,8 @@
 | `FogMachineController.sch` | Schematic (EAGLE 9 format) with its parts library embedded |
 | `FogMachineController.brd` | Matching 50.0 × 50.0 mm two-layer board, OSH Park design rules, GND pour on the bottom layer. 30 parts, 28 nets. Four M2 corner holes (2.4 mm, 2.8 mm from the edges); two milled cable-tie slots |
 | `pcb-checklist.md` | Pre-order checks a professional designer would make, with status |
+| `freerouting.py` | Round trip to the FreeRouting autorouter: `export` writes a Specctra `.dsn` with the routing rules, `import` writes the routed `.ses` traces and vias back into the `.brd`. `link` adds a ground trace between two pads around locked copper, if the pour ever splits |
+| `check_board.py` | Design-rule check of the routed board: clearances, connections, edge and screw keep-outs, tie slots, no vias under the XIAO, and the bottom ground pour in one piece |
 | `render_board.py` | Draws the `.brd` to `docs/images/board-placement.png` for a quick look without Fusion, and reports overlaps, screw keep-outs and ratsnest crossings: `python3 hardware/render_board.py` (needs Pillow) |
 
 Both open in Autodesk Fusion (upload them together so they stay linked) and import into KiCad.
@@ -91,7 +93,7 @@ Other machines: repeat the checks. Do not assume the same result.
 - Isolation check done 2026-10-30 (see above): no hard mains tie. Decided: USB-C stays accessible on the case's bottom edge; no USB isolator recommendation.
 - Circuit-board firmware for revision 8: touch sensors on IO8 and IO9, Ready on IO44, power sense on IO43 (the LED pins match 0.1.1).
 - Final board revision text in copper (now "Revision 8"): set it before ordering.
-- Routing, then the checks in `pcb-checklist.md`.
+- The remaining checks in `pcb-checklist.md`: parts list, OSH Park's design-rule check and Gerber preview (upload the `.brd` to OSH Park; it accepts EAGLE boards and fills the ground pour itself).
 
 ### Placement (2026-10-29, fluid gauge 2026-11-04)
 
@@ -112,6 +114,6 @@ Revision 8, 50.0 × 50.0 mm with 2.8 mm rounded corners, concentric with the scr
   - Where a resistor connects better turned round, its two pins are swapped in the netlist instead. The copper is the same and every label is upright.
   - Resistor footprint: standard DIN0207 (0.8 mm drill, 1.6 mm pads, 10.16 mm pitch). The silkscreen outline matches the real 2.5 mm body; refdes and value are centred inside it, refdes on top, on a 3.7 mm row pitch.
 - **LEDs** along the top edge, 8 mm apart, centred on J2 + XIAO, pads about 4 mm in from the edge. Refdes above the pads, colour names below. Left to right LED1-LED5: RED, BLUE, GREEN, YELLOW, WHITE.
-- **Routing:** two copper layers are enough, with a few vias where traces cross.
+- **Routing (2026-11-04):** FreeRouting via `freerouting.py`, both layers, 5 vias, about 250 mm of top and 480 mm of bottom traces. 0.25 mm signals, 0.5 mm for +5V and POWER_IN, 0.2 mm clearance, 0.5 mm from the board edge and tie slots, nothing in the screw-head areas, no vias under the XIAO. The fluid gauge nets (EAGLE net class "touch") keep 0.5 mm from all other copper, including the pour, and have no vias. GND is the bottom pour (0.3 mm isolation, thermal reliefs), in one piece. `check_board.py` passes. The XIAO ESP32-S3 uses its external U.FL antenna, so there's no antenna keep-out.
 
 **Optional parts leave no gap.** D1 (Q1 base to Gnd) and C1 (GPIO6 to Gnd) each sit *across* a signal and ground, not in line with it. An empty spot is simply not there; nothing needs a wire link.

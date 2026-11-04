@@ -6,7 +6,7 @@ ESPHome controller (Seeed XIAO ESP32-S3) for a Chauvet DJ Hurricane 1600 fog mac
 
 ## Read first
 
-1. This repo: `README.md`, `firmware/`, `homeassistant/`, `dist/fog-machine-card.js` (dashboard card 0.4.2, a wrapped tile card with `custom:fog-machine-*` features; `hacs.json` makes the repo a HACS Dashboard repository), `hardware/` (`.sch` / `.brd`, 30 parts, 50 × 50 mm, placed but unrouted; `render_board.py` previews and checks it; `pcb-checklist.md` tracks pre-order checks), `docs/`.
+1. This repo: `README.md`, `firmware/`, `homeassistant/`, `dist/fog-machine-card.js` (dashboard card 0.4.2, a wrapped tile card with `custom:fog-machine-*` features; `hacs.json` makes the repo a HACS Dashboard repository), `hardware/` (`.sch` / `.brd`, 30 parts, 50 × 50 mm, placed and routed (`freerouting.py`, checked by `check_board.py`); `render_board.py` previews and checks it; `pcb-checklist.md` tracks pre-order checks), `docs/`.
 2. **Findings Log** (Claude Docs): https://claude.ai/artifact/5Sn3kTdLt2LpT6ntSge2MV
    - Read the **Findings (0.1.0)** tab only. **Archive** is the old development log, kept word for word; don't read or edit it.
    - Findings holds every current measurement, decision, the 0.1.0 schematic, PCB requirements P1–P6, open items, and the Publishing inputs Log.
@@ -51,7 +51,7 @@ ESPHome controller (Seeed XIAO ESP32-S3) for a Chauvet DJ Hurricane 1600 fog mac
 
 ## Open items (not started)
 
-- PCB: circuit and placement are final (board revision 8, 2026-11-04: fluid gauge R14, R15, J3; optional external 5V J4 + D2 1N5817; touch on IO8/IO9, Ready on IO44, power sense on IO43; circuit-board firmware still needs these pins; finalise the copper revision text before ordering, checklist item 12). J2 DIN pin mapping done 2026-10-30 (1 5V, 2 Ready, 3 Zero, 4 Con, 5 Gnd). J2 footprint redrawn for the measured uxcell socket 2026-11-01. Next: the isolation check (isolation session), then route, check (`hardware/pcb-checklist.md`) and order.
+- PCB: circuit and placement are final (board revision 8, 2026-11-04: fluid gauge R14, R15, J3; optional external 5V J4 + D2 1N5817; touch on IO8/IO9, Ready on IO44, power sense on IO43; circuit-board firmware still needs these pins; finalise the copper revision text before ordering, checklist item 12). J2 DIN pin mapping done 2026-10-30 (1 5V, 2 Ready, 3 Zero, 4 Con, 5 Gnd). J2 footprint redrawn for the measured uxcell socket 2026-11-01. Routed 2026-11-04. Next: the remaining checks in `hardware/pcb-checklist.md` (parts list, OSH Park DRC and Gerber preview) and order.
 - Fog Through Reheat
 - Perceived output curve
 - Phase quick check

@@ -153,6 +153,26 @@ for i, s in enumerate(slots):
     xs_, ys_ = [p[0] for p in s], [p[1] for p in s]
     item(f"slot {i + 1}", min(xs_), min(ys_), max(xs_), max(ys_))
 
+# routed copper: bottom traces, then top traces, then vias (pads are drawn over them)
+TOPCU, BOTCU, VIA = "#e0603a", "#4f8fe8", "#c9c9c9"
+routed = any(sig.find("wire") is not None for sig in board.find("signals"))
+for layer, col in (("16", BOTCU), ("1", TOPCU)):
+    for sig in board.find("signals"):
+        for w in sig.findall("wire"):
+            if w.get("layer") != layer:
+                continue
+            a, b = P(float(w.get("x1")), float(w.get("y1"))), P(float(w.get("x2")), float(w.get("y2")))
+            wd = float(w.get("width")) * S
+            d.line([a, b], fill=col, width=max(1, int(round(wd))))
+            for c in (a, b):
+                d.ellipse([c[0] - wd / 2, c[1] - wd / 2, c[0] + wd / 2, c[1] + wd / 2], fill=col)
+for sig in board.find("signals"):
+    for v in sig.findall("via"):
+        cx, cy = P(float(v.get("x")), float(v.get("y")))
+        r, dr = float(v.get("diameter")) / 2 * S, float(v.get("drill")) / 2 * S
+        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=VIA)
+        d.ellipse([cx - dr, cy - dr, cx + dr, cy + dr], fill=HOLE)
+
 padpos = {}
 padrad = {}
 boxes = {}
@@ -221,7 +241,7 @@ for e in board.find("elements"):
 for sig in board.find("signals"):
     pts = [padpos[(c.get("element"), c.get("pad"))] for c in sig.findall("contactref")
            if (c.get("element"), c.get("pad")) in padpos]
-    if len(pts) < 2:
+    if len(pts) < 2 or sig.find("wire") is not None or (routed and sig.get("name") == "GND"):
         continue
     col = GNDRAT if sig.get("name") == "GND" else RAT
     done, rest = [pts[0]], pts[1:]
@@ -231,7 +251,9 @@ for sig in board.find("signals"):
         done.append(b)
         rest.remove(b)
 
-d.text((8, H - 8), f"{maxx - minx:.0f} x {maxy - miny:.0f} mm  ·  top view  ·  yellow = ratsnest, blue = GND ratsnest",
+legend = ("red = top, blue = bottom, grey = vias, GND = bottom pour" if routed
+          else "yellow = ratsnest, blue = GND ratsnest")
+d.text((8, H - 8), f"{maxx - minx:.0f} x {maxy - miny:.0f} mm  ·  top view  ·  {legend}",
        fill="#dddddd", font=font(1.2), anchor="ls")
 # overlap check: part outlines (pads + silkscreen), screw-head keep-outs, board edge
 CLR = 0.25

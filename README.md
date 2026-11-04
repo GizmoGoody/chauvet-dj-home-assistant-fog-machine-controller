@@ -19,7 +19,7 @@ _📷 Photo coming soon: the controller on the fog machine._
 | Heater detection | ✅ Working |
 | Breadboard prototype | ✅ Done |
 | Perfboard build | ✅ Done, in daily use |
-| Circuit board (PCB) | 🛠️ Parts placed (50 × 50 mm), routing next |
+| Circuit board (PCB) | 🛠️ Placed and routed (50 × 50 mm), pre-order checks next |
 | Case | 🛠️ Designing (will be on Printables) |
 | Board ordering link | ⏳ After the PCB is tested |
 
