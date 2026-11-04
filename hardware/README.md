@@ -1,14 +1,14 @@
 # Hardware files
 
-🛠️ **Work in progress:** placement is done (rev 7, 2026-10-29); traces are not routed yet. Preview it with `python3 hardware/render_board.py`.
+🛠️ **Work in progress:** placement is done (revision 8, 2026-11-04: fluid gauge added); traces are not routed yet. Preview it with `python3 hardware/render_board.py`.
 
 > [!IMPORTANT]
-> Rev 4 swaps the blue and green LEDs: IO2 (D1) drives **blue (Ready)** and IO3 (D2) **green (trigger)**. Flash the board with the circuit-board firmware, [`firmware/fogmachinecontroller-pcb.yaml`](../firmware/fogmachinecontroller-pcb.yaml) (0.1.1). The perfboard firmware (0.1.0) has the old order.
+> The circuit board's pins differ from the perfboard's. Rev 4 swapped the blue and green LEDs (IO2 (D1) **blue (Ready)**, IO3 (D2) **green (trigger)**). Revision 8 adds the fluid gauge on IO8 and IO9 and moves Ready to IO44 (D7) and power sense to IO43 (D6). The circuit-board firmware ([`firmware/fogmachinecontroller-pcb.yaml`](../firmware/fogmachinecontroller-pcb.yaml), 0.1.1) has the LED swap only; it still needs the revision 8 pins. The perfboard keeps firmware 0.1.0.
 
 | File | What it is |
 | --- | --- |
 | `FogMachineController.sch` | Schematic (EAGLE 9 format) with its parts library embedded |
-| `FogMachineController.brd` | Matching 50.0 × 50.0 mm two-layer board, OSH Park design rules, GND pour on the bottom layer. 25 parts, 22 nets. Four M2 corner holes (2.4 mm, 2.8 mm from the edges); two milled cable-tie slots |
+| `FogMachineController.brd` | Matching 50.0 × 50.0 mm two-layer board, OSH Park design rules, GND pour on the bottom layer. 28 parts, 26 nets. Four M2 corner holes (2.4 mm, 2.8 mm from the edges); two milled cable-tie slots |
 | `pcb-checklist.md` | Pre-order checks a professional designer would make, with status |
 | `render_board.py` | Draws the `.brd` to `docs/images/board-placement.png` for a quick look without Fusion, and reports overlaps, screw keep-outs and ratsnest crossings: `python3 hardware/render_board.py` (needs Pillow) |
 
@@ -30,6 +30,8 @@ The schematic uses net labels instead of drawn wires: every pin has a short stub
 | R2, R4 | 5.1k / 10k Ready divider | |
 | R1, R3 | 5.1k / 10k 5V sense divider | |
 | R9–R13 | LED resistors: 330 red, 100 blue, 330 green, 330 yellow, 100 white | |
+| R14, R15 | 330 Ω series resistors for the fluid gauge: R14 level strip (IO8), R15 reference strip (IO9). They protect the touch pins from static | Same axial footprint. Kept as R14/R15 outside the column numbering (decided 2026-11-04) |
+| J3 | Fluid gauge strips: 1 LEVEL, 2 REFERENCE, 3 GND | 1×3 2.54 mm header at the left edge. GND is optional: leave it empty. Only if DIN pin 5 alone proves too weak in use, run a wire from it to a ring terminal on a machine chassis screw (about 25% more signal in tests). Before ever fitting it, measure AC and DC volts between pin 5 and the chassis with the machine on (pin 5 to chassis measured about 3 MΩ unplugged) |
 | LED1–LED5 | 5 mm LEDs, left to right: red, blue, green, yellow, white (labelled on the silkscreen) | 2.54 mm pitch. Square pad = cathode (pin 1, IPC-7351); + marks the anode, the bar the cathode (flat side). Leads bent 90° so the LED points past the top edge |
 
 ## Circuit validation (2026-10-28)
@@ -38,7 +40,7 @@ Checked against the netlist in `FogMachineController.sch`, the firmware's GPIO6 
 
 | Check | Result |
 | --- | --- |
-| Netlist matches README GPIO map | ✅ All 22 nets, 25 parts (J2 added 2026-10-28 on the same nets as J1) |
+| Netlist matches README GPIO map | ✅ All 26 nets, 28 parts (J2 added 2026-10-28 on the same nets as J1; fluid gauge R14, R15, J3 added 2026-11-04) |
 | Ready / 5V dividers (5.1k/10k) | ✅ ~3.3 V from 5.0 V; under the ESP32-S3's 3.6 V limit up to ~5.4 V in |
 | Zero stage (R5 10k, Q1, R6 10k) | ✅ Q1 saturates above ~0.7 V in. Predicts the falling edge ~0.85 ms after the positive zero crossing; measured ~0.8 ms |
 | D1 (1N4148, optional, not used) | Decision 2026-10-28: empty spot, not bought. Not needed: the negative peak is ~2.1 V (1.51 VAC × √2) against Q1's 6 V base–emitter rating. Harmless if fitted. Untested |
@@ -86,22 +88,24 @@ Other machines: repeat the checks. Do not assume the same result.
 ### Not done yet
 
 - Isolation check done 2026-10-30 (see above): no hard mains tie. Decided: USB-C stays accessible on the case's bottom edge; no USB isolator recommendation.
-- Firmware version for the blue/green LED swap.
+- Circuit-board firmware for revision 8: touch sensors on IO8 and IO9, Ready on IO44, power sense on IO43 (the LED pins match 0.1.1).
+- Final board revision text in copper (now "Revision 8"): set it before ordering.
 - Routing, then the checks in `pcb-checklist.md`.
 
-### Placement (2026-10-29)
+### Placement (2026-10-29, fluid gauge 2026-11-04)
 
-Rev 7, 50.0 × 50.0 mm with 2.8 mm rounded corners, concentric with the screw holes (rev 1: 88 × 45, rev 2: 76 × 44, rev 3: 51.5 × 55.5, rev 4-5: 50 × 50).
+Revision 8, 50.0 × 50.0 mm with 2.8 mm rounded corners, concentric with the screw holes (rev 1: 88 × 45, rev 2: 76 × 44, rev 3: 51.5 × 55.5, rev 4-5: 50 × 50).
 
 - **Bottom edge:**
   - The XIAO's USB-C face sticks out 1.5 mm. The J2 DIN socket's front face sticks out 1.4 mm (moved down 0.9 mm on 2026-11-01). That leaves 1.0 mm of board between its front-leg holes and the edge, with the pad copper 0.6 mm from the edge (OSH Park minimum 0.38 mm).
   - J1 sits just below the resistor grid, with the FC-T names (ZERO, CON, READY, 5V, GND) above its pins.
   - Under J1: two pairs of cable-tie slots ("TIE", 3.0 × 1.5 mm, milled) for a 6 mm MIDI cable, 6 mm between the inner edges of each pair. The low pair sits about 2.8 mm above the edge; the upper pair is 6.1 mm higher (both moved down 0.9 mm with J2), just below J2's pins 4 and 5 with about 0.6 mm of board between slot and pad. Both pairs sit inside the J2 outline, which is empty when J1 is used.
-- **Title:** rotated, left of J2: "Fog Machine Controller" / "by GizmoGoody" in silkscreen, and "v0.1.0" etched in copper.
+- **Title:** rotated, left of J2: "Fog Machine Controller" / "by GizmoGoody" in silkscreen, and the board revision ("Revision 8", to be finalised before ordering) etched in copper.
 - **Parts:**
   - One resistor grid; Q1, D1, C1 and Q2 (bottom to top) sit evenly spaced in a column beside it, labels on the right. Transistor pads are lettered (Q1 E B C, Q2 D G S). D1's label is inside its outline.
-  - Part arrangement as in rev 4 (rev 5's re-shuffle was undone). `render_board.py` counts 31 ratsnest crossings after the J2 pin mapping (rev 3: 83).
+  - Part arrangement as in rev 4 (rev 5's re-shuffle was undone). `render_board.py` counts 37 ratsnest crossings with the fluid gauge (rev 7: 31, rev 3: 83).
   - **Numbering by position:** complete columns left to right, each column bottom to top: R1-R4, R5-R8, then R9-R13, which also match LED1-LED5.
+  - **Fluid gauge (revision 8):** J3 at the left edge, labels LEVEL, REFERENCE, GND beside it; R14 (level) and R15 (reference) between J1 and J2. Their touch pins IO8 and IO9 are on the XIAO's side facing them, so the strip traces stay short and don't run under the XIAO. No other part moved.
   - **J2 and U1 are about 0.9 mm apart** (measured uxcell body, XIAO datasheet size).
   - Where a resistor connects better turned round, its two pins are swapped in the netlist instead. The copper is the same and every label is upright.
   - Resistor footprint: standard DIN0207 (0.8 mm drill, 1.6 mm pads, 10.16 mm pitch). The silkscreen outline matches the real 2.5 mm body; refdes and value are centred inside it, refdes on top, on a 3.7 mm row pitch.

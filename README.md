@@ -129,7 +129,7 @@ _The FC-T's circuit board, with the pin names printed on it._
 
 ![Schematic](docs/images/schematic.svg)
 
-| GPIO | XIAO pad | Perfboard (firmware 0.1.0) | Circuit board (PCB firmware 0.1.1) |
+| GPIO | XIAO pad | Perfboard (firmware 0.1.0) | Circuit board (revision 8) |
 | --- | --- | --- | --- |
 | 1 | D0 | Red LED: heater on | same |
 | 2 | D1 | Green LED: trigger active | **Blue LED: ready** |
@@ -138,8 +138,12 @@ _The FC-T's circuit board, with the pin names printed on it._
 | 5 | D4 | White LED: machine power | same |
 | 6 | D5 | Zero-cross input | same |
 | 7 | D8 | Trigger (BS170 gate) | same |
-| 8 | D9 | Ready input | same |
-| 9 | D10 | Power sense | same |
+| 8 | D9 | Ready input | **Fluid gauge: level strip (touch)** |
+| 9 | D10 | Power sense | **Fluid gauge: reference strip (touch)** |
+| 43 | D6 | not used | **Power sense** |
+| 44 | D7 | not used | **Ready input** |
+
+The circuit-board firmware (`firmware/fogmachinecontroller-pcb.yaml`, 0.1.1) has the blue/green swap only; the revision 8 pins are still to be added.
 
 > [!WARNING]
 > The XIAO's silkscreen uses D-numbers, not GPIO numbers. Check every wire against this table.
