@@ -84,10 +84,10 @@
 <text x="4.95" y="17.36" size="0.7" layer="21" font="vector" ratio="12" align="center-left">GND</text>
 <text x="45.60" y="19.80" size="0.7" layer="21" font="vector" ratio="12" rot="R90" align="center">5V</text>
 <text x="45.60" y="22.34" size="0.7" layer="21" font="vector" ratio="12" rot="R90" align="center">GND</text>
-<text x="13.45" y="4.300" size="0.8" layer="21" font="vector" ratio="12" align="center-left">TIE</text>
-<text x="18.75" y="4.300" size="0.8" layer="21" font="vector" ratio="12" align="center-right">TIE</text>
-<text x="13.45" y="8.700" size="0.8" layer="21" font="vector" ratio="12" align="center-left">TIE</text>
-<text x="18.75" y="8.700" size="0.8" layer="21" font="vector" ratio="12" align="center-right">TIE</text>
+<text x="12.35" y="8.60" size="0.8" layer="21" font="vector" ratio="12" align="top-center">TIE</text>
+<text x="12.35" y="6.10" size="0.8" layer="21" font="vector" ratio="12" align="bottom-center">TIE</text>
+<text x="19.85" y="8.60" size="0.8" layer="21" font="vector" ratio="12" align="top-center">TIE</text>
+<text x="19.85" y="6.10" size="0.8" layer="21" font="vector" ratio="12" align="bottom-center">TIE</text>
 </plain>
 <libraries><library name="fog_controller"><packages>
 <package name="AXIAL-0.4IN"><description>Axial resistor, 1/4 W, 10.16 mm (0.4 in) pitch: DIN0207 (6.3 x 2.5 mm body), 0.8 mm drill, 1.6 mm pads. Refdes and value centred inside the body, refdes on top</description><pad name="1" x="-5.080" y="0.000" drill="0.8" diameter="1.6"/><pad name="2" x="5.080" y="0.000" drill="0.8" diameter="1.6"/><wire x1="-3.150" y1="1.300" x2="3.150" y2="1.300" width="0.2" layer="21"/><wire x1="3.150" y1="1.300" x2="3.150" y2="-1.300" width="0.2" layer="21"/><wire x1="3.150" y1="-1.300" x2="-3.150" y2="-1.300" width="0.2" layer="21"/><wire x1="-3.150" y1="-1.300" x2="-3.150" y2="1.300" width="0.2" layer="21"/><text x="0" y="0.12" size="0.75" layer="25" align="bottom-center">&gt;NAME</text><text x="0" y="-0.12" size="0.75" layer="21" align="top-center">&gt;VALUE</text></package>
