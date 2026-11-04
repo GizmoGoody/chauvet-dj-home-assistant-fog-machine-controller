@@ -288,11 +288,11 @@
 <segment><pinref part="R15" gate="G$1" pin="1"/><wire x1="74.920" y1="-86.360" x2="69.840" y2="-86.360" width="0.1524" layer="91"/><label x="69.840" y="-86.360" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 <segment><pinref part="J3" gate="G$1" pin="REFERENCE"/><wire x1="114.300" y1="-81.280" x2="119.380" y2="-81.280" width="0.1524" layer="91"/><label x="119.380" y="-81.280" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 </net>
-<net name="POWER_5V_IN" class="0">
+<net name="POWER_IN" class="0">
 <segment><pinref part="J4" gate="G$1" pin="5V"/><wire x1="114.300" y1="-101.600" x2="119.380" y2="-101.600" width="0.1524" layer="91"/><label x="119.380" y="-101.600" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 <segment><pinref part="D2" gate="G$1" pin="A"/><wire x1="74.920" y1="-101.600" x2="69.840" y2="-101.600" width="0.1524" layer="91"/><label x="69.840" y="-101.600" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 </net>
-<net name="POWER_5V_XIAO" class="0">
+<net name="+5V" class="0">
 <segment><pinref part="D2" gate="G$1" pin="C"/><wire x1="85.080" y1="-101.600" x2="90.160" y2="-101.600" width="0.1524" layer="91"/><label x="90.160" y="-101.600" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 <segment><pinref part="U1" gate="G$1" pin="5V"/><wire x1="15.240" y1="7.620" x2="20.320" y2="7.620" width="0.1524" layer="91"/><label x="20.320" y="7.620" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 </net>

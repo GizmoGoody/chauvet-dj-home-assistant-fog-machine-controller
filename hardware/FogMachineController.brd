@@ -192,8 +192,8 @@
 </signal>
 <signal name="REFERENCE_IN"><contactref element="R15" pad="1"/><contactref element="J3" pad="2"/>
 </signal>
-<signal name="POWER_5V_IN"><contactref element="J4" pad="1"/><contactref element="D2" pad="A"/>
+<signal name="POWER_IN"><contactref element="J4" pad="1"/><contactref element="D2" pad="A"/>
 </signal>
-<signal name="POWER_5V_XIAO"><contactref element="D2" pad="C"/><contactref element="U1" pad="8"/>
+<signal name="+5V"><contactref element="D2" pad="C"/><contactref element="U1" pad="8"/>
 </signal>
 </signals></board></drawing></eagle>
