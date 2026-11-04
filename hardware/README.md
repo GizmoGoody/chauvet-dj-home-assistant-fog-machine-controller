@@ -14,7 +14,7 @@
 
 Both open in Autodesk Fusion (upload them together so they stay linked) and import into KiCad.
 
-The schematic uses net labels instead of drawn wires: every pin has a short stub labeled with its net name (GND, ZC, TRIG, and so on). It's electrically identical to a wired schematic.
+The schematic uses net labels instead of drawn wires: every pin has a short stub labeled with its net name (GND, ZERO_IO, CON_IO, and so on). Net names start with the FC-T pin word (ZERO, CON, READY, 5V, GND) or the J3 pin word (LEVEL, REFERENCE), with a suffix for where the net sits: _IN or _OUT at the remote port (CON_OUT drives the machine), _IO at the XIAO pin, _BASE / _GATE at a transistor. It's electrically identical to a wired schematic.
 
 | Ref | Part | Footprint |
 | --- | --- | --- |
