@@ -187,13 +187,13 @@ The XIAO and LEDs sit in female headers on top; the resistors and wiring are on 
 - **Optional spots, left empty and not used:** a 1N4148 across the transistor's base–emitter (D1) and a small filter capacitor on GPIO6 (C1). Neither was needed in testing.
 - **Left out for 0.1.0:** static-shock protection on the remote port pins (my perfboard has run daily without it) and capacitors on the machine's 5V line (the board only senses that pin, it takes no power from it).
 
-Current placement (rendered from the `.brd` by `hardware/render_board.py`; yellow lines are connections still to route):
+The routed board, rendered from the `.brd` by `hardware/render_board.py` (top: red = top traces, blue = bottom traces) and `hardware/check_board.py` (bottom side, mirrored, with the ground pour):
 
 ![Circuit board, top side](docs/images/board-placement.png)
 
 ![Circuit board, bottom side with the ground pour (mirrored, as seen from below)](docs/images/board-bottom.png)
 
-The design files are in [`hardware/`](hardware/) as EAGLE `.sch` and `.brd` files. They open in Autodesk Fusion and import into KiCad. Once the board is routed and tested, I'll add Gerbers, renders, and a link to order one.
+The design files are in [`hardware/`](hardware/) as EAGLE `.sch` and `.brd` files. They open in Autodesk Fusion and import into KiCad. Once the board is tested, I'll add Gerbers and a link to order one.
 
 ## Case
 
