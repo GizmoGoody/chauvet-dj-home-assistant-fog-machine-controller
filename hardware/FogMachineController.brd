@@ -88,8 +88,8 @@
 <text x="4.95" y="22.44" size="0.7" layer="21" font="vector" ratio="12" align="center-left">LEVEL</text>
 <text x="4.95" y="19.90" size="0.7" layer="21" font="vector" ratio="12" align="center-left">REFERENCE</text>
 <text x="4.95" y="17.36" size="0.7" layer="21" font="vector" ratio="12" align="center-left">GND</text>
-<text x="38.30" y="22.90" size="0.7" layer="21" font="vector" ratio="12" align="center-right">5V</text>
-<text x="44.15" y="22.90" size="0.7" layer="21" font="vector" ratio="12" align="center-left">GND</text>
+<text x="45.60" y="17.50" size="0.7" layer="21" font="vector" ratio="12" rot="R90" align="center">5V</text>
+<text x="45.60" y="20.04" size="0.7" layer="21" font="vector" ratio="12" rot="R90" align="center">GND</text>
 </plain>
 <libraries><library name="fog_controller"><packages>
 <package name="AXIAL-0.4IN"><description>Axial resistor, 1/4 W, 10.16 mm (0.4 in) pitch: DIN0207 (6.3 x 2.5 mm body), 0.8 mm drill, 1.6 mm pads. Refdes and value centred inside the body, refdes on top</description><pad name="1" x="-5.080" y="0.000" drill="0.8" diameter="1.6"/><pad name="2" x="5.080" y="0.000" drill="0.8" diameter="1.6"/><wire x1="-3.150" y1="1.300" x2="3.150" y2="1.300" width="0.2" layer="21"/><wire x1="3.150" y1="1.300" x2="3.150" y2="-1.300" width="0.2" layer="21"/><wire x1="3.150" y1="-1.300" x2="-3.150" y2="-1.300" width="0.2" layer="21"/><wire x1="-3.150" y1="-1.300" x2="-3.150" y2="1.300" width="0.2" layer="21"/><text x="0" y="0.12" size="0.75" layer="25" align="bottom-center">&gt;NAME</text><text x="0" y="-0.12" size="0.75" layer="21" align="top-center">&gt;VALUE</text></package>
@@ -136,8 +136,8 @@
 <element name="R14" library="fog_controller" package="AXIAL-0.4IN" value="330" x="17.50" y="20.60" rot="R0"/>
 <element name="R15" library="fog_controller" package="AXIAL-0.4IN" value="330" x="17.50" y="16.90" rot="R0"/>
 <element name="J3" library="fog_controller" package="HDR-1X3" value="Fluid gauge strips (1 LEVEL, 2 REFERENCE, 3 GND optional chassis)" x="3.20" y="19.90" rot="R0"/>
-<element name="J4" library="fog_controller" package="HDR-1X2" value="External 5V power in (1 5V, 2 GND)" x="41.27" y="22.90" rot="R0"/>
-<element name="D2" library="fog_controller" package="DO41" value="1N5817" x="47.40" y="11.68" rot="R90"/>
+<element name="J4" library="fog_controller" package="HDR-1X2" value="External 5V power in (1 5V, 2 GND)" x="47.60" y="18.77" rot="R90"/>
+<element name="D2" library="fog_controller" package="DO41" value="1N5817" x="34.50" y="23.20" rot="R180"/>
 </elements><signals>
 <signal name="LED_RED_IO"><contactref element="U1" pad="1"/><contactref element="R9" pad="2"/>
 </signal>
@@ -170,15 +170,15 @@
 </signal>
 <signal name="5V_IN"><contactref element="J1" pad="4"/><contactref element="J2" pad="1"/><contactref element="R1" pad="2"/>
 </signal>
-<signal name="LED_RED"><contactref element="R9" pad="1"/><contactref element="LED1" pad="A"/>
+<signal name="LED_RED_ANODE"><contactref element="R9" pad="1"/><contactref element="LED1" pad="A"/>
 </signal>
-<signal name="LED_BLUE"><contactref element="R10" pad="1"/><contactref element="LED2" pad="A"/>
+<signal name="LED_BLUE_ANODE"><contactref element="R10" pad="1"/><contactref element="LED2" pad="A"/>
 </signal>
-<signal name="LED_GREEN"><contactref element="R11" pad="1"/><contactref element="LED3" pad="A"/>
+<signal name="LED_GREEN_ANODE"><contactref element="R11" pad="1"/><contactref element="LED3" pad="A"/>
 </signal>
-<signal name="LED_YELLOW"><contactref element="R12" pad="1"/><contactref element="LED4" pad="A"/>
+<signal name="LED_YELLOW_ANODE"><contactref element="R12" pad="1"/><contactref element="LED4" pad="A"/>
 </signal>
-<signal name="LED_WHITE"><contactref element="R13" pad="1"/><contactref element="LED5" pad="A"/>
+<signal name="LED_WHITE_ANODE"><contactref element="R13" pad="1"/><contactref element="LED5" pad="A"/>
 </signal>
 <signal name="ZERO_BASE"><contactref element="R5" pad="2"/><contactref element="Q1" pad="2"/><contactref element="D1" pad="C"/>
 </signal>

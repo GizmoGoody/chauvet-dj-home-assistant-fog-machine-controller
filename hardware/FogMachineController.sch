@@ -242,23 +242,23 @@
 <segment><pinref part="R1" gate="G$1" pin="2"/><wire x1="40.640" y1="0.000" x2="35.560" y2="0.000" width="0.1524" layer="91"/><label x="35.560" y="0.000" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 <segment><pinref part="J2" gate="G$1" pin="5V"/><wire x1="114.300" y1="-32.540" x2="119.380" y2="-32.540" width="0.1524" layer="91"/><label x="119.380" y="-32.540" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 </net>
-<net name="LED_RED" class="0">
+<net name="LED_RED_ANODE" class="0">
 <segment><pinref part="R9" gate="G$1" pin="1"/><wire x1="-55.880" y1="25.400" x2="-50.800" y2="25.400" width="0.1524" layer="91"/><label x="-50.800" y="25.400" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 <segment><pinref part="LED1" gate="G$1" pin="A"/><wire x1="-99.060" y1="25.400" x2="-104.140" y2="25.400" width="0.1524" layer="91"/><label x="-104.140" y="25.400" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 </net>
-<net name="LED_BLUE" class="0">
+<net name="LED_BLUE_ANODE" class="0">
 <segment><pinref part="R10" gate="G$1" pin="1"/><wire x1="-55.880" y1="15.240" x2="-50.800" y2="15.240" width="0.1524" layer="91"/><label x="-50.800" y="15.240" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 <segment><pinref part="LED2" gate="G$1" pin="A"/><wire x1="-99.060" y1="15.240" x2="-104.140" y2="15.240" width="0.1524" layer="91"/><label x="-104.140" y="15.240" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 </net>
-<net name="LED_GREEN" class="0">
+<net name="LED_GREEN_ANODE" class="0">
 <segment><pinref part="R11" gate="G$1" pin="1"/><wire x1="-55.880" y1="5.080" x2="-50.800" y2="5.080" width="0.1524" layer="91"/><label x="-50.800" y="5.080" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 <segment><pinref part="LED3" gate="G$1" pin="A"/><wire x1="-99.060" y1="5.080" x2="-104.140" y2="5.080" width="0.1524" layer="91"/><label x="-104.140" y="5.080" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 </net>
-<net name="LED_YELLOW" class="0">
+<net name="LED_YELLOW_ANODE" class="0">
 <segment><pinref part="R12" gate="G$1" pin="1"/><wire x1="-55.880" y1="-5.080" x2="-50.800" y2="-5.080" width="0.1524" layer="91"/><label x="-50.800" y="-5.080" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 <segment><pinref part="LED4" gate="G$1" pin="A"/><wire x1="-99.060" y1="-5.080" x2="-104.140" y2="-5.080" width="0.1524" layer="91"/><label x="-104.140" y="-5.080" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 </net>
-<net name="LED_WHITE" class="0">
+<net name="LED_WHITE_ANODE" class="0">
 <segment><pinref part="R13" gate="G$1" pin="1"/><wire x1="-55.880" y1="-15.240" x2="-50.800" y2="-15.240" width="0.1524" layer="91"/><label x="-50.800" y="-15.240" size="1.27" layer="95" rot="R0" xref="no"/></segment>
 <segment><pinref part="LED5" gate="G$1" pin="A"/><wire x1="-99.060" y1="-15.240" x2="-104.140" y2="-15.240" width="0.1524" layer="91"/><label x="-104.140" y="-15.240" size="1.27" layer="95" rot="R180" xref="no"/></segment>
 </net>

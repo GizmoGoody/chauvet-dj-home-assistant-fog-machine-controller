@@ -14,7 +14,7 @@
 
 Both open in Autodesk Fusion (upload them together so they stay linked) and import into KiCad.
 
-The schematic uses net labels instead of drawn wires: every pin has a short stub labeled with its net name (GND, ZERO_IO, CON_IO, and so on). Net names start with the FC-T pin word (ZERO, CON, READY, 5V, GND) or the J3 pin word (LEVEL, REFERENCE), with a suffix for where the net sits: _IN or _OUT at the remote port (CON_OUT drives the machine), _IO at the XIAO pin, _BASE / _GATE at a transistor. It's electrically identical to a wired schematic.
+The schematic uses net labels instead of drawn wires: every pin has a short stub labeled with its net name (GND, ZERO_IO, CON_IO, and so on). Supply rails use the + form (+5V, +3V3); POWER_IN runs from J4 to D2. Net names start with the FC-T pin word (ZERO, CON, READY, 5V, GND) or the J3 pin word (LEVEL, REFERENCE), with a suffix for where the net sits: _IN or _OUT at the remote port (CON_OUT drives the machine), _IO at the XIAO pin, _BASE / _GATE at a transistor, _ANODE at an LED (LED_RED_IO from the XIAO pin to R9, LED_RED_ANODE from R9 to the LED). It's electrically identical to a wired schematic.
 
 | Ref | Part | Footprint |
 | --- | --- | --- |
@@ -31,7 +31,7 @@ The schematic uses net labels instead of drawn wires: every pin has a short stub
 | R1, R3 | 5.1k / 10k 5V sense divider | |
 | R9–R13 | LED resistors: 330 red, 100 blue, 330 green, 330 yellow, 100 white | |
 | R14, R15 | 330 Ω series resistors for the fluid gauge: R14 level strip (IO8), R15 reference strip (IO9). They protect the touch pins from static | Same axial footprint. Kept as R14/R15 outside the column numbering (decided 2026-11-04) |
-| J4, D2 | Optional external 5V power in: J4 1×2 header (1 5V, 2 GND), D2 1N5817 Schottky diode (1 A) from J4 to the XIAO's 5V pad | J4: 1×2 2.54 mm header above the XIAO. D2: DO-41, 10.16 mm pitch, 1.0 mm drill, to the right of the XIAO; square pad and band = cathode (XIAO side). Power the board from J4 **or** USB-C. D2 keeps the two from back-feeding each other if both are connected (Seeed's guidance for powering a XIAO through its 5V pin). It drops about 0.3–0.45 V. Skip both parts if you use USB-C |
+| J4, D2 | Optional external 5V power in: J4 1×2 header (1 5V, 2 GND), D2 1N5817 Schottky diode (1 A) from J4 to the XIAO's 5V pad | J4: 1×2 2.54 mm header standing at the right edge beside the XIAO, so its wire exits the side. D2: DO-41, 10.16 mm pitch, 1.0 mm drill, lying in the gap above the XIAO; square pad and band = cathode (left, toward the XIAO's 5V pad). Power the board from J4 **or** USB-C. D2 keeps the two from back-feeding each other if both are connected (Seeed's guidance for powering a XIAO through its 5V pin). It drops about 0.3–0.45 V. Skip both parts if you use USB-C |
 | J3 | Fluid gauge strips: 1 LEVEL, 2 REFERENCE, 3 GND | 1×3 2.54 mm header at the left edge. GND is optional: leave it empty. Only if DIN pin 5 alone proves too weak in use, run a wire from it to a ring terminal on a machine chassis screw (about 25% more signal in tests). Before ever fitting it, measure AC and DC volts between pin 5 and the chassis with the machine on (pin 5 to chassis measured about 3 MΩ unplugged) |
 | LED1–LED5 | 5 mm LEDs, left to right: red, blue, green, yellow, white (labelled on the silkscreen) | 2.54 mm pitch. Square pad = cathode (pin 1, IPC-7351); + marks the anode, the bar the cathode (flat side). Leads bent 90° so the LED points past the top edge |
 
@@ -104,10 +104,10 @@ Revision 8, 50.0 × 50.0 mm with 2.8 mm rounded corners, concentric with the scr
 - **Title:** rotated, left of J2: "Fog Machine Controller" / "by GizmoGoody" in silkscreen, and the board revision ("Revision 8", to be finalised before ordering) etched in copper.
 - **Parts:**
   - One resistor grid; Q1, D1, C1 and Q2 (bottom to top) sit evenly spaced in a column beside it, labels on the right. Transistor pads are lettered (Q1 E B C, Q2 D G S). D1's label is inside its outline.
-  - Part arrangement as in rev 4 (rev 5's re-shuffle was undone). `render_board.py` counts 46 ratsnest crossings with the fluid gauge and J4/D2 (gauge only: 37, rev 7: 31, rev 3: 83).
+  - Part arrangement as in rev 4 (rev 5's re-shuffle was undone). `render_board.py` counts 41 ratsnest crossings with the fluid gauge and J4/D2 (gauge only: 37, rev 7: 31, rev 3: 83).
   - **Numbering by position:** complete columns left to right, each column bottom to top: R1-R4, R5-R8, then R9-R13, which also match LED1-LED5.
   - **Fluid gauge (revision 8):** J3 at the left edge, labels LEVEL, REFERENCE, GND beside it; R14 (level) and R15 (reference) between J1 and J2. Their touch pins IO8 and IO9 are on the XIAO's side facing them, so the strip traces stay short and don't run under the XIAO. No other part moved.
-  - **External 5V (revision 8):** J4 sits between the XIAO and Q1, labels 5V and GND beside it; D2 stands vertically to the right of the XIAO, cathode up.
+  - **External 5V (revision 8):** J4 at the right edge beside the XIAO, labels 5V and GND beside its pins; D2 in the gap between the XIAO and Q1, cathode on the left. The XIAO's 5V pad is at its bottom-left corner beside J2, so the D2-to-pad trace crosses under the XIAO.
   - **J2 and U1 are about 0.9 mm apart** (measured uxcell body, XIAO datasheet size).
   - Where a resistor connects better turned round, its two pins are swapped in the netlist instead. The copper is the same and every label is upright.
   - Resistor footprint: standard DIN0207 (0.8 mm drill, 1.6 mm pads, 10.16 mm pitch). The silkscreen outline matches the real 2.5 mm body; refdes and value are centred inside it, refdes on top, on a 3.7 mm row pitch.
