@@ -3,9 +3,9 @@
 
   python3 hardware/check_board.py [board.brd]
 
-Checks: copper clearance between nets (0.2 mm; fluid gauge nets 0.5 mm), every net connected,
+Checks: copper clearance between nets (0.2 mm; fluid level nets 0.5 mm), every net connected,
 copper 0.5 mm from the board edge, screw-head keep-outs, tie slots, no vias under the XIAO, and that the bottom GND pour reaches every GND pad
-as one piece (isolation 0.3 mm; 1.0 mm from the fluid gauge nets).
+as one piece (isolation 0.3 mm; 0.5 mm from the fluid level nets).
 """
 import math
 import sys
@@ -284,6 +284,56 @@ bot = sum(math.dist(*o[3]) for o in objs if o[2] == "wire" and o[1] == ("16",))
 top = sum(math.dist(*o[3]) for o in objs if o[2] == "wire" and o[1] == ("1",))
 nv = sum(1 for o in objs if o[2] == "via")
 print(f"traces: {top:.0f} mm top, {bot:.0f} mm bottom, {nv} vias; GND pour covers {100 * a.mean():.0f}% of the board area")
-if len(sys.argv) > 2:
-    Image.fromarray((a * 255).astype(np.uint8)).save(sys.argv[2])
+if len(sys.argv) > 2:      # bottom view, mirrored as seen from below: pour, bottom traces, vias, pads, holes
+    BG, SUB, POUR, TRACE, PADC, HOLEC = "#2b2b2b", "#1b4f2e", "#c98a3a", "#4f8fe8", "#d9a441", "#111111"
+    M = 6 * R
+    out = Image.new("RGB", (Wpx + 2 * M, Hpx + 2 * M + 3 * R), BG)
+    od = ImageDraw.Draw(out)
+
+    def B(x, y):            # mirror left-right
+        return ((maxx - x) * R + M, (maxy - y) * R + M)
+    od.polygon([B(*p) for p in edge], fill=SUB, outline="#cccccc")
+    layer = Image.fromarray(np.where(a, 255, 0).astype(np.uint8))
+    out.paste(Image.new("RGB", layer.size, POUR), (M, M), layer.transpose(Image.FLIP_LEFT_RIGHT))
+    for o in objs:
+        if o[2] == "wire" and o[1] == ("16",):
+            (p1, p2), r = o[3], o[4]
+            od.line([B(*p1), B(*p2)], fill=TRACE, width=max(1, int(round(2 * r * R))))
+            for q_ in (p1, p2):
+                cx, cy = B(*q_)
+                od.ellipse([cx - r * R, cy - r * R, cx + r * R, cy + r * R], fill=TRACE)
+    for o in objs:
+        if o[2] in ("pad", "via"):
+            (cx, cy), r = B(*o[3][0]), o[4] * R
+            col = "#c9c9c9" if o[2] == "via" else PADC
+            if o[5]:
+                od.rectangle([cx - r, cy - r, cx + r, cy + r], fill=col)
+            else:
+                od.ellipse([cx - r, cy - r, cx + r, cy + r], fill=col)
+    for key, (x, y, dia, drl, sq) in padinfo.items():
+        cx, cy = B(x, y)
+        od.ellipse([cx - drl / 2 * R, cy - drl / 2 * R, cx + drl / 2 * R, cy + drl / 2 * R], fill=HOLEC)
+    for o in objs:
+        if o[2] == "via":
+            cx, cy = B(*o[3][0])
+            od.ellipse([cx - 0.175 * R, cy - 0.175 * R, cx + 0.175 * R, cy + 0.175 * R], fill=HOLEC)
+    for hx, hy, d_ in holes:
+        cx, cy = B(hx, hy)
+        od.ellipse([cx - d_ / 2 * R, cy - d_ / 2 * R, cx + d_ / 2 * R, cy + d_ / 2 * R], fill=HOLEC)
+    for k in range(0, len(mill), 4):
+        xs = [float(w.get(q)) for w in mill[k:k + 4] for q in ("x1", "x2")]
+        ys = [float(w.get(q)) for w in mill[k:k + 4] for q in ("y1", "y2")]
+        cx = (min(xs) + max(xs)) / 2
+        p1, p2 = B(cx, min(ys)), B(cx, max(ys))
+        od.line([p1, p2], fill=HOLEC, width=int(1.5 * R))
+        for q_ in (p1, p2):
+            od.ellipse([q_[0] - 0.75 * R, q_[1] - 0.75 * R, q_[0] + 0.75 * R, q_[1] + 0.75 * R], fill=HOLEC)
+    try:
+        from PIL import ImageFont
+        f = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", int(1.2 * R))
+    except OSError:
+        f = None
+    od.text((8, out.size[1] - 8), "bottom view, mirrored (as seen from below)  ·  copper = GND pour, blue = bottom traces, grey = vias",
+            fill="#dddddd", font=f, anchor="ls")
+    out.save(sys.argv[2])
 print(f"{len(problems)} problem(s); GND pour pieces holding GND pads: {len(gnd_regions)}")

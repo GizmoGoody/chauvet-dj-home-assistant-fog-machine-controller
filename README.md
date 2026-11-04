@@ -117,12 +117,12 @@ _The FC-T's circuit board, with the pin names printed on it._
 | 10 kΩ resistor | 5 | |
 | 5.1 kΩ resistor | 2 | |
 | 1 kΩ resistor | 1 | |
-| 330 Ω resistor | 3 (5 on the circuit board) | Red, green, yellow LEDs. The circuit board uses two more for the fluid gauge (R14, R15) |
+| 330 Ω resistor | 3 (5 on the circuit board) | Red, green, yellow LEDs. The circuit board uses two more for the fluid level strips (R14, R15) |
 | 100 Ω resistor | 2 | Blue, white LEDs |
 | 5 mm LEDs | 5 | Red, green, blue, yellow, white |
 | 5-pin DIN cable | 1 | All 5 pins wired. Most MIDI cables only wire 3! Known good: [Cable Matters 5-pin DIN MIDI cable](https://a.co/d/002A4YY9) |
 | 1×5 female header (or 5-pin DIN socket) | 1 | Remote port connection on the circuit board. You solder whichever suits you. The DIN footprint fits the uxcell "5 Pcs DIN 5 Pin PCB Mounting Female Sockets" (Amazon): right-angle, 5 pins + 2 metal front legs |
-| 1×3 male header (circuit board, fluid gauge) | 1 | J3: LEVEL, REFERENCE, GND to the copper strips on the tank. GND is the optional chassis wire, left empty by default |
+| 1×3 male header (circuit board, fluid level) | 1 | J3: LEVEL, REFERENCE, GND to the copper strips on the tank. GND is the optional chassis wire, left empty by default |
 | 1×2 male header + 1N5817 diode (circuit board, optional) | 1 each | J4 and D2: external 5V power in instead of USB-C. Skip both if you use USB-C |
 | Cable tie, 2.5 mm wide (optional) | 1 | Strain relief for the wires on the 1×5 header |
 | Perfboard | 1 | Until the PCB is ready |
@@ -140,8 +140,8 @@ _The FC-T's circuit board, with the pin names printed on it._
 | 5 | D4 | White LED: machine power | same |
 | 6 | D5 | Zero-cross input | same |
 | 7 | D8 | Trigger (BS170 gate) | same |
-| 8 | D9 | Ready input | **Fluid gauge: level strip (touch)** |
-| 9 | D10 | Power sense | **Fluid gauge: reference strip (touch)** |
+| 8 | D9 | Ready input | **Fluid level: level strip (touch)** |
+| 9 | D10 | Power sense | **Fluid level: reference strip (touch)** |
 | 43 | D6 | not used | **Power sense** |
 | 44 | D7 | not used | **Ready input** |
 
@@ -189,7 +189,9 @@ The XIAO and LEDs sit in female headers on top; the resistors and wiring are on 
 
 Current placement (rendered from the `.brd` by `hardware/render_board.py`; yellow lines are connections still to route):
 
-![Board placement](docs/images/board-placement.png)
+![Circuit board, top side](docs/images/board-placement.png)
+
+![Circuit board, bottom side with the ground pour (mirrored, as seen from below)](docs/images/board-bottom.png)
 
 The design files are in [`hardware/`](hardware/) as EAGLE `.sch` and `.brd` files. They open in Autodesk Fusion and import into KiCad. Once the board is routed and tested, I'll add Gerbers, renders, and a link to order one.
 

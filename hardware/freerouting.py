@@ -7,7 +7,7 @@
 
 Routing rules (see pcb-checklist.md):
   - 0.25 mm signal traces, 0.2 mm clearance; +5V and POWER_IN 0.5 mm.
-  - Fluid gauge nets (LEVEL_*, REFERENCE_*): 0.25 mm, 0.5 mm clearance to everything,
+  - Fluid level nets (LEVEL_*, REFERENCE_*): 0.25 mm, 0.5 mm clearance to everything,
     and 1.0 mm to the ground pour (EAGLE net class "touch").
   - GND is not routed: every GND pad is a through-hole pad on the bottom pour.
   - No vias under the XIAO (its antenna is the external U.FL one, so no antenna keep-out).
