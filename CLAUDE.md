@@ -51,7 +51,7 @@ ESPHome controller (Seeed XIAO ESP32-S3) for a Chauvet DJ Hurricane 1600 fog mac
 
 ## Open items (not started)
 
-- PCB: circuit and placement are final (board revision 8, 2026-11-04: fluid level R14, R15, J3; optional external 5V J4 + D2 1N5817; touch on IO8/IO9, Ready on IO44, power sense on IO43; circuit-board firmware still needs these pins; finalise the copper revision text before ordering, checklist item 12). J2 DIN pin mapping done 2026-10-30 (1 5V, 2 Ready, 3 Zero, 4 Con, 5 Gnd). J2 footprint redrawn for the measured uxcell socket 2026-11-01. Routed 2026-11-04. Next: the remaining checks in `hardware/pcb-checklist.md` (parts list, OSH Park DRC and Gerber preview) and order.
+- PCB: circuit and placement are final (board revision 8, 2026-11-04: fluid level R14, R15, J3; optional external 5V J4 + D2 1N5817; touch on IO8/IO9, Ready on IO44, power sense on IO43; circuit-board firmware still needs these pins; copper revision text "Revision A", set 2026-11-04). J2 DIN pin mapping done 2026-10-30 (1 5V, 2 Ready, 3 Zero, 4 Con, 5 Gnd). J2 footprint redrawn for the measured uxcell socket 2026-11-01. Routed 2026-11-04. Next: the remaining checks in `hardware/pcb-checklist.md` (parts list, OSH Park DRC and Gerber preview) and order.
 - Fog Through Reheat
 - Perceived output curve
 - Phase quick check

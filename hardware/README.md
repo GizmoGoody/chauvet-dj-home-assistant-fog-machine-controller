@@ -92,7 +92,6 @@ Other machines: repeat the checks. Do not assume the same result.
 
 - Isolation check done 2026-10-30 (see above): no hard mains tie. Decided: USB-C stays accessible on the case's bottom edge; no USB isolator recommendation.
 - Circuit-board firmware for revision 8: touch sensors on IO8 and IO9, Ready on IO44, power sense on IO43 (the LED pins match 0.1.1).
-- Final board revision text in copper (now "Revision 8"): set it before ordering.
 - The remaining checks in `pcb-checklist.md`: parts list, OSH Park's design-rule check and Gerber preview (upload the `.brd` to OSH Park; it accepts EAGLE boards and fills the ground pour itself).
 
 ### Placement (2026-10-29, fluid level 2026-11-04)
@@ -103,7 +102,7 @@ Revision 8, 50.0 × 50.0 mm with 2.8 mm rounded corners, concentric with the scr
   - The XIAO's USB-C face sticks out 1.5 mm. The J2 DIN socket's front face sticks out 1.4 mm (moved down 0.9 mm on 2026-11-01). That leaves 1.0 mm of board between its front-leg holes and the edge, with the pad copper 0.6 mm from the edge (OSH Park minimum 0.38 mm).
   - J1 sits just below the resistor grid, with the FC-T names (ZERO, CON, READY, 5V, GND) above its pins.
   - Under J1: two pairs of cable-tie slots (3.0 × 1.5 mm, milled; TIE centred below each upper slot and above each lower slot) for a 6 mm MIDI cable, 6 mm between the inner edges of each pair. The low pair sits about 2.8 mm above the edge; the upper pair is 6.1 mm higher (both moved down 0.9 mm with J2), just below J2's pins 4 and 5 with about 0.6 mm of board between slot and pad. Both pairs sit inside the J2 outline, which is empty when J1 is used.
-- **Title:** rotated, left of J2: "Fog Machine Controller" / "by GizmoGoody" in silkscreen, and the board revision ("Revision 8", to be finalised before ordering) etched in copper.
+- **Title:** rotated, left of J2: "Fog Machine Controller" / "by GizmoGoody" in silkscreen, and the board revision ("Revision A") etched in copper.
 - **Parts:**
   - One resistor grid; Q1, D1, C1 and Q2 (bottom to top) sit evenly spaced in a column beside it, labels on the right. Transistor pads are lettered (Q1 E B C, Q2 D G S). D1's label is inside its outline.
   - Part arrangement as in rev 4 (rev 5's re-shuffle was undone). `render_board.py` counted 39 ratsnest crossings before routing (rev 7: 31, rev 3: 83).
