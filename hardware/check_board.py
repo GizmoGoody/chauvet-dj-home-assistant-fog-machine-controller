@@ -69,6 +69,24 @@ for w in outline:
     edge += (arc_points(x1, y1, x2, y2, float(w.get("curve"))) if w.get("curve") else [(x1, y1), (x2, y2)])[:-1]
 edge_segs = list(zip(edge, edge[1:] + edge[:1]))
 
+rules = {q.get("name"): q.get("value") for q in board.iter("param")}
+
+
+def length(v, default):
+    v = rules.get(v, default)
+    for unit, k in (("mil", 0.0254), ("mm", 1.0), ("inch", 25.4), ("mic", 0.001)):
+        if v.endswith(unit):
+            return float(v[:-len(unit)]) * k
+    return float(v)
+
+
+def via_dia(v):
+    """Via diameter; "auto" (no diameter) follows the restring rules, as in Fusion and EAGLE."""
+    d = float(v.get("drill"))
+    ring = min(max(float(rules.get("rvViaOuter", "0.25")) * d, length("rlMinViaOuter", "8mil")), length("rlMaxViaOuter", "20mil"))
+    return max(float(v.get("diameter") or 0), d + 2 * ring)
+
+
 net_of = {}
 for sig in board.find("signals"):
     for c in sig.findall("contactref"):
@@ -95,7 +113,7 @@ for sig in board.find("signals"):
         objs.append((n, (w.get("layer"),), "wire", (a, b), float(w.get("width")) / 2, False, n))
     for v in sig.findall("via"):
         p = (float(v.get("x")), float(v.get("y")))
-        objs.append((n, ("1", "16"), "via", (p, p), float(v.get("diameter")) / 2, False, n))
+        objs.append((n, ("1", "16"), "via", (p, p), via_dia(v) / 2, False, n))
 
 
 def dist(A, B):
