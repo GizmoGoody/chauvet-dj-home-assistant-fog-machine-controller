@@ -169,7 +169,9 @@ for layer, col in (("16", BOTCU), ("1", TOPCU)):
 for sig in board.find("signals"):
     for v in sig.findall("via"):
         cx, cy = P(float(v.get("x")), float(v.get("y")))
-        r, dr = (float(v.get("diameter") or 0) or float(v.get("drill")) + 2 * max(0.25 * float(v.get("drill")), 0.1778)) / 2 * S  # "auto": OSH Park restring, float(v.get("drill")) / 2 * S
+        d_ = float(v.get("drill"))
+        dia = float(v.get("diameter") or 0) or d_ + 2 * max(0.25 * d_, 0.1778)   # "auto" (Fusion export): OSH Park restring
+        r, dr = dia / 2 * S, d_ / 2 * S
         d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=VIA)
         d.ellipse([cx - dr, cy - dr, cx + dr, cy + dr], fill=HOLE)
 
