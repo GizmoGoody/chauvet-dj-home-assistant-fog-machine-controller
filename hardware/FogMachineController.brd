@@ -123,36 +123,111 @@
 <attributes/><variantdefs/><classes><class number="0" name="default" width="0" drill="0"/><class number="1" name="touch" width="0.25" drill="0"><clearance class="0" value="0.5"/></class><class number="2" name="power" width="0.5" drill="0"/></classes>
 <designrules name="OSHPark-2layer"><param name="layerSetup" value="(1*16)"/><param name="mdWireWire" value="6mil"/><param name="mdWirePad" value="6mil"/><param name="mdWireVia" value="6mil"/><param name="mdPadPad" value="6mil"/><param name="mdPadVia" value="6mil"/><param name="mdViaVia" value="6mil"/><param name="mdCopperDimension" value="15mil"/><param name="msWidth" value="6mil"/><param name="msDrill" value="13mil"/><param name="rlMinViaOuter" value="7mil"/></designrules>
 <autorouter/><elements>
-<element name="U1" library="fog_controller" package="XIAO-THT" value="XIAO ESP32-S3" x="35.80" y="10.55" rot="R180"/>
-<element name="J1" library="fog_controller" package="HDR-1X5" value="Remote port header (1x5)" x="16.10" y="23.80" rot="R270"/>
-<element name="J2" library="fog_controller" package="DIN5-UXCELL-RA" value="DIN socket uxcell 5-pin right-angle (fit J1 or J2; DIN 1=5V 2=Ready 3=Zero 4=Con 5=Gnd)" x="16.10" y="-1.40" rot="R90"/>
-<element name="LED1" library="fog_controller" package="LED-5MM" value="Red (heating)" x="9.15" y="45.90" rot="R0"/>
-<element name="LED2" library="fog_controller" package="LED-5MM" value="Blue (ready)" x="17.15" y="45.90" rot="R0"/>
-<element name="LED3" library="fog_controller" package="LED-5MM" value="Green (trigger)" x="25.15" y="45.90" rot="R0"/>
-<element name="LED4" library="fog_controller" package="LED-5MM" value="Yellow (error)" x="33.15" y="45.90" rot="R0"/>
-<element name="LED5" library="fog_controller" package="LED-5MM" value="White (power)" x="41.15" y="45.90" rot="R0"/>
-<element name="R9" library="fog_controller" package="AXIAL-0.4IN" value="330" x="32.00" y="26.65" rot="R0"/>
-<element name="R10" library="fog_controller" package="AXIAL-0.4IN" value="100" x="32.00" y="30.35" rot="R0"/>
-<element name="R11" library="fog_controller" package="AXIAL-0.4IN" value="330" x="32.00" y="34.05" rot="R0"/>
-<element name="R12" library="fog_controller" package="AXIAL-0.4IN" value="330" x="32.00" y="37.75" rot="R0"/>
-<element name="R13" library="fog_controller" package="AXIAL-0.4IN" value="100" x="32.00" y="41.45" rot="R0"/>
-<element name="R2" library="fog_controller" package="AXIAL-0.4IN" value="5.1k" x="7.00" y="34.05" rot="R0"/>
-<element name="R4" library="fog_controller" package="AXIAL-0.4IN" value="10k" x="7.00" y="41.45" rot="R0"/>
-<element name="R1" library="fog_controller" package="AXIAL-0.4IN" value="5.1k" x="7.00" y="30.35" rot="R0"/>
-<element name="R3" library="fog_controller" package="AXIAL-0.4IN" value="10k" x="7.00" y="37.75" rot="R0"/>
-<element name="R7" library="fog_controller" package="AXIAL-0.4IN" value="1k" x="19.50" y="37.75" rot="R0"/>
-<element name="R8" library="fog_controller" package="AXIAL-0.4IN" value="10k" x="19.50" y="41.45" rot="R0"/>
-<element name="R5" library="fog_controller" package="AXIAL-0.4IN" value="10k" x="19.50" y="30.35" rot="R0"/>
-<element name="R6" library="fog_controller" package="AXIAL-0.4IN" value="10k" x="19.50" y="34.05" rot="R0"/>
-<element name="Q1" library="fog_controller" package="TO92-EBC" value="2N2222A" x="44.00" y="26.83" rot="R0"/>
-<element name="D1" library="fog_controller" package="DO35" value="1N4148 (optional, not used)" x="44.00" y="31.58" rot="R180"/>
-<element name="Q2" library="fog_controller" package="TO92-DGS" value="BS170" x="44.00" y="41.63" rot="R0"/>
-<element name="C1" library="fog_controller" package="CAP-RADIAL-5.08" value="optional, not used (GPIO6 filter)" x="44.00" y="36.52" rot="R0"/>
-<element name="R14" library="fog_controller" package="AXIAL-0.4IN" value="330" x="17.50" y="20.60" rot="R0"/>
-<element name="R15" library="fog_controller" package="AXIAL-0.4IN" value="330" x="17.50" y="16.90" rot="R0"/>
-<element name="J3" library="fog_controller" package="HDR-1X3" value="Fluid level strips (1 LEVEL, 2 REFERENCE, 3 GND optional chassis)" x="3.20" y="19.90" rot="R0"/>
-<element name="J4" library="fog_controller" package="HDR-1X2" value="External 5V power in (1 5V, 2 GND)" x="47.60" y="21.07" rot="R90"/>
-<element name="D2" library="fog_controller" package="DO41" value="1N5817" x="47.60" y="11.68" rot="R270"/>
+<element name="U1" library="fog_controller" package="XIAO-THT" value="XIAO ESP32-S3" x="35.80" y="10.55" rot="R180" smashed="yes">
+<attribute name="NAME" x="35.800" y="10.490" size="1" layer="25" rot="R0" align="center"/>
+</element>
+<element name="J1" library="fog_controller" package="HDR-1X5" value="Remote port header (1x5)" x="16.10" y="23.80" rot="R270" smashed="yes">
+<attribute name="NAME" x="9.100" y="23.800" size="1" layer="25" rot="R0" align="center-right"/>
+</element>
+<element name="J2" library="fog_controller" package="DIN5-UXCELL-RA" value="DIN socket uxcell 5-pin right-angle (fit J1 or J2; DIN 1=5V 2=Ready 3=Zero 4=Con 5=Gnd)" x="16.10" y="-1.40" rot="R90" smashed="yes">
+<attribute name="NAME" x="16.100" y="7.100" size="1" layer="25" rot="R0" align="center"/>
+</element>
+<element name="LED1" library="fog_controller" package="LED-5MM" value="Red (heating)" x="9.15" y="45.90" rot="R0" smashed="yes">
+<attribute name="NAME" x="9.150" y="46.950" size="0.7" layer="25" rot="R0" align="bottom-center"/>
+</element>
+<element name="LED2" library="fog_controller" package="LED-5MM" value="Blue (ready)" x="17.15" y="45.90" rot="R0" smashed="yes">
+<attribute name="NAME" x="17.150" y="46.950" size="0.7" layer="25" rot="R0" align="bottom-center"/>
+</element>
+<element name="LED3" library="fog_controller" package="LED-5MM" value="Green (trigger)" x="25.15" y="45.90" rot="R0" smashed="yes">
+<attribute name="NAME" x="25.150" y="46.950" size="0.7" layer="25" rot="R0" align="bottom-center"/>
+</element>
+<element name="LED4" library="fog_controller" package="LED-5MM" value="Yellow (error)" x="33.15" y="45.90" rot="R0" smashed="yes">
+<attribute name="NAME" x="33.150" y="46.950" size="0.7" layer="25" rot="R0" align="bottom-center"/>
+</element>
+<element name="LED5" library="fog_controller" package="LED-5MM" value="White (power)" x="41.15" y="45.90" rot="R0" smashed="yes">
+<attribute name="NAME" x="41.150" y="46.950" size="0.7" layer="25" rot="R0" align="bottom-center"/>
+</element>
+<element name="R9" library="fog_controller" package="AXIAL-0.4IN" value="330" x="32.00" y="26.65" rot="R0" smashed="yes">
+<attribute name="NAME" x="32.000" y="26.770" size="0.75" layer="25" rot="R0" align="bottom-center"/>
+<attribute name="VALUE" x="32.000" y="26.530" size="0.75" layer="21" rot="R0" align="top-center"/>
+</element>
+<element name="R10" library="fog_controller" package="AXIAL-0.4IN" value="100" x="32.00" y="30.35" rot="R0" smashed="yes">
+<attribute name="NAME" x="32.000" y="30.470" size="0.75" layer="25" rot="R0" align="bottom-center"/>
+<attribute name="VALUE" x="32.000" y="30.230" size="0.75" layer="21" rot="R0" align="top-center"/>
+</element>
+<element name="R11" library="fog_controller" package="AXIAL-0.4IN" value="330" x="32.00" y="34.05" rot="R0" smashed="yes">
+<attribute name="NAME" x="32.000" y="34.170" size="0.75" layer="25" rot="R0" align="bottom-center"/>
+<attribute name="VALUE" x="32.000" y="33.930" size="0.75" layer="21" rot="R0" align="top-center"/>
+</element>
+<element name="R12" library="fog_controller" package="AXIAL-0.4IN" value="330" x="32.00" y="37.75" rot="R0" smashed="yes">
+<attribute name="NAME" x="32.000" y="37.870" size="0.75" layer="25" rot="R0" align="bottom-center"/>
+<attribute name="VALUE" x="32.000" y="37.630" size="0.75" layer="21" rot="R0" align="top-center"/>
+</element>
+<element name="R13" library="fog_controller" package="AXIAL-0.4IN" value="100" x="32.00" y="41.45" rot="R0" smashed="yes">
+<attribute name="NAME" x="32.000" y="41.570" size="0.75" layer="25" rot="R0" align="bottom-center"/>
+<attribute name="VALUE" x="32.000" y="41.330" size="0.75" layer="21" rot="R0" align="top-center"/>
+</element>
+<element name="R2" library="fog_controller" package="AXIAL-0.4IN" value="5.1k" x="7.00" y="34.05" rot="R0" smashed="yes">
+<attribute name="NAME" x="7.000" y="34.170" size="0.75" layer="25" rot="R0" align="bottom-center"/>
+<attribute name="VALUE" x="7.000" y="33.930" size="0.75" layer="21" rot="R0" align="top-center"/>
+</element>
+<element name="R4" library="fog_controller" package="AXIAL-0.4IN" value="10k" x="7.00" y="41.45" rot="R0" smashed="yes">
+<attribute name="NAME" x="7.000" y="41.570" size="0.75" layer="25" rot="R0" align="bottom-center"/>
+<attribute name="VALUE" x="7.000" y="41.330" size="0.75" layer="21" rot="R0" align="top-center"/>
+</element>
+<element name="R1" library="fog_controller" package="AXIAL-0.4IN" value="5.1k" x="7.00" y="30.35" rot="R0" smashed="yes">
+<attribute name="NAME" x="7.000" y="30.470" size="0.75" layer="25" rot="R0" align="bottom-center"/>
+<attribute name="VALUE" x="7.000" y="30.230" size="0.75" layer="21" rot="R0" align="top-center"/>
+</element>
+<element name="R3" library="fog_controller" package="AXIAL-0.4IN" value="10k" x="7.00" y="37.75" rot="R0" smashed="yes">
+<attribute name="NAME" x="7.000" y="37.870" size="0.75" layer="25" rot="R0" align="bottom-center"/>
+<attribute name="VALUE" x="7.000" y="37.630" size="0.75" layer="21" rot="R0" align="top-center"/>
+</element>
+<element name="R7" library="fog_controller" package="AXIAL-0.4IN" value="1k" x="19.50" y="37.75" rot="R0" smashed="yes">
+<attribute name="NAME" x="19.500" y="37.870" size="0.75" layer="25" rot="R0" align="bottom-center"/>
+<attribute name="VALUE" x="19.500" y="37.630" size="0.75" layer="21" rot="R0" align="top-center"/>
+</element>
+<element name="R8" library="fog_controller" package="AXIAL-0.4IN" value="10k" x="19.50" y="41.45" rot="R0" smashed="yes">
+<attribute name="NAME" x="19.500" y="41.570" size="0.75" layer="25" rot="R0" align="bottom-center"/>
+<attribute name="VALUE" x="19.500" y="41.330" size="0.75" layer="21" rot="R0" align="top-center"/>
+</element>
+<element name="R5" library="fog_controller" package="AXIAL-0.4IN" value="10k" x="19.50" y="30.35" rot="R0" smashed="yes">
+<attribute name="NAME" x="19.500" y="30.470" size="0.75" layer="25" rot="R0" align="bottom-center"/>
+<attribute name="VALUE" x="19.500" y="30.230" size="0.75" layer="21" rot="R0" align="top-center"/>
+</element>
+<element name="R6" library="fog_controller" package="AXIAL-0.4IN" value="10k" x="19.50" y="34.05" rot="R0" smashed="yes">
+<attribute name="NAME" x="19.500" y="34.170" size="0.75" layer="25" rot="R0" align="bottom-center"/>
+<attribute name="VALUE" x="19.500" y="33.930" size="0.75" layer="21" rot="R0" align="top-center"/>
+</element>
+<element name="Q1" library="fog_controller" package="TO92-EBC" value="2N2222A" x="44.00" y="26.83" rot="R0" smashed="yes">
+<attribute name="NAME" x="47.700" y="26.830" size="1" layer="25" rot="R0" align="center-left"/>
+</element>
+<element name="D1" library="fog_controller" package="DO35" value="1N4148 (optional, not used)" x="44.00" y="31.58" rot="R180" smashed="yes">
+<attribute name="NAME" x="44.450" y="31.580" size="0.75" layer="25" rot="R180" align="center"/>
+</element>
+<element name="Q2" library="fog_controller" package="TO92-DGS" value="BS170" x="44.00" y="41.63" rot="R0" smashed="yes">
+<attribute name="NAME" x="47.700" y="41.630" size="1" layer="25" rot="R0" align="center-left"/>
+</element>
+<element name="C1" library="fog_controller" package="CAP-RADIAL-5.08" value="optional, not used (GPIO6 filter)" x="44.00" y="36.52" rot="R0" smashed="yes">
+<attribute name="NAME" x="48.000" y="36.520" size="1" layer="25" rot="R0" align="center-left"/>
+</element>
+<element name="R14" library="fog_controller" package="AXIAL-0.4IN" value="330" x="17.50" y="20.60" rot="R0" smashed="yes">
+<attribute name="NAME" x="17.500" y="20.720" size="0.75" layer="25" rot="R0" align="bottom-center"/>
+<attribute name="VALUE" x="17.500" y="20.480" size="0.75" layer="21" rot="R0" align="top-center"/>
+</element>
+<element name="R15" library="fog_controller" package="AXIAL-0.4IN" value="330" x="17.50" y="16.90" rot="R0" smashed="yes">
+<attribute name="NAME" x="17.500" y="17.020" size="0.75" layer="25" rot="R0" align="bottom-center"/>
+<attribute name="VALUE" x="17.500" y="16.780" size="0.75" layer="21" rot="R0" align="top-center"/>
+</element>
+<element name="J3" library="fog_controller" package="HDR-1X3" value="Fluid level strips (1 LEVEL, 2 REFERENCE, 3 GND optional chassis)" x="3.20" y="19.90" rot="R0" smashed="yes">
+<attribute name="NAME" x="3.200" y="24.200" size="1" layer="25" rot="R0" align="bottom-center"/>
+</element>
+<element name="J4" library="fog_controller" package="HDR-1X2" value="External 5V power in (1 5V, 2 GND)" x="47.60" y="21.07" rot="R90" smashed="yes">
+<attribute name="NAME" x="45.600" y="17.600" size="1" layer="25" rot="R90" align="center"/>
+</element>
+<element name="D2" library="fog_controller" package="DO41" value="1N5817" x="47.60" y="11.68" rot="R270" smashed="yes">
+<attribute name="NAME" x="47.600" y="12.180" size="0.8" layer="25" rot="R270" align="center"/>
+</element>
 </elements><signals>
 <signal name="LED_RED_IO"><contactref element="U1" pad="1"/><contactref element="R9" pad="2"/>
 <wire x1="43.4200" y1="4.1720" x2="44.2210" y2="4.1720" width="0.250" layer="16"/>
