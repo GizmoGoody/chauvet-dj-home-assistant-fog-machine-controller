@@ -177,7 +177,7 @@ The XIAO and LEDs sit in female headers on top; the resistors and wiring are on 
 
 ## Circuit board
 
-🛠️ **In progress.** Placement is done on a 50 × 50 mm two-layer board, matching the GPIO map above (circuit-board column); traces aren't routed yet. It includes the Zero input stage.
+🛠️ **In progress.** Placed and routed on a 50 × 50 mm two-layer board, matching the GPIO map above (circuit-board column); routed in Fusion 2026-11-06. It includes the Zero input stage.
 
 - **Layout:** USB-C and the remote port face the bottom edge; the five LEDs sit along the top edge with their leads bent 90° so they point up. M2 screws in the four corners. The XIAO can be soldered straight to the board or plugged into female headers; its USB-C port sticks out 1.5 mm past the edge and the DIN socket 1.4 mm.
 - **LEDs on the board:** red, blue, green, yellow, white, left to right. Blue and green are swapped compared with the perfboard, so the board needs the circuit-board firmware ([`firmware/fogmachinecontroller-pcb.yaml`](firmware/fogmachinecontroller-pcb.yaml), 0.1.1).
