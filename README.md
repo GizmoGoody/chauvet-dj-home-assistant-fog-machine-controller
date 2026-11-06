@@ -19,7 +19,7 @@ _📷 Photo coming soon: the controller on the fog machine._
 | Heater detection | ✅ Working |
 | Breadboard prototype | ✅ Done |
 | Perfboard build | ✅ Done, in daily use |
-| Circuit board (PCB) | 🛠️ Placed and routed (50 × 50 mm), pre-order checks next |
+| Circuit board (PCB) | 🛠️ Ordered from OSH Park 2026-11-06 (Revision A, 50 × 50 mm); testing when it arrives |
 | Case | 🛠️ Designing (will be on Printables) |
 | Board ordering link | ⏳ After the PCB is tested |
 
@@ -208,7 +208,7 @@ There are two builds. They're identical apart from the blue and green LED pins:
 | Build | File | Version | Use it on |
 | --- | --- | --- | --- |
 | Perfboard | [`firmware/fogmachinecontroller.yaml`](firmware/fogmachinecontroller.yaml) | 0.1.0 | The perfboard build |
-| Circuit board | [`firmware/fogmachinecontroller-pcb.yaml`](firmware/fogmachinecontroller-pcb.yaml) | 0.1.1 | The circuit board (not ordered yet). It includes the perfboard file and swaps the two LED pins, so copy both files into ESPHome |
+| Circuit board | [`firmware/fogmachinecontroller-pcb.yaml`](firmware/fogmachinecontroller-pcb.yaml) | 0.1.1 | The circuit board (ordered 2026-11-06, not built yet). It includes the perfboard file and swaps the two LED pins, so copy both files into ESPHome |
 
 1. Copy the file for your build into ESPHome.
 2. Add the values from [`firmware/secrets.example.yaml`](firmware/secrets.example.yaml) to your ESPHome secrets.
@@ -559,7 +559,7 @@ This is built and tested only for the Chauvet DJ Hurricane 1600.
 - [x] **Isolation check:** the machine's remote-port ground has no direct connection to mains; only a weak leak, about 0 V in LoZ mode ([details](hardware/README.md#is-the-remote-port-ground-isolated-from-mains-checked-2026-10-30)). Decided: USB-C stays accessible on the case's bottom edge; no USB isolator recommendation
 - [x] Confirm the DIN socket's pin-to-signal mapping against my cable
 - [x] Measure the uxcell DIN socket and fit the board's footprint to it
-- [ ] Route, check, and order the PCB
+- [x] Route, check, and order the PCB (ordered 2026-11-06)
 - [ ] Design and print the case, then publish it on Printables
 - [ ] Photos of the finished build and Home Assistant screens
 - [ ] **Fog through reheat** (maybe): keep fogging through Ready drops like the FC-T, if the machine and the fog quality allow it

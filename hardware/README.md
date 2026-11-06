@@ -1,6 +1,6 @@
 # Hardware files
 
-🛠️ **Work in progress:** revision 8 is placed and routed (routed in Fusion 2026-11-06); the pre-order checks are next. Preview it with `python3 hardware/render_board.py` and check it with `python3 hardware/check_board.py`.
+🛠️ **Work in progress:** revision 8 (board Revision A) is routed in Fusion and ordered from OSH Park (2026-11-06); testing is next once it arrives. Preview it with `python3 hardware/render_board.py` and check it with `python3 hardware/check_board.py`.
 
 > [!IMPORTANT]
 > The circuit board's pins differ from the perfboard's. Rev 4 swapped the blue and green LEDs (IO2 (D1) **blue (Ready)**, IO3 (D2) **green (trigger)**). Revision 8 adds the fluid level strips on IO8 and IO9 and moves Ready to IO44 (D7) and power sense to IO43 (D6). The circuit-board firmware ([`firmware/fogmachinecontroller-pcb.yaml`](../firmware/fogmachinecontroller-pcb.yaml), 0.1.1) has the LED swap only; it still needs the revision 8 pins. The perfboard keeps firmware 0.1.0.
