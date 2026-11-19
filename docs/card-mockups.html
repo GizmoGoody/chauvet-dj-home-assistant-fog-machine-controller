@@ -1,0 +1,645 @@
+<title>Fog Machine Card Mockups</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Interactive mockups of the Fog Machine Card for Home Assistant: the card in each machine state, its badges, its controls and its editor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
+<style>
+/* Layout: a sticky toolbar of switches, then one large live card beside its notes,
+   then galleries (dashboard, badges, controls, editor). The card itself is drawn
+   with Home Assistant's own theme variables, so the page's tokens are HA's. */
+:root {
+  /* Page */
+  --bg: #eef0f3; --surface: #ffffff; --text: #1c1c1e; --muted: #5f636a; --border: rgba(0, 0, 0, .12);
+  --accent: #3d7bff; --accent-ink: #1f5ad6;
+  /* Home Assistant's default theme, light */
+  --primary-text-color: #212121; --secondary-text-color: #727272; --disabled-color: #bdbdbd;
+  --card-background-color: #ffffff; --divider-color: rgba(0, 0, 0, .12); --secondary-background-color: #f5f5f5;
+  --state-inactive-color: #9e9e9e;
+  --red-color: #f44336; --green-color: #4caf50; --blue-color: #2196f3; --amber-color: #ffc107;
+  --purple-color: #9c27b0; --yellow-color: #ffeb3b; --orange-color: #ff9800; --primary-color: #03a9f4;
+  --ha-card-border-radius: 12px; --feature-border-radius: 12px; --feature-height: 42px; --feature-button-spacing: 12px;
+  --font: Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+:root[data-shape="round"] { --ha-card-border-radius: 28px; --feature-border-radius: 21px; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #101113; --surface: #1b1c1f; --text: #e4e4e6; --muted: #9da0a6; --border: rgba(255, 255, 255, .12);
+    --accent-ink: #8fb0ff;
+    --primary-text-color: #e1e1e1; --secondary-text-color: #9b9b9b; --disabled-color: #6f6f6f;
+    --card-background-color: #1c1c1c; --divider-color: rgba(225, 225, 225, .12); --secondary-background-color: #282828;
+    --state-inactive-color: #6f6f6f;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101113; --surface: #1b1c1f; --text: #e4e4e6; --muted: #9da0a6; --border: rgba(255, 255, 255, .12);
+  --accent-ink: #8fb0ff;
+  --primary-text-color: #e1e1e1; --secondary-text-color: #9b9b9b; --disabled-color: #6f6f6f;
+  --card-background-color: #1c1c1c; --divider-color: rgba(225, 225, 225, .12); --secondary-background-color: #282828;
+  --state-inactive-color: #6f6f6f;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--text); font: 14px/1.45 var(--font); overflow-x: hidden; }
+button, input, select { font: inherit; color: inherit; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 0 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { font-size: 26px; margin: 28px 0 4px; text-wrap: balance; }
+h2 { font-size: 19px; margin: 44px 0 6px; text-wrap: balance; }
+h3 { font-size: 15px; margin: 0 0 6px; }
+.lede { color: var(--muted); max-width: 70ch; margin: 0 0 10px; }
+.muted { color: var(--muted); }
+.small { font-size: 12px; }
+code { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; background: color-mix(in srgb, var(--text) 8%, transparent); padding: 1px 5px; border-radius: 5px; }
+
+/* Toolbar */
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.toolbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 30; background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); margin: 16px 0 0; padding: 10px 0;
+  display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+.tb { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tb-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; background: var(--surface); }
+.seg button { border: 0; background: none; padding: 5px 11px; cursor: pointer; white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.seg button:focus-visible, .tb-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tb-select { border: 1px solid var(--border); border-radius: 999px; background: var(--surface); padding: 5px 10px; }
+
+.grid-2 { display: grid; grid-template-columns: minmax(0, 480px) minmax(0, 1fr); gap: 28px; align-items: start; margin-top: 18px; }
+.grid-2 > * { min-width: 0; }
+@media (max-width: 880px) { .grid-2 { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+.panel p { margin: 0 0 8px; }
+.panel ul { margin: 0; padding-left: 18px; }
+.panel li { margin: 3px 0; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 12px; margin-top: 12px; }
+.cap { font-size: 12px; color: var(--muted); margin: 6px 2px 0; }
+.diff { display: inline-block; font-size: 11px; font-weight: 500; letter-spacing: .03em; padding: 1px 7px; border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-ink); }
+.diff.keep { background: color-mix(in srgb, var(--text) 9%, transparent); color: var(--muted); }
+
+/* ---------- The tile card, as Home Assistant draws it ---------- */
+.card { --feature-color: var(--fm-color); position: relative; isolation: isolate; border-radius: var(--ha-card-border-radius);
+  background: var(--card-background-color); border: 1px solid var(--divider-color); color: var(--primary-text-color);
+  font-family: var(--font); overflow: visible; }
+.card.brand { --primary-text-color: #ececec; --secondary-text-color: #9a9a9a; --disabled-color: #5e5e5e; background: #121212; border-color: #262626; }
+.card canvas.fog { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; pointer-events: none; z-index: 0; }
+.tile { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; padding: 10px 52px 10px 10px; cursor: pointer; border-radius: var(--ha-card-border-radius); }
+.tile:focus-visible { outline: 2px solid var(--fm-color); outline-offset: -2px; }
+.icon { position: relative; flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--fm-color) 20%, transparent); color: var(--fm-color); }
+.icon svg.glyph { width: 24px; height: 24px; fill: currentColor; }
+.icon img { width: 36px; height: 36px; border-radius: 50%; display: block; }
+.info { min-width: 0; display: flex; flex-direction: column; }
+.name { font-weight: 500; font-size: 14px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.state { font-size: 12px; line-height: 16px; color: var(--secondary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chev { position: absolute; z-index: 2; right: 8px; top: 12px; width: 32px; height: 32px; border: 0; border-radius: 50%; background: none;
+  color: var(--secondary-text-color); display: grid; place-items: center; cursor: pointer; }
+.chev svg { width: 24px; height: 24px; fill: currentColor; transition: transform .15s; }
+.chev[aria-expanded="true"] svg { transform: rotate(180deg); }
+/* Home Assistant's tile badge (ha-tile-badge): top right of the icon */
+.badge { position: absolute; top: -3px; right: -3px; width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--badge-color); color: #fff; box-shadow: 0 0 0 1.5px var(--card-background-color); }
+.card.brand .badge { box-shadow: 0 0 0 1.5px #121212; }
+.badge svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+/* The mode letter: bottom right of the icon (the card's own) */
+.modeletter { position: absolute; right: -4px; bottom: -4px; font: 700 11px/1 var(--font); color: var(--mode-color);
+  filter: drop-shadow(0 0 1px var(--card-background-color)) drop-shadow(0 0 2px var(--card-background-color)); }
+.card.brand .modeletter { filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 2px #000); }
+
+.features { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 12px 12px; }
+.features > .wide { grid-column: 1 / -1; }
+.features[hidden] { display: none; }
+.off { opacity: .5; pointer-events: none; }
+
+/* Core controls, drawn as Home Assistant draws them */
+.ctl { height: var(--feature-height); border-radius: var(--feature-border-radius); position: relative; min-width: 0; }
+.tint { background: color-mix(in srgb, var(--disabled-color) 20%, transparent); }
+/* ha-control-select (segmented) */
+.csel { display: flex; padding: 4px; gap: 4px; }
+.csel button { flex: 1 1 0; min-width: 0; border: 0; background: none; border-radius: calc(var(--feature-border-radius) - 4px); cursor: pointer;
+  color: var(--primary-text-color); display: grid; place-items: center; padding: 0; }
+.csel button svg { width: 20px; height: 20px; fill: currentColor; }
+.csel button[aria-checked="true"] { background: var(--feature-color); color: #fff; }
+.csel.v-current button[aria-checked="true"] { background: color-mix(in srgb, var(--mode-color, var(--disabled-color)) 22%, transparent); color: var(--mode-color, var(--primary-text-color)); }
+/* ha-control-number-buttons (numeric-input, buttons) */
+.nbtn { display: flex; align-items: center; justify-content: space-between; }
+.nbtn button { width: 40px; height: 100%; border: 0; background: none; cursor: pointer; display: grid; place-items: center; color: inherit; }
+.nbtn button svg { width: 16px; height: 16px; fill: currentColor; }
+.nbtn .val { flex: 1; min-width: 0; text-align: center; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.nbtn .val small { display: block; font-size: 10px; font-weight: 400; color: var(--secondary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* ha-control-slider */
+.slider { overflow: hidden; cursor: pointer; touch-action: none; }
+.slider .bg { position: absolute; inset: 0; background: var(--feature-color); opacity: .2; }
+.slider .bar { position: absolute; inset: 0 auto 0 0; background: var(--feature-color); border-radius: inherit; }
+.slider .bar::after { content: ""; position: absolute; right: 6px; top: 25%; bottom: 25%; width: 4px; border-radius: 2px; background: #fff; }
+.slider .lbl { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding-right: 18px; font-size: 12px; font-weight: 500; color: var(--primary-text-color); pointer-events: none; }
+/* ha-control-select-menu (select-options) */
+.smenu { display: flex; align-items: center; gap: 10px; padding: 0 10px; cursor: pointer; }
+.smenu svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
+.smenu .t { flex: 1; min-width: 0; line-height: 1.2; }
+.smenu .t small { display: block; font-size: 11px; color: var(--secondary-text-color); }
+.smenu .t span { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* ha-control-switch (toggle) */
+.sw { padding: 4px; display: flex; cursor: pointer; }
+.sw .knob { width: 50%; height: 100%; border-radius: calc(var(--feature-border-radius) - 4px); background: var(--disabled-color); display: grid; place-items: center; color: #fff; transition: transform .18s, background .18s; }
+.sw .knob svg { width: 20px; height: 20px; fill: currentColor; }
+.sw[aria-checked="true"] { background: color-mix(in srgb, var(--feature-color) 20%, transparent); }
+.sw[aria-checked="true"] .knob { transform: translateX(100%); background: var(--feature-color); }
+/* ha-control-button-group */
+.bgrp { display: flex; gap: 12px; }
+.cbtn { flex: 1 1 0; min-width: 0; border: 0; cursor: pointer; display: grid; place-items: center; color: var(--primary-text-color); user-select: none; -webkit-user-select: none; touch-action: none; }
+.cbtn svg { width: 20px; height: 20px; fill: currentColor; }
+.cbtn.down { background: color-mix(in srgb, var(--feature-color) 45%, transparent); }
+/* The LEDs (the card's own feature: nothing in Home Assistant draws them) */
+.leds { display: flex; justify-content: space-evenly; align-items: center; }
+.led { --c: #f33; --b: 0; width: 22px; height: 22px; border-radius: 50%; position: relative;
+  background: radial-gradient(circle, color-mix(in srgb, var(--c) 26%, #000) 0 30%, color-mix(in srgb, var(--c) 14%, #0d0d0d) 60%, #0a0a0a 100%);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .14), 0 1px 2px rgba(0, 0, 0, .6); }
+.led i { position: absolute; inset: 0; border-radius: 50%; opacity: var(--b);
+  background: radial-gradient(circle, #fff 0 14%, var(--c) 34%, color-mix(in srgb, var(--c) 65%, #000) 100%);
+  box-shadow: 0 0 9px 2px var(--c), 0 0 20px 6px color-mix(in srgb, var(--c) 40%, transparent); }
+.led.unk { opacity: .35; }
+
+/* Features style: Flat and Console (as on the SVS, Lampster and xTool cards) */
+.card[data-fs="flat"] .tint, .card[data-fs="flat"] .slider .bg { background: color-mix(in srgb, var(--disabled-color) 20%, var(--card-background-color)); opacity: 1; }
+.card.brand[data-fs="flat"] .tint { background: color-mix(in srgb, var(--disabled-color) 30%, #121212); }
+.card[data-fs="console"] .cbtn, .card[data-fs="console"] .nbtn button, .card[data-fs="console"] .csel button, .card[data-fs="console"] .smenu {
+  background: linear-gradient(color-mix(in srgb, var(--primary-text-color) 22%, #2a2a2a), color-mix(in srgb, var(--primary-text-color) 8%, #1a1a1a));
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, .45), 0 2px 0 rgba(0, 0, 0, .9), inset 0 1px 0 rgba(255, 255, 255, .18); color: #eee; border-radius: var(--feature-border-radius); }
+.card[data-fs="console"] .csel, .card[data-fs="console"] .nbtn, .card[data-fs="console"] .bgrp { background: none; }
+.card[data-fs="console"] .csel { gap: 12px; padding: 0; }
+.card[data-fs="console"] .nbtn button { width: 42px; }
+.card[data-fs="console"] .csel button[aria-checked="true"], .card[data-fs="console"] .cbtn.down {
+  filter: brightness(.8); box-shadow: 0 0 0 2px rgba(0, 0, 0, .45), inset 0 2px 5px rgba(0, 0, 0, .85); color: var(--feature-color); background: linear-gradient(#262626, #1a1a1a); }
+.card[data-fs="console"] .slider, .card[data-fs="console"] .sw { box-shadow: inset 0 2px 5px rgba(0, 0, 0, .7), 0 0 0 2px rgba(0, 0, 0, .45); }
+.card[data-fs="console"] .slider .bg { background: #000; opacity: .12; }
+
+/* Small cards in galleries */
+.mini .tile { cursor: default; }
+
+/* Badge legend */
+.legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 12px; margin-top: 12px; }
+.legend .panel { display: flex; gap: 14px; align-items: flex-start; }
+.legend .panel p { margin: 0; }
+
+/* Controls table */
+.tablewrap { overflow-x: auto; margin-top: 12px; }
+table { border-collapse: collapse; width: 100%; min-width: 640px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+th { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 500; }
+tr:last-child td { border-bottom: 0; }
+
+/* Editor mock (ha-form, ha-expansion-panel) */
+.editor { background: var(--card-background-color); color: var(--primary-text-color); border: 1px solid var(--border); border-radius: 14px; padding: 16px; display: grid; gap: 14px; }
+.field { border: 1px solid var(--divider-color); border-radius: 8px 8px 0 0; border-bottom: 1px solid var(--secondary-text-color); background: var(--secondary-background-color); padding: 6px 12px 7px; }
+.field small { display: block; font-size: 11px; color: var(--secondary-text-color); }
+.xp { border: 1px solid var(--divider-color); border-radius: 12px; }
+.xp > summary { list-style: none; cursor: pointer; padding: 12px 14px; display: flex; gap: 12px; align-items: center; font-weight: 500; }
+.xp > summary::-webkit-details-marker { display: none; }
+.xp > summary svg { width: 22px; height: 22px; fill: var(--secondary-text-color); flex: none; }
+.xp > summary::after { content: ""; margin-left: auto; width: 8px; height: 8px; border-right: 2px solid var(--secondary-text-color); border-bottom: 2px solid var(--secondary-text-color); transform: rotate(45deg); transition: transform .15s; }
+.xp[open] > summary::after { transform: rotate(225deg); }
+.xp .body { padding: 4px 14px 14px; display: grid; gap: 12px; }
+.row-opt { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; }
+.row-opt .t { min-width: 0; }
+.row-opt .t small { display: block; color: var(--secondary-text-color); font-size: 12px; }
+.tg { flex: none; width: 36px; height: 20px; border-radius: 10px; background: var(--disabled-color); position: relative; margin-top: 2px; }
+.tg::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
+.tg.on { background: var(--primary-color); }
+.tg.on::after { left: 18px; }
+.flist { display: grid; gap: 6px; }
+.fitem { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--secondary-background-color); }
+.fitem svg { width: 18px; height: 18px; fill: var(--secondary-text-color); flex: none; }
+.fitem .grow { flex: 1; min-width: 0; }
+.fitem small { display: block; color: var(--secondary-text-color); font-size: 11px; }
+.new { outline: 2px dashed color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 2px; border-radius: 8px; }
+
+ol.notes { padding-left: 22px; max-width: 80ch; }
+ol.notes li { margin: 8px 0; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } canvas.fog { display: none; } }
+</style>
+
+<div class="wrap">
+  <h1>Fog Machine Card</h1>
+  <p class="lede">Round 1 mockups for card 0.5.0. The card stays Home Assistant's tile card, wrapped, with the same editor.
+    What changes is underneath: every control becomes Home Assistant's own, the layout and editor code becomes the xTool card's,
+    and a status badge joins the mode letter. Use <b>Version</b> to switch between today's 0.4.2 and the proposal.
+    Changes are marked <span class="diff">New</span>; unchanged parts are marked <span class="diff keep">Same</span>.</p>
+
+  <div class="toolbar" role="toolbar" aria-label="Mockup settings">
+    <div class="tb"><span class="tb-label">Version</span><div class="seg" data-key="version"><button data-v="current">0.4.2</button><button data-v="proposed">Proposed</button></div></div>
+    <div class="tb"><span class="tb-label">Machine</span>
+      <select class="tb-select" id="machine" aria-label="Machine state">
+        <option value="off">Off</option><option value="heating">Heating</option><option value="ready">Ready</option>
+        <option value="fogging">Fogging</option><option value="cal">Calibration, your turn</option>
+        <option value="nozero">Ready, no Zero lead</option><option value="offline">Controller offline</option>
+      </select></div>
+    <div class="tb"><span class="tb-label">Mode</span><div class="seg" data-key="mode"><button data-v="Manual">Manual</button><button data-v="Timer">Timer</button><button data-v="Continuous">Continuous</button></div></div>
+    <div class="tb"><span class="tb-label">Style</span><div class="seg" data-key="style"><button data-v="none">None</button><button data-v="brand">Brand</button></div></div>
+    <div class="tb"><span class="tb-label">Features</span><div class="seg" data-key="fs"><button data-v="match">Match</button><button data-v="flat">Flat</button><button data-v="console">Console</button></div></div>
+    <div class="tb"><span class="tb-label">Theme</span><div class="seg" data-key="theme"><button data-v="light">Light</button><button data-v="dark">Dark</button></div></div>
+    <div class="tb"><span class="tb-label">Shape</span><div class="seg" data-key="shape"><button data-v="default">Default</button><button data-v="round">Round</button></div></div>
+  </div>
+
+  <div class="grid-2">
+    <div>
+      <div id="live"></div>
+      <p class="cap">Live: tap the header (or the chevron) to show or hide the features. Hold Deadman to fog. Mode, Output Method, Power and the numbers respond.</p>
+    </div>
+    <div class="panel" id="explain"></div>
+  </div>
+
+  <h2>On a dashboard</h2>
+  <p class="lede">The same card in every machine state, features hidden, as most people will see it in a sections view.</p>
+  <div class="gallery" id="dashboard"></div>
+
+  <h2>Badges</h2>
+  <p class="lede">Two places on the icon. The mode letter stays bottom right. The proposed status badge is Home Assistant's own tile badge, top right, where the climate and person tiles show theirs. It shows one thing at a time, the most important first.</p>
+  <div class="legend" id="badges"></div>
+
+  <h2>Controls</h2>
+  <p class="lede">Today the card draws its own copies of Home Assistant's controls. The proposal embeds the real ones, so they follow every theme and every Home Assistant update, and about 450 lines of look-alike code and CSS go away.</p>
+  <div class="tablewrap"><table id="controls"></table></div>
+
+  <h2>In the editor</h2>
+  <p class="lede">Device, then the tile card's own editor, then one Fog Machine panel. Option names follow the xTool card, so all your cards read the same.</p>
+  <div class="grid-2">
+    <div class="editor" id="editor"></div>
+    <div class="panel" id="editorNotes"></div>
+  </div>
+
+  <h2>Notes for round 2</h2>
+  <ol class="notes" id="notes"></ol>
+</div>
+
+<script>
+(() => {
+  // ---- Icons (Material Design Icons, Apache 2.0) ----
+  const P = {
+    dots: "M12 19C13.1 19 14 19.9 14 21S13.1 23 12 23 10 22.1 10 21 10.9 19 12 19M12 1C13.1 1 14 1.9 14 3S13.1 5 12 5 10 4.1 10 3 10.9 1 12 1M6 16C7.1 16 8 16.9 8 18S7.1 20 6 20 4 19.1 4 18 4.9 16 6 16M3 10C4.1 10 5 10.9 5 12S4.1 14 3 14 1 13.1 1 12 1.9 10 3 10M6 4C7.1 4 8 4.9 8 6S7.1 8 6 8 4 7.1 4 6 4.9 4 6 4M18 16C19.1 16 20 16.9 20 18S19.1 20 18 20 16 19.1 16 18 16.9 16 18 16M21 10C22.1 10 23 10.9 23 12S22.1 14 21 14 19 13.1 19 12 19.9 10 21 10M18 4C19.1 4 20 4.9 20 6S19.1 8 18 8 16 7.1 16 6 16.9 4 18 4Z",
+    chev: "M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z",
+    menu: "M7,10L12,15L17,10H7Z",
+    minus: "M19,13H5V11H19V13Z",
+    plus: "M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z",
+    hand: "M14,3V13L17.2,11.31L17.42,11.28C17.71,11.28 17.97,11.4 18.16,11.6L18.9,12.37L14,16.57C13.74,16.84 13.39,17 13,17H6.5C5.73,17 5,16.3 5,15.5V11.14C5,10.53 5.35,10 5.85,9.8L10.79,7.6L12,7.47V3A1,1 0 0,1 13,2A1,1 0 0,1 14,3M5,19H13V22H5V19Z",
+    timer: "M12,20A7,7 0 0,1 5,13A7,7 0 0,1 12,6A7,7 0 0,1 19,13A7,7 0 0,1 12,20M19.03,7.39L20.45,5.97C20,5.46 19.55,5 19.04,4.56L17.62,6C16.07,4.74 14.12,4 12,4A9,9 0 0,0 3,13A9,9 0 0,0 12,22C17,22 21,17.97 21,13C21,10.88 20.26,8.93 19.03,7.39M11,14H13V8H11M15,1H9V3H15V1Z",
+    inf: "M18.6,6.62C21.58,6.62 24,9 24,12C24,14.96 21.58,17.37 18.6,17.37C17.15,17.37 15.8,16.81 14.78,15.8L12,13.34L9.17,15.85C8.2,16.82 6.84,17.38 5.4,17.38C2.42,17.38 0,14.96 0,12C0,9.04 2.42,6.62 5.4,6.62C6.84,6.62 8.2,7.18 9.22,8.2L12,10.66L14.83,8.15C15.8,7.18 17.16,6.62 18.6,6.62M7.8,14.39L10.5,12L7.84,9.65C7.16,8.97 6.31,8.62 5.4,8.62C3.53,8.62 2,10.13 2,12C2,13.87 3.53,15.38 5.4,15.38C6.31,15.38 7.16,15.03 7.8,14.39M16.2,9.61L13.5,12L16.16,14.35C16.84,15.03 17.7,15.38 18.6,15.38C20.47,15.38 22,13.87 22,12C22,10.13 20.47,8.62 18.6,8.62C17.69,8.62 16.84,8.97 16.2,9.61Z",
+    beaker: "M3,3H21V5A2,2 0 0,0 19,7V19A2,2 0 0,1 17,21H7A2,2 0 0,1 5,19V7A2,2 0 0,0 3,5V3M7,5V7H12V8H7V9H10V10H7V11H10V12H7V13H12V14H7V15H10V16H7V19H17V5H7Z",
+    pump: "M2 21V15H3.5C3.18 14.06 3 13.05 3 12C3 7.03 7.03 3 12 3H22V9H20.5C20.82 9.94 21 10.95 21 12C21 16.97 16.97 21 12 21H2M5 12C5 13.28 5.34 14.47 5.94 15.5L9.4 13.5C9.15 13.06 9 12.55 9 12C9 11.35 9.21 10.75 9.56 10.26L6.3 7.93C5.5 9.08 5 10.5 5 12M12 19C14.59 19 16.85 17.59 18.06 15.5L14.6 13.5C14.08 14.4 13.11 15 12 15L11.71 15L11.33 18.97L12 19M12 9C13.21 9 14.26 9.72 14.73 10.76L18.37 9.1C17.27 6.68 14.83 5 12 5V9M12 11C11.45 11 11 11.45 11 12C11 12.55 11.45 13 12 13C12.55 13 13 12.55 13 12C13 11.45 12.55 11 12 11Z",
+    sine: "M16.5,21C13.5,21 12.31,16.76 11.05,12.28C10.14,9.04 9,5 7.5,5C4.11,5 4,11.93 4,12H2C2,11.63 2.06,3 7.5,3C10.5,3 11.71,7.25 12.97,11.74C13.83,14.8 15,19 16.5,19C19.94,19 20.03,12.07 20.03,12H22.03C22.03,12.37 21.97,21 16.5,21Z",
+    wave: "M22 12L20 13L19 14L18 13L17 16L16 13L15 21L14 13L13 15L12 13L11 17L10 13L9 22L8 13L7 19L6 13L5 14L4 13L2 12L4 11L5 10L6 11L7 5L8 11L9 2L10 11L11 7L12 11L13 9L14 11L15 3L16 11L17 8L18 11L19 10L20 11L22 12Z",
+    wind: "M4,10A1,1 0 0,1 3,9A1,1 0 0,1 4,8H12A2,2 0 0,0 14,6A2,2 0 0,0 12,4C11.45,4 10.95,4.22 10.59,4.59C10.2,5 9.56,5 9.17,4.59C8.78,4.2 8.78,3.56 9.17,3.17C9.9,2.45 10.9,2 12,2A4,4 0 0,1 16,6A4,4 0 0,1 12,10H4M19,12A1,1 0 0,0 20,11A1,1 0 0,0 19,10C18.72,10 18.47,10.11 18.29,10.29C17.9,10.68 17.27,10.68 16.88,10.29C16.5,9.9 16.5,9.27 16.88,8.88C17.42,8.34 18.17,8 19,8A3,3 0 0,1 22,11A3,3 0 0,1 19,14H5A1,1 0 0,1 4,13A1,1 0 0,1 5,12H19M18,18H4A1,1 0 0,1 3,17A1,1 0 0,1 4,16H18A3,3 0 0,1 21,19A3,3 0 0,1 18,22C17.17,22 16.42,21.66 15.88,21.12C15.5,20.73 15.5,20.1 15.88,19.71C16.27,19.32 16.9,19.32 17.29,19.71C17.47,19.89 17.72,20 18,20A1,1 0 0,0 19,19A1,1 0 0,0 18,18Z",
+    dead: "M12,2C6.47,2 2,6.47 2,12C2,17.53 6.47,22 12,22A10,10 0 0,0 22,12C22,6.47 17.5,2 12,2M6.76,8.82L7.82,7.76L8.88,8.82L9.94,7.76L11,8.82L9.94,9.88L11,10.94L9.94,12L8.88,10.94L7.82,12L6.76,10.94L7.82,9.88L6.76,8.82M6.89,17.5C7.69,15.46 9.67,14 12,14C14.33,14 16.31,15.46 17.11,17.5H6.89M17.24,10.94L16.18,12L15.12,10.94L14.06,12L13,10.94L14.06,9.88L13,8.82L14.06,7.76L15.12,8.82L16.18,7.76L17.24,8.82L16.18,9.88L17.24,10.94Z",
+    power: "M16.56,5.44L15.11,6.89C16.84,7.94 18,9.83 18,12A6,6 0 0,1 12,18A6,6 0 0,1 6,12C6,9.83 7.16,7.94 8.88,6.88L7.44,5.44C5.36,6.88 4,9.28 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12C20,9.28 18.64,6.88 16.56,5.44M13,3H11V13H13",
+    powerOff: "M12,3A9,9 0 0,0 3,12A9,9 0 0,0 12,21A9,9 0 0,0 21,12A9,9 0 0,0 12,3M12,19A7,7 0 0,1 5,12A7,7 0 0,1 12,5A7,7 0 0,1 19,12A7,7 0 0,1 12,19Z",
+    tune: "M3,17V19H9V17H3M3,5V7H13V5H3M13,21V19H21V17H13V15H11V21H13M7,9V11H3V13H7V15H9V9H7M21,13V11H11V13H21M15,9H17V7H21V5H17V3H15V9Z",
+    fog: "M3,15H13A1,1 0 0,1 14,16A1,1 0 0,1 13,17H3A1,1 0 0,1 2,16A1,1 0 0,1 3,15M16,15H21A1,1 0 0,1 22,16A1,1 0 0,1 21,17H16A1,1 0 0,1 15,16A1,1 0 0,1 16,15M1,12A5,5 0 0,1 6,7C7,4.65 9.3,3 12,3C15.43,3 18.24,5.66 18.5,9.03L19,9C21.19,9 22.97,10.76 23,13H21A2,2 0 0,0 19,11H17V10A5,5 0 0,0 12,5C9.5,5 7.45,6.82 7.06,9.19C6.73,9.07 6.37,9 6,9A3,3 0 0,0 3,12C3,12.35 3.06,12.69 3.17,13H1.1L1,12M3,19H5A1,1 0 0,1 6,20A1,1 0 0,1 5,21H3A1,1 0 0,1 2,20A1,1 0 0,1 3,19M8,19H21A1,1 0 0,1 22,20A1,1 0 0,1 21,21H8A1,1 0 0,1 7,20A1,1 0 0,1 8,19Z",
+    drag: "M21 11H3V9H21V11M21 13H3V15H21V13Z",
+  };
+  const svg = (d, cls = "") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  // Badge glyphs, drawn as strokes so they read at 11 px
+  const B = {
+    offline: `<svg viewBox="0 0 12 12"><path d="M1.5 4.5a6.5 6.5 0 0 1 9 0M3.3 6.5a4 4 0 0 1 5.4 0"/><path d="M1.5 1.5l9 9"/></svg>`,
+    zero: `<svg viewBox="0 0 12 12"><path d="M1 6c1.5-4 3-4 5 0s3.5 4 5 0"/><path d="M2 10.5l8-9"/></svg>`,
+    update: `<svg viewBox="0 0 12 12"><path d="M6 10V2M2.8 5.2L6 2l3.2 3.2"/></svg>`,
+    weak: `<svg viewBox="0 0 12 12"><path d="M3.3 6.5a4 4 0 0 1 5.4 0" opacity=".45"/><path d="M5 8.4a1.4 1.4 0 0 1 2 0"/></svg>`,
+  };
+
+  const PORT = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36"><defs><radialGradient id="p" cx="45%" cy="40%" r="65%"><stop offset="0" stop-color="#2b2b2b"/><stop offset="1" stop-color="#0b0b0b"/></radialGradient></defs><circle cx="18" cy="18" r="17.5" fill="#050505"/><circle cx="18" cy="18" r="16" fill="url(#p)" stroke="#333" stroke-width=".6"/>${Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * Math.PI * 2; return `<circle cx="${(18 + Math.cos(a) * 10.3).toFixed(2)}" cy="${(18 + Math.sin(a) * 10.3).toFixed(2)}" r="2" fill="#000" stroke="#4a4a4a" stroke-width=".5"/>`; }).join("")}<circle cx="18" cy="18" r="2.1" fill="#000" stroke="#444" stroke-width=".4"/></svg>`);
+
+  const MODE = { Manual: ["M", "var(--green-color)", P.hand], Timer: ["T", "var(--yellow-color)", P.timer], Continuous: ["C", "var(--red-color)", P.inf] };
+  const METHODS = [["Volumetric", P.beaker], ["Stroke", P.pump], ["Phase", P.sine]];
+  const LEDS = [["red", "#ff2a2a"], ["blue", "#3d7bff"], ["green", "#22dd44"], ["yellow", "#ffc400"], ["white", "#f6f6ff"]];
+
+  // ---- Page state ----
+  const S = { version: "proposed", machine: "ready", mode: "Timer", style: "brand", fs: "console", theme: "", shape: "default",
+    open: true, power: true, method: "Volumetric", output: 80, duration: 5, interval: 60, burst: 3, deadman: false };
+  try { const saved = JSON.parse(localStorage.getItem("fmc-mock") || "{}"); for (const k of ["version", "style", "fs", "theme", "shape"]) if (saved[k]) S[k] = saved[k]; } catch (e) { /* no storage */ }
+  const save = () => { try { localStorage.setItem("fmc-mock", JSON.stringify({ version: S.version, style: S.style, fs: S.fs, theme: S.theme, shape: S.shape })); } catch (e) { /* no storage */ } };
+  const proposed = () => S.version === "proposed";
+
+  // What the machine is doing, in the card's terms (machineView in the card)
+  function view(machine, mode) {
+    const v = { available: true, powered: true, ready: false, heater: false, fogging: false, cal: false, zero: true, status: "", wifi: -58 };
+    switch (machine) {
+      case "off": Object.assign(v, { powered: false, status: "Off" }); break;
+      case "heating": Object.assign(v, { heater: true, status: "Heating" }); break;
+      case "ready": Object.assign(v, { ready: true, status: "Ready" }); break;
+      case "fogging": Object.assign(v, { ready: true, fogging: true, status: mode === "Timer" ? "Timer Fogging (3s)" : mode === "Manual" ? "Manual Deadman Fogging" : "Continuous Fogging" }); break;
+      case "cal": Object.assign(v, { ready: true, cal: true, status: "CAL: Calibration Next" }); break;
+      case "nozero": Object.assign(v, { ready: true, zero: false, status: "Ready" }); break;
+      case "offline": Object.assign(v, { available: false, powered: false, status: "Unavailable", wifi: null }); break;
+    }
+    if (machine === "ready" && S.deadman && mode === "Manual") Object.assign(v, { fogging: true, status: "Manual Deadman Fogging" });
+    return v;
+  }
+  function color(v) {
+    if (!v.available || !v.powered) return "var(--state-inactive-color)";
+    if (v.fogging) return "var(--green-color)";
+    if (v.cal) return "var(--amber-color)";
+    if (v.ready && v.heater) return "var(--purple-color)";
+    if (v.ready) return "var(--blue-color)";
+    if (v.heater) return "var(--red-color)";
+    return "var(--primary-text-color)";
+  }
+  // The status badge: offline, then no Zero lead, then a firmware update (only with an ESPHome update entity)
+  function badge(v, machine) {
+    if (!proposed()) return null;
+    if (!v.available) return { glyph: B.offline, color: "var(--red-color)", label: "Controller offline" };
+    if (!v.zero && v.powered) return { glyph: B.zero, color: "var(--orange-color)", label: "No Zero lead: Output Method and Output are hidden" };
+    if (machine === "heating") return { glyph: B.update, color: "var(--primary-color)", label: "Firmware update available" };
+    return null;
+  }
+  function secondary(v) {
+    if (v.status === "Unavailable") return "Unavailable";
+    return `${v.status} · ${v.fogging ? "now" : "2 minutes ago"}`;
+  }
+  function leds(v, t) {
+    const blink = Math.floor(t / 250) % 2 === 1;
+    const on = { red: 0, blue: 0, green: 0, yellow: 0, white: 0 }; const unk = {};
+    if (!v.available) { for (const k of ["red", "blue", "green", "white"]) unk[k] = 1; on.yellow = blink ? 1 : 0; }
+    else { if (v.powered) on.white = 1; if (v.powered && v.heater) on.red = 1; if (v.ready) on.blue = 1; if (v.fogging) on.green = 1; if (v.cal) on.yellow = blink ? 1 : 0; }
+    return LEDS.map(([k, c]) => `<span class="led${unk[k] ? " unk" : ""}" data-led="${k}" style="--c:${c};--b:${on[k]}" title="${k[0].toUpperCase() + k.slice(1)}"><i></i></span>`).join("");
+  }
+
+  // ---- Controls ----
+  const numberBtns = (key, value, unit, caption) => `<div class="ctl tint nbtn" data-num="${key}" role="group" aria-label="${caption}">
+      <button type="button" data-d="-1" aria-label="Decrease ${caption}">${svg(P.minus)}</button>
+      <span class="val">${value} ${unit}${!proposed() ? `<small>${caption}</small>` : ""}</span>
+      <button type="button" data-d="1" aria-label="Increase ${caption}">${svg(P.plus)}</button></div>`;
+  const slider = (key, value, max, unit, caption) => `<div class="ctl slider" data-slider="${key}" role="slider" tabindex="0" aria-label="${caption}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${value}">
+      <div class="bg"></div><div class="bar" style="width:calc(14px + ${value / max} * (100% - 14px))"></div><span class="lbl">${caption} ${value} ${unit}</span></div>`;
+
+  function featuresHtml(v, mini) {
+    if (mini) return "";
+    const live = v.available;
+    const cls = live ? "" : " off";
+    const rows = [];
+    rows.push(`<div class="ctl leds">${leds(v, performance.now())}</div>`);
+    rows.push(`<div class="ctl tint sw${cls}" role="switch" tabindex="0" aria-checked="${S.power}" data-power aria-label="Power"><span class="knob">${svg(S.power ? P.power : P.powerOff)}</span></div>`);
+    rows.push(`<div class="ctl tint csel wide${proposed() ? "" : " v-current"}${cls}" role="radiogroup" aria-label="Mode">${Object.entries(MODE).map(([m, [, c, icon]]) =>
+      `<button type="button" role="radio" aria-checked="${S.mode === m}" data-mode="${m}" title="Mode: ${m}" aria-label="${m}" style="--mode-color:${v.powered ? c : "var(--disabled-color)"}">${svg(icon)}</button>`).join("")}</div>`);
+    if (S.mode === "Manual") {
+      rows.push(`<div class="bgrp${cls}"><button type="button" class="ctl tint cbtn" data-burst title="Manual Burst" aria-label="Manual Burst">${svg(P.wind)}</button>
+        <button type="button" class="ctl tint cbtn${S.deadman ? " down" : ""}" data-deadman title="Manual Deadman (hold to fog)" aria-label="Manual Deadman, hold to fog">${svg(P.dead)}</button></div>`);
+      rows.push(`<div class="${cls}">${numberBtns("burst", S.burst, "s", "Burst Duration")}</div>`);
+    } else if (S.mode === "Timer") {
+      rows.push(`<div class="${cls}">${numberBtns("duration", S.duration, "s", "Timer Duration")}</div>`);
+      rows.push(`<div class="${cls}">${slider("interval", S.interval, 600, "s", "Interval")}</div>`);
+    }
+    if (v.zero) {
+      rows.push(`<div class="ctl tint csel${cls}" role="radiogroup" aria-label="Output Method">${METHODS.map(([m, icon]) =>
+        `<button type="button" role="radio" aria-checked="${S.method === m}" data-method="${m}" title="Output Method: ${m}" aria-label="${m}">${svg(icon)}</button>`).join("")}</div>`);
+      rows.push(`<div class="${cls}">${slider("output", S.output, 100, "%", "Output")}</div>`);
+    }
+    return rows.join("");
+  }
+
+  function cardHtml(machine, mode, { mini = false, id = "" } = {}) {
+    const v = view(machine, mode);
+    const c = color(v);
+    const brand = S.style === "brand";
+    const b = badge(v, machine);
+    const mark = v.available && v.powered ? MODE[mode] : null;
+    const pic = brand ? `<img src="${PORT}" alt="">` : svg(P.dots, "glyph");
+    const open = !mini && S.open;
+    return `<div class="card${brand ? " brand" : ""}${mini ? " mini" : ""}" data-fs="${S.fs}" ${id ? `id="${id}"` : ""} style="--fm-color:${c}">
+      ${!mini && v.fogging ? `<canvas class="fog" aria-hidden="true"></canvas>` : ""}
+      <div class="tile" ${mini ? "" : `tabindex="0" role="button" aria-expanded="${open}" data-toggle`}>
+        <div class="icon" ${brand ? `style="background:none"` : ""}>${pic}
+          ${b ? `<span class="badge" style="--badge-color:${b.color}" title="${b.label}" role="img" aria-label="${b.label}">${b.glyph}</span>` : ""}
+          ${mark ? `<span class="modeletter" style="--mode-color:${mark[1]}" title="Mode: ${mode}">${mark[0]}</span>` : ""}
+        </div>
+        <div class="info"><span class="name">Fog Machine</span><span class="state">${secondary(v)}</span></div>
+      </div>
+      ${mini ? "" : `<button class="chev" type="button" aria-expanded="${open}" aria-label="${open ? "Hide" : "Show"} the features" data-toggle>${svg(P.chev)}</button>`}
+      <div class="features" ${open ? "" : "hidden"}>${featuresHtml(v, mini)}</div>
+    </div>`;
+  }
+
+  // ---- Live card ----
+  const liveHost = document.getElementById("live");
+  function renderLive() {
+    liveHost.innerHTML = cardHtml(S.machine, S.mode, { id: "liveCard" });
+    startFog();
+  }
+  liveHost.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-toggle],[data-mode],[data-method],[data-power],[data-num] button,[data-burst]");
+    if (!t) return;
+    if (t.hasAttribute("data-toggle")) S.open = !S.open;
+    else if (t.dataset.mode) S.mode = t.dataset.mode;
+    else if (t.dataset.method) S.method = t.dataset.method;
+    else if (t.hasAttribute("data-power")) S.power = !S.power;
+    else if (t.hasAttribute("data-burst")) { burstPuff(); return; }
+    else { const key = t.closest("[data-num]").dataset.num; S[key] = Math.max(1, S[key] + Number(t.dataset.d)); }
+    renderAll();
+  });
+  liveHost.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-toggle].tile,[data-power]")) { e.preventDefault(); e.target.click(); }
+    const sl = e.target.closest("[data-slider]");
+    if (sl && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+      e.preventDefault(); const k = sl.dataset.slider; const max = k === "output" ? 100 : 600; const step = k === "output" ? 5 : 10;
+      S[k] = Math.min(max, Math.max(0, S[k] + (e.key === "ArrowRight" ? step : -step))); renderLive();
+      document.querySelector(`[data-slider="${k}"]`)?.focus();
+    }
+  });
+  liveHost.addEventListener("pointerdown", (e) => {
+    const dm = e.target.closest("[data-deadman]");
+    if (dm) {
+      e.preventDefault(); S.deadman = true; renderAll();
+      const up = () => { S.deadman = false; renderAll(); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); };
+      window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
+      return;
+    }
+    const sl = e.target.closest("[data-slider]");
+    if (!sl) return;
+    const k = sl.dataset.slider; const max = k === "output" ? 100 : 600; const step = k === "output" ? 5 : 10;
+    const set = (x) => { const r = sl.getBoundingClientRect(); const p = Math.min(1, Math.max(0, (x - r.left) / r.width)); S[k] = Math.round((p * max) / step) * step;
+      sl.querySelector(".bar").style.width = `calc(14px + ${S[k] / max} * (100% - 14px))`; sl.querySelector(".lbl").textContent = `${k === "output" ? "Output" : "Interval"} ${S[k]} ${k === "output" ? "%" : "s"}`; };
+    set(e.clientX); sl.setPointerCapture?.(e.pointerId);
+    const move = (ev) => set(ev.clientX);
+    const end = () => { sl.removeEventListener("pointermove", move); sl.removeEventListener("pointerup", end); renderAll(); };
+    sl.addEventListener("pointermove", move); sl.addEventListener("pointerup", end);
+  });
+
+  // ---- Fog (a light version of the card's particle fog) ----
+  let parts = []; let raf = 0; let puffUntil = 0;
+  const burstPuff = () => { puffUntil = performance.now() + 900; if (!document.querySelector("#liveCard canvas.fog")) { const cv = document.createElement("canvas"); cv.className = "fog"; document.getElementById("liveCard").prepend(cv); } startFog(); };
+  function startFog() { if (!raf) raf = requestAnimationFrame(stepFog); }
+  function stepFog(t) {
+    raf = 0;
+    const card = document.getElementById("liveCard"); const cv = card?.querySelector("canvas.fog");
+    if (!cv) { parts = []; return; }
+    const icon = card.querySelector(".icon"); const cr = card.getBoundingClientRect(); const ir = icon.getBoundingClientRect();
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    if (cv.width !== Math.round(cr.width * dpr)) { cv.width = Math.round(cr.width * dpr); cv.height = Math.round(cr.height * dpr); }
+    const x = cv.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, cr.width, cr.height);
+    const ox = ir.left - cr.left + ir.width / 2; const oy = ir.top - cr.top + ir.height / 2;
+    const v = view(S.machine, S.mode);
+    if (v.fogging || t < puffUntil) for (let i = 0; i < 2 + Math.round(S.output / 50); i++) {
+      const a = -0.4 + Math.random() * 0.8; const sp = (0.8 + Math.random() * 1.3) * cr.width / 330;
+      parts.push({ x: ox, y: oy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.3, age: 0, life: 360 + Math.random() * 200, r0: 3, rmax: 34 + Math.random() * 26 });
+    }
+    const dark = S.style === "brand" || getComputedStyle(document.documentElement).colorScheme === "dark";
+    const rgb = dark ? "236,240,255" : "140,150,175";
+    parts = parts.filter((q) => ++q.age < q.life);
+    for (const q of parts) {
+      const u = q.age / q.life; q.x += q.vx; q.y += q.vy; q.vx *= 0.995; q.y += (oy - q.y) * 0.004;
+      const r = q.r0 + (q.rmax - q.r0) * Math.pow(u, 0.45); const a = 0.05 * Math.min(1, u * 8) * Math.pow(1 - u, 1.6);
+      const g = x.createRadialGradient(q.x, q.y, 0, q.x, q.y, r); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`);
+      x.fillStyle = g; x.beginPath(); x.arc(q.x, q.y, r, 0, Math.PI * 2); x.fill();
+    }
+    if (parts.length || v.fogging || t < puffUntil) raf = requestAnimationFrame(stepFog);
+  }
+  // Blinking LEDs (offline and calibration)
+  setInterval(() => {
+    const card = document.getElementById("liveCard"); if (!card) return;
+    const v = view(S.machine, S.mode); if (v.available && !v.cal) return;
+    const blink = Math.floor(performance.now() / 250) % 2 === 1;
+    const y = card.querySelector('[data-led="yellow"]'); if (y) y.style.setProperty("--b", blink ? 1 : 0);
+  }, 125);
+
+  // ---- Explanation beside the live card ----
+  function renderExplain() {
+    const p = proposed();
+    document.getElementById("explain").innerHTML = p ? `
+      <h3>Proposed 0.5.0</h3>
+      <ul>
+        <li><span class="diff keep">Same</span> Tile card underneath: name, state, icon tap, hold, State content, every tile option.</li>
+        <li><span class="diff keep">Same</span> Icon color from the controller's LEDs; the LED feature; tap to show or hide; fog effect; wind; Brand style.</li>
+        <li><span class="diff">New</span> Mode and Output Method are Home Assistant's segmented control. The selected button takes the card's color; the mode's own color lives in the letter on the icon.</li>
+        <li><span class="diff">New</span> Numbers, sliders and Power are Home Assistant's <code>numeric-input</code> and <code>toggle</code> features, embedded.</li>
+        <li><span class="diff">New</span> Burst and Deadman are Home Assistant's control buttons. Deadman still fogs only while held.</li>
+        <li><span class="diff">New</span> Status badge on the icon: controller offline, no Zero lead, or firmware update. Try <i>Controller offline</i>, <i>Ready, no Zero lead</i> and <i>Heating</i> (where the mock shows an update).</li>
+        <li><span class="diff">New</span> Feature layout, collapse and editor code shared with the xTool card.</li>
+      </ul>` : `
+      <h3>Today, 0.4.2</h3>
+      <ul>
+        <li>The controls are the card's own drawings of Home Assistant's controls: number buttons, slider, dropdown menu, segmented buttons, power switch.</li>
+        <li>The selected Mode button is tinted in the mode's color (M green, T yellow, C red).</li>
+        <li>Nothing on the icon says the controller is offline or the Zero lead is missing: the LEDs show it, and Output Method and Output disappear.</li>
+        <li>Feature layout and collapse are this card's own code, separate from the xTool card's.</li>
+      </ul>
+      <p class="small muted" style="margin-top:10px">Your real 0.4.2 card is untouched in Home Assistant for side-by-side and regression testing.</p>`;
+  }
+
+  // ---- Dashboard gallery ----
+  function renderDashboard() {
+    const states = [["off", "Manual", "Off"], ["heating", "Timer", "Heating"], ["ready", "Timer", "Ready"], ["fogging", "Timer", "Timer fogging"],
+      ["cal", "Manual", "Calibration, your turn"], ["nozero", "Continuous", "Ready, no Zero lead"], ["offline", "Timer", "Controller offline"]];
+    document.getElementById("dashboard").innerHTML = states.map(([m, mode, label]) => `<div>${cardHtml(m, mode, { mini: true })}<p class="cap">${label}</p></div>`).join("");
+  }
+
+  // ---- Badges ----
+  function renderBadges() {
+    const items = [
+      [`<span class="modeletter" style="position:static;--mode-color:var(--green-color)">M</span> <span class="modeletter" style="position:static;--mode-color:var(--yellow-color)">T</span> <span class="modeletter" style="position:static;--mode-color:var(--red-color)">C</span>`,
+        "Mode letter", "Bottom right, while the machine is on. Unchanged. Option: Mode badge.", true],
+      [`<span class="badge" style="position:static;--badge-color:var(--red-color)">${B.offline}</span>`, "Controller offline",
+        "Home Assistant cannot reach the controller. Matches the yellow LED blinking."],
+      [`<span class="badge" style="position:static;--badge-color:var(--orange-color)">${B.zero}</span>`, "No Zero lead",
+        "Zero-Cross Signal is not Connected, so Output Method and Output are hidden. Explains why they are gone."],
+      [`<span class="badge" style="position:static;--badge-color:var(--primary-color)">${B.update}</span>`, "Firmware update",
+        "Only when the device has an ESPHome update entity (ESPHome Device Builder add-on). Tapping the icon opens more-info as usual."],
+      [`<span class="badge" style="position:static;--badge-color:var(--amber-color)">${B.weak}</span>`, "Weak WiFi (optional)",
+        "Under a set WiFi Signal, for example -80 dBm. Off by default; say if you want it."],
+    ];
+    document.getElementById("badges").innerHTML = items.map(([g, t, d, same]) =>
+      `<div class="panel"><div style="flex:none;display:flex;gap:6px;align-items:center;min-width:40px">${g}</div><div><h3>${t} <span class="diff${same ? " keep" : ""}">${same ? "Same" : "New"}</span></h3><p class="small muted">${d}</p></div></div>`).join("");
+  }
+
+  // ---- Controls table ----
+  function renderControls() {
+    const rows = [
+      ["Mode, Output Method as buttons", "Own segmented buttons (<code>.cs</code>)", "<code>ha-control-select</code>, as the climate and fan mode features use", "Same look; keyboard, focus and RTL from Home Assistant. Selected color is the card's, not the mode's."],
+      ["Mode, Output Method as dropdown", "Own floating menu (<code>showMenu</code>)", "Core <code>select-options</code> feature (<code>ha-control-select-menu</code>)", "Home Assistant's menu, so it matches every other dropdown and works on phones the same way."],
+      ["Timer Duration, Interval, Burst Duration, Output", "Own number buttons and slider", "Core <code>numeric-input</code> feature (buttons or slider), embedded for each entity", "Home Assistant's number entry, units and step. Core shows no caption under the value; see note 2."],
+      ["Power", "Own switch drawn as the Toggle feature", "Core <code>toggle</code> feature for the Power switch", "Identical behavior to any tile card's Toggle."],
+      ["Burst, Deadman", "Own buttons", "<code>ha-control-button</code> in <code>ha-control-button-group</code>", "Deadman's hold-to-fog heartbeat stays the card's own code."],
+      ["LEDs", "Own feature", "Own feature (nothing in Home Assistant draws LEDs)", "Unchanged."],
+    ];
+    document.getElementById("controls").innerHTML = `<thead><tr><th>Control</th><th>0.4.2</th><th>Proposed</th><th>What you notice</th></tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody>`;
+  }
+
+  // ---- Editor ----
+  function renderEditor() {
+    const opt = (t, h, on, isNew) => `<div class="row-opt${isNew ? " new" : ""}"><div class="t">${t}${h ? `<small>${h}</small>` : ""}</div><span class="tg${on ? " on" : ""}" aria-hidden="true"></span></div>`;
+    const feat = (name, sub, isNew) => `<div class="fitem${isNew ? " new" : ""}">${svg(P.drag)}<div class="grow">${name}<small>${sub}</small></div></div>`;
+    document.getElementById("editor").innerHTML = `
+      <div class="field"><small>Device</small>Fog Machine</div>
+      <details class="xp" open><summary>${svg(P.tune)}Content</summary><div class="body">
+        <div class="field"><small>Name</small>Device name</div>
+        <div class="field"><small>State content</small>State · Last changed · WiFi Signal</div>
+        <div class="field"><small>Icon tap behavior</small>More info</div>
+      </div></details>
+      <details class="xp" open><summary>${svg(P.dots)}Features</summary><div class="body"><div class="flist">
+        ${feat("Fog Machine LEDs", "Red, Blue, Green, Yellow, White")}
+        ${feat("Toggle", "Core feature, for the Power switch", true)}
+        ${feat("Fog Machine mode", "Buttons, icons")}
+        ${feat("Fog Machine manual", "Burst, Deadman, Burst Duration")}
+        ${feat("Fog Machine timer", "Duration as buttons, Interval as slider")}
+        ${feat("Fog Machine output method", "Buttons, icons")}
+        ${feat("Fog Machine output", "Slider")}
+      </div><div class="field"><small>Features position</small>Inline</div></div></details>
+      <details class="xp" open><summary>${svg(P.dots)}Fog Machine</summary><div class="body">
+        <div class="field"><small>Style</small>Brand</div>
+        <div class="field"><small>Features style</small>Console</div>
+        ${opt("Collapsible", "A tap on the card shows or hides the features.", true, true)}
+        ${opt("Expanded at load", "", false, true)}
+        ${opt("Expand when powered on", "", true, true)}
+        ${opt("Collapse when powered off", "", true, true)}
+        ${opt("Active mode features only", "Only the features for the current mode.", true)}
+        ${opt("Mode badge", "M, T or C on the icon.", true)}
+        ${opt("Status badge", "Controller offline, no Zero lead, firmware update.", true, true)}
+        <details class="xp"><summary>${svg(P.fog)}Fog</summary><div class="body">${opt("Fog effect", "", true)}<div class="field"><small>Opacity</small>100 %</div><div class="field"><small>Text</small>Color</div></div></details>
+        <details class="xp"><summary>${svg(P.wind)}Wind</summary><div class="body"><div class="field"><small>Wind direction</small>weather.home</div><div class="field"><small>Machine direction</small>270</div></div></details>
+      </div></details>`;
+    document.getElementById("editorNotes").innerHTML = `
+      <h3>What changes in the editor</h3>
+      <ul>
+        <li><span class="diff">New</span> <b>Expanded</b> becomes <b>Expanded at load</b>, and <b>Collapsible</b>, <b>Expand when powered on</b> and <b>Collapse when powered off</b> join it, as on the xTool card.</li>
+        <li><span class="diff">New</span> <b>Chevron</b> goes away as an option: it shows whenever the card is collapsible, as on the xTool card. Say if you want to keep the option.</li>
+        <li><span class="diff">New</span> <b>Fog Machine power</b> becomes Home Assistant's own <b>Toggle</b> feature, offered because the device has a Power switch.</li>
+        <li><span class="diff">New</span> Saved YAML keeps only what differs from the defaults.</li>
+        <li><span class="diff keep">Same</span> Device picker, the tile card's own editor, the Fog and Wind panels.</li>
+      </ul>
+      <p class="small muted">Dashed outlines mark new options.</p>`;
+  }
+
+  // ---- Notes ----
+  function renderNotes() {
+    const notes = [
+      "Mode color: with Home Assistant's segmented control, the selected Mode button takes the card's color (blue when Ready, green while fogging). The mode's own color stays on the icon letter. Keep that, or keep the mode-colored selection by restyling the core control?",
+      "Captions: Home Assistant's numeric-input shows the value only. Today the card adds Timer Duration or Interval under the value so the two cannot be mixed up. Options: (1) drop captions and rely on the active-mode layout; (2) keep a caption under the core control; (3) show the name inside the value (\"Interval 60 s\"), as the slider mock does.",
+      "Status badge priority: offline, then no Zero lead, then firmware update. Add weak WiFi?",
+      "Firmware update badge: firmware 0.1.0 creates no update entity. The badge only shows if the ESPHome Device Builder add-on provides one. Keep it, or drop it until the firmware has one?",
+      "Brand style: today the port picture is the Hurricane 1600's. Read the device's Make and Model so other machines get a plain icon until they have a drawing?",
+      "Calibration: the card shows only \"your turn\" from Status. Add a Calibration feature (Start, Next, Abort, Apply, Scale Reading), or leave calibration to the device page?",
+      "Old Home Assistant registry entries: Fogging, Countdown and Zero on the Fog Machine device are not created by firmware 0.1.0. Once the controller is back online, confirm and delete them.",
+      "Build approach (TS + Lit + Rollup, or the single hand-written file) is decided before round 2. These mockups do not depend on it.",
+    ];
+    document.getElementById("notes").innerHTML = notes.map((n) => `<li>${n}</li>`).join("");
+  }
+
+  // ---- Toolbar ----
+  function syncToolbar() {
+    document.querySelectorAll(".seg[data-key]").forEach((seg) => {
+      const key = seg.dataset.key;
+      const cur = key === "theme" ? (S.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) : S[key];
+      seg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === cur)));
+    });
+    document.getElementById("machine").value = S.machine;
+    if (S.theme) document.documentElement.dataset.theme = S.theme; else delete document.documentElement.dataset.theme;
+    document.documentElement.dataset.shape = S.shape;
+  }
+  document.querySelector(".toolbar").addEventListener("click", (e) => {
+    const b = e.target.closest(".seg button"); if (!b) return;
+    S[b.closest(".seg").dataset.key] = b.dataset.v; save(); renderAll();
+  });
+  document.getElementById("machine").addEventListener("change", (e) => { S.machine = e.target.value; renderAll(); });
+
+  function renderAll() { syncToolbar(); renderLive(); renderExplain(); renderDashboard(); renderBadges(); renderControls(); renderEditor(); renderNotes(); }
+  renderAll();
+})();
+</script>

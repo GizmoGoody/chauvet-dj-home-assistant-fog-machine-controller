@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>body{background:#111;color:#eee;font-family:Roboto,sans-serif;--primary-text-color:#e1e1e1;--secondary-text-color:#9b9b9b;--disabled-color:#6f6f6f;--card-background-color:#1c1c1c}#host{width:440px;margin:20px}</style>
+<!-- Smoke test for the development build (dist/fog-machine-card-next.js).
+     Run: chrome --headless --dump-dom tests/card/next.html, then read #report. -->
+<script>
+// makeHass from stand-ins.js, without its element stand-ins (those fit 0.4.2's feature API)
+window.makeHass = (over = {}) => {
+  const dev = "dev_fog", ctl = "dev_ctl";
+  const S = (id, state, attributes = {}) => [id, { entity_id: id, state, attributes, last_changed: new Date().toISOString() }];
+  const states = Object.fromEntries([
+    S("sensor.fog_machine_status", over.status ?? "Ready"),
+    S("select.fog_machine_mode", over.mode ?? "Timer", { options: ["Manual", "Timer", "Continuous"] }),
+    S("select.fog_machine_output_method", "Volumetric", { options: ["Volumetric", "Stroke", "Phase"] }),
+    S("number.fog_machine_output", "100", { min: 10, max: 100, step: 5, unit_of_measurement: "%" }),
+    S("number.fog_machine_timer_duration", "1.0", { min: 0.5, max: 15, step: 0.5, unit_of_measurement: "s" }),
+    S("number.fog_machine_timer_interval", "180", { min: 10, max: 300, step: 5, unit_of_measurement: "s" }),
+    S("number.fog_machine_manual_burst_duration", "3.0", { min: 0.5, max: 15, step: 0.5, unit_of_measurement: "s" }),
+    S("button.fog_machine_manual_burst", "unknown"),
+    S("button.fog_machine_manual_deadman_heartbeat", "unknown"),
+    S("binary_sensor.fog_machine_powered", "on"),
+    S("binary_sensor.fog_machine_ready", "on"),
+    S("binary_sensor.fog_machine_heater", "off"),
+    S("binary_sensor.fog_machine_zero_cross_signal", over.zero ?? "on"),
+    S("switch.fog_machine_power", "on"),
+    S("sensor.fog_machine_controller_wifi_signal", "-58", { unit_of_measurement: "dBm" }),
+    S("select.fog_machine_controller_led_test", "Off", { options: ["Off", "All On"] }),
+    S("number.fog_machine_controller_led_brightness", "100"),
+  ]);
+  const entities = Object.fromEntries(Object.keys(states).map((id) => [id, { entity_id: id, device_id: id.includes("controller") ? ctl : dev }]));
+  const hass = {
+    states, entities, calls: [],
+    devices: { [dev]: { id: dev, name: "Fog Machine", via_device_id: ctl }, [ctl]: { id: ctl, name: "Fog Machine Controller" } },
+    themes: { darkMode: true },
+    callService(domain, service, data) { hass.calls.push({ domain, service, data }); return Promise.resolve(); },
+    callWS() { return Promise.resolve({}); },
+  };
+  return hass;
+};
+
+// Stand-ins with Home Assistant's property API: hui-card-feature creates its
+// element once from its first feature config, as the real one does.
+class Base extends HTMLElement { constructor() { super(); this.attachShadow({ mode: "open" }); } }
+customElements.define("ha-tile-container", class extends Base {
+  constructor() { super(); this.shadowRoot.innerHTML = `<div class="row"><div class="content"><slot name="icon"></slot><slot name="info"></slot></div><slot name="features-inline"></slot></div><slot name="features"></slot>`; }
+});
+customElements.define("ha-tile-icon", class extends Base { constructor() { super(); this.shadowRoot.innerHTML = `<div class="container" style="width:36px;height:36px"></div>`; } });
+customElements.define("ha-tile-info", class extends Base { constructor() { super(); this.shadowRoot.innerHTML = `<slot name="primary"></slot><slot name="secondary"></slot>`; } });
+customElements.define("hui-card-feature", class extends Base {
+  set feature(f) { this._f = f; this._r(); }
+  set hass(h) { this._h = h; this._r(); }
+  set context(c) { this._c = c; this._r(); }
+  _r() {
+    if (!this._f || !this._h || !this._c) return;
+    if (!this._el) {
+      const custom = this._f.type.startsWith("custom:");
+      this._el = document.createElement(custom ? this._f.type.slice(7) : "core-feature");
+      if (custom) this._el.setConfig(this._f);
+      this._el.dataset.core = custom ? "" : JSON.stringify({ ...this._f, entity: this._c.entity_id });
+      this.shadowRoot.append(this._el);
+    }
+    this._el.hass = this._h; this._el.context = this._c;
+  }
+});
+customElements.define("core-feature", class extends HTMLElement {});
+customElements.define("hui-card-features", class extends Base {
+  set features(list) { this.shadowRoot.replaceChildren(...list.map((f) => { const e = document.createElement("hui-card-feature"); e.feature = f; return e; })); }
+  set hass(h) { this.shadowRoot.querySelectorAll("hui-card-feature").forEach((e) => { e.hass = h; }); }
+  set context(c) { this.shadowRoot.querySelectorAll("hui-card-feature").forEach((e) => { e.context = c; }); }
+});
+customElements.define("hui-tile-card", class extends Base {
+  setConfig(c) { this.config = c; this._render(); }
+  set hass(h) { this._hass = h; this._render(); }
+  get updateComplete() { return Promise.resolve(true); }
+  _render() {
+    if (!this.config || !this._hass) return;
+    const c = this.config;
+    if (!this._built) {
+      this._built = true;
+      this.shadowRoot.innerHTML = `<div class="card"><ha-tile-container><ha-tile-icon slot="icon"></ha-tile-icon><ha-tile-info slot="info"><span slot="primary" class="primary"></span><span slot="secondary"></span></ha-tile-info></ha-tile-container></div>`;
+      this.shadowRoot.querySelector(".card").addEventListener("click", (ev) => {
+        if (ev.composedPath().some((n) => n.localName === "hui-card-features" || n.localName === "ha-tile-icon")) return;
+        this.dispatchEvent(new CustomEvent("ll-custom", { detail: c.tap_action, bubbles: true, composed: true }));
+      });
+    }
+    const cont = this.shadowRoot.querySelector("ha-tile-container");
+    this.shadowRoot.querySelector(".primary").textContent = typeof c.name === "string" ? c.name : "";
+    const inline = c.features_position === "inline" ? c.features.slice(0, 1) : [];
+    const below = c.features_position === "inline" ? c.features.slice(1) : c.features;
+    const ctx = { entity_id: c.entity };
+    for (const [slot, list] of [["features-inline", inline], ["features", below]]) {
+      let e = cont.querySelector(`[slot="${slot}"]`);
+      if (!list.length) { e?.remove(); continue; }
+      // Like Lit: an element per index, kept while the list changes
+      if (!e) { e = document.createElement("hui-card-features"); e.slot = slot; cont.append(e); }
+      const old = [...e.shadowRoot.querySelectorAll("hui-card-feature")];
+      list.forEach((f, i) => { if (!old[i]) { const n = document.createElement("hui-card-feature"); n.feature = f; e.shadowRoot.append(n); } });
+      old.slice(list.length).forEach((n) => n.remove());
+      e.hass = this._hass; e.context = ctx;
+    }
+  }
+});
+customElements.define("ha-svg-icon", class extends HTMLElement {});
+customElements.define("ha-control-button", class extends HTMLElement {});
+customElements.define("ha-control-button-group", class extends HTMLElement {});
+</script>
+<script type="module">
+import "../../dist/fog-machine-card-next.js";
+const errors = [];
+addEventListener("error", (e) => errors.push(e.message));
+const results = [];
+const check = (name, ok, detail = "") => results.push(`${ok ? "ok  " : "FAIL"} ${name}${detail ? `: ${detail}` : ""}`);
+const tick = () => new Promise((r) => setTimeout(r, 50));
+const cells = (card) => {
+  const tile = card.shadowRoot.querySelector("hui-tile-card");
+  const slot = (s) => [...(tile.shadowRoot.querySelector(`[slot="${s}"]`)?.shadowRoot.querySelectorAll("hui-card-feature") ?? [])];
+  return { tile, inline: slot("features-inline"), below: slot("features") };
+};
+const inner = (cell) => cell.shadowRoot.firstElementChild;
+
+try {
+  const hass = makeHass();
+  const card = document.createElement("fog-machine-card-next");
+  card.setConfig(customElements.get("fog-machine-card-next").getStubConfig(hass));
+  card.hass = hass;
+  document.getElementById("host").append(card);
+  await tick(); await card.updateComplete; await tick();
+
+  let c = cells(card);
+  check("tile card created", Boolean(c.tile));
+  check("first feature inline (LEDs in the header's right half)", c.inline.length === 1 && inner(c.inline[0])?.localName === "fog-machine-next-leds");
+  check("features hidden until a tap", c.below.length === 0);
+
+  card.shadowRoot.querySelector("hui-tile-card").shadowRoot.querySelector(".primary").click();
+  await tick(); await card.updateComplete; await tick();
+  c = cells(card);
+  const types = c.below.map((cell) => inner(cell)?.localName);
+  check("a tap shows the features", c.below.length > 0, types.join(", "));
+  check("Manual hidden in Timer mode", !types.includes("fog-machine-next-manual"));
+  const timer = c.below.filter((cell) => inner(cell)?.localName === "fog-machine-next-timer");
+  check("Timer split into Duration and Interval", timer.length === 2);
+  check("Duration and Interval share a row", timer.every((cell) => cell.style.gridColumn === ""));
+  const mode = c.below.find((cell) => inner(cell)?.localName === "fog-machine-next-mode");
+  const core = (cell) => JSON.parse(inner(cell).shadowRoot.querySelector("hui-card-feature")?.shadowRoot.querySelector("core-feature")?.dataset.core ?? "null");
+  check("Mode is Home Assistant's select-options as buttons", JSON.stringify(core(mode)) === JSON.stringify({ type: "select-options", style: "buttons", entity: "select.fog_machine_mode" }));
+  check("Mode buttons take the full width", mode.style.gridColumn === "1 / -1");
+  check("Duration is Home Assistant's numeric-input", core(timer[0])?.type === "numeric-input" && core(timer[0])?.entity === "number.fog_machine_timer_duration");
+  const power = c.below.find((cell) => inner(cell)?.localName === "fog-machine-next-power");
+  check("Power is Home Assistant's toggle", core(power)?.type === "toggle" && core(power)?.entity === "switch.fog_machine_power");
+
+  // No Zero lead: Output Method and Output leave the card
+  const noZero = makeHass({ zero: "off" });
+  card.hass = noZero;
+  await tick(); await card.updateComplete; await tick();
+  const left = cells(card).below.map((cell) => inner(cell)?.localName);
+  check("no Zero lead hides Output Method and Output", !left.includes("fog-machine-next-output") && !left.includes("fog-machine-next-output-method"), left.join(", "));
+
+  // Mode change to Manual: Manual's controls appear
+  const manual = makeHass({ mode: "Manual" });
+  card.hass = manual;
+  await tick(); await card.updateComplete; await tick();
+  const m = cells(card).below.map((cell) => inner(cell)?.localName);
+  check("Manual mode shows Manual, not Timer", m.includes("fog-machine-next-manual") && !m.includes("fog-machine-next-timer"), m.join(", "));
+  check("the released card is not touched", !customElements.get("fog-machine-card"));
+} catch (err) {
+  errors.push(String(err?.stack ?? err));
+}
+const report = document.getElementById("report");
+report.textContent = [...results, ...errors.map((e) => `ERROR ${e}`)].join("\n");
+report.dataset.result = errors.length || results.some((r) => r.startsWith("FAIL")) ? "fail" : "pass";
+</script>
+</head><body><div id="host"></div><pre id="report" data-result="running"></pre></body></html>
