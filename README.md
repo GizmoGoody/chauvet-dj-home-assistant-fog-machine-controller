@@ -517,7 +517,7 @@ The LEDs mirror the controller's, at its LED Brightness and trims. While Home As
 
 - **Dashboard:** the [Dashboard card](#dashboard-card). Without it, [`homeassistant/fog-button-card.yaml`](homeassistant/fog-button-card.yaml) is a single button (needs `custom:button-card` from HACS): tap for a burst; press and hold for deadman fog.
 - **Recorder exclusions:** [`homeassistant/recorder.yaml`](homeassistant/recorder.yaml) keeps fast-changing entities out of history and the logbook.
-- **Machine power (optional):** if the machine is on a smart plug, create a **Template switch** helper named **Power** with the plug's on/off actions, set its state to the **Powered** entity (`binary_sensor.fog_machine_powered`), and assign it to the Fog Machine device. After the plug turns on, the machine takes 30–60 seconds to put 5 V on its remote port, so Powered, and the Power switch with it, stays Off until then (measured on a Hurricane 1600).
+- **Machine power (optional):** if the machine is on a smart plug, create a **Template switch** helper named **Power** with the plug's on/off actions, set its state to the **Powered** entity (`binary_sensor.fog_machine_powered`), and assign it to the Fog Machine device. After the plug turns on, the machine takes 30 or 60 seconds to put 5 V on its remote port, so Powered, and the Power switch with it, stays Off until then (measured on a Hurricane 1600).
 - **Entity IDs:** the files use the IDs a fresh install of 0.1.0 creates. If you upgraded from an earlier build, Home Assistant keeps your old IDs; adjust the files to match.
 
 ### Feature requests
