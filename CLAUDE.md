@@ -6,7 +6,7 @@ ESPHome controller (Seeed XIAO ESP32-S3) for a Chauvet DJ Hurricane 1600 fog mac
 
 ## Read first
 
-1. This repo: `README.md`, `firmware/`, `homeassistant/`, `src/` (dashboard card 0.5.0, TypeScript + Lit, built with Rollup; a wrapped tile card with `custom:fog-machine-*` features; `npm run build` makes the `-next` test build, `dist/fog-machine-card-next.js`), `dist/fog-machine-card.js` (the 0.5.0 release build, committed by the pre-release workflow), `hardware/` (`.sch` / `.brd`, 30 parts, 50 × 50 mm, placed and routed (Fusion autorouter 2026-11-06; `freerouting.py` is the alternative; checked by `check_board.py`); `render_board.py` previews and checks it; `pcb-checklist.md` tracks pre-order checks), `docs/`.
+1. This repo: `README.md`, `firmware/`, `homeassistant/`, `src/` (dashboard card 0.5.0, TypeScript + Lit, built with Rollup; a wrapped tile card with `custom:fog-machine-*` features; `npm run build` makes the `-next` test build, `dist/fog-machine-card-next.js`), `dist/fog-machine-card.js` (an older release build; the Marketplace installs the pre-release asset), `hardware/` (`.sch` / `.brd`, 30 parts, 50 × 50 mm, placed and routed (Fusion autorouter 2026-11-06; `freerouting.py` is the alternative; checked by `check_board.py`); `render_board.py` previews and checks it; `pcb-checklist.md` tracks pre-order checks), `docs/`.
 2. **Findings Log** (Claude Docs): https://claude.ai/artifact/5Sn3kTdLt2LpT6ntSge2MV
    - Read the **Findings (0.1.0)** tab only. **Archive** is the old development log, kept word for word; don't read or edit it.
    - Findings holds every current measurement, decision, the 0.1.0 schematic, PCB requirements P1–P6, open items, and the Publishing inputs Log.
@@ -30,7 +30,7 @@ ESPHome controller (Seeed XIAO ESP32-S3) for a Chauvet DJ Hurricane 1600 fog mac
 - **One global Output level** for every mode, default 100%. Never per-mode.
 - **License:** PolyForm Noncommercial 1.0.0 (code) + CC BY-NC-SA 4.0 (hardware, docs, images). Only the owner may use this commercially.
 - **Nothing on the owner's laptop.** Everything lives in this repo or in the Claude artifacts.
-- **The repo is private** until the owner says otherwise.
+- **The repo is public** (owner's decision, 2026-12-14). Never commit secrets: tokens, passwords and the owner's own device config stay out of it.
 
 ## How the owner works
 
@@ -43,11 +43,11 @@ ESPHome controller (Seeed XIAO ESP32-S3) for a Chauvet DJ Hurricane 1600 fog mac
 
 ## Environment
 
-- Single branch: commit and push straight to `main` until the repo goes public. Don't leave extra branches or open PRs.
+- Single branch: commit and push straight to `main`. Don't leave extra branches or open PRs.
 - The session proxy blocks tag pushes and release creation. The owner creates releases from GitHub's Releases page on `main`; the next baseline release comes when the boards are ordered. The README's `releases/tag/v0.1.0` links are dead until then.
 - Don't put model names or IDs in commits, code, or docs.
 - Check the firmware with a local test config that `!include`s the package files (the real device config fetches from GitHub): `esphome config`, and `esphome compile` before pushing, with and without `fluid-gauge.yaml` (copy `secrets.example.yaml` to `secrets.yaml` first; never commit it). ESPHome isn't installed by default; the system pip can't build it, so use a venv: `python3 -m venv esp && esp/bin/pip install -U pip setuptools wheel && esp/bin/pip install esphome`.
-- **Dashboard card releases:** `.github/workflows/card-prerelease.yaml` builds the release build from `src/` and publishes it as a pre-release `v0.5.0-alpha.N` (asset `fog-machine-card.js`) on every push to `main` that changes the card. It also commits that build to `main` as `dist/fog-machine-card.js`; the repo is private, so the owner downloads it with Home Assistant's Update Fog Machine Card script (`homeassistant/fog-machine-card-update.yaml`, read-only token), not the Marketplace.
+- **Dashboard card releases:** `.github/workflows/card-prerelease.yaml` builds the release build from `src/` and publishes it as a pre-release `v0.5.0-alpha.N` (asset `fog-machine-card.js`) on every push to `main` that changes the card. The owner installs it from the Marketplace with Pre-release on (the repo is public, so the Marketplace can see it). `hacs.json` names the asset.
 - **Firmware updates (from 2026-12-14):** the Firmware updates session changes the package files, compiles them and pushes to `main`; the owner installs from ESPHome Builder (the device config fetches the packages, `refresh: 0s`). Versions go up per change (0.2.3, 0.2.4, …), with no other suffix, in `core.yaml`'s project version. The core package must work without the fluid packages. ESPHome 2026.11+ needs `relation: via` on each sub-device. The owner's own device config keeps the static IP block active and his GitHub token; the repo copy is generic.
 
 ## Open items (not started)
