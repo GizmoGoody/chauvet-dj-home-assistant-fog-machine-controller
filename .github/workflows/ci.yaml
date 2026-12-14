@@ -1,0 +1,42 @@
+# Checks the dashboard card: typecheck, unit tests, both builds, and the
+# browser test page against the development build. Runs on card changes
+# outside main and on pull requests; the pre-release workflow runs it too,
+# before it publishes.
+name: CI
+
+on:
+  push:
+    branches-ignore: [main]
+    paths: ["src/**", "tests/**", "package.json", "package-lock.json", "rollup.config.mjs", "tsconfig.json", "vitest.config.ts"]
+  pull_request:
+    paths: ["src/**", "tests/**", "package.json", "package-lock.json", "rollup.config.mjs", "tsconfig.json", "vitest.config.ts"]
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build
+        run: npm run build && npm run build:release
+
+      - name: Browser tests
+        run: npm run test:browser

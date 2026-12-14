@@ -9,7 +9,9 @@
     "build": "rollup -c --environment NEXT",
     "build:release": "rollup -c",
     "watch": "rollup -c -w --environment NEXT",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:browser": "python3 tests/card/run.py"
   },
   "dependencies": {
     "lit": "3.3.1"
@@ -21,6 +23,7 @@
     "@rollup/plugin-typescript": "12.3.0",
     "rollup": "4.52.5",
     "tslib": "2.8.1",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "vitest": "^3.2.4"
   }
 }

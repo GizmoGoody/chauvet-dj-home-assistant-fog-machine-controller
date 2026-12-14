@@ -3,7 +3,7 @@
 # switch on) offers it as an update. The Marketplace only sees a new version
 # when a new release tag is published, so each run gets its own tag:
 # v<package.json version>-alpha.<N>, N one more than the newest alpha of that version.
-# The asset is the release build (custom:fog-machine-card), named as in hacs.json.
+# CI (typecheck, unit and browser tests) passes first. The asset is the release build (custom:fog-machine-card), named as in hacs.json.
 name: Card pre-release
 
 on:
@@ -25,7 +25,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  ci:
+    uses: ./.github/workflows/ci.yaml
+
   release:
+    needs: ci
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -43,7 +47,6 @@ jobs:
           last="$(gh api "repos/${GITHUB_REPOSITORY}/releases" --paginate --jq '.[].tag_name' | sed -n "s/^v${base}-alpha\.\([0-9]*\)$/\1/p" | sort -n | tail -1)"
           version="${base}-alpha.$(( ${last:-0} + 1 ))"
           npm ci --no-audit --no-fund
-          npm run typecheck
           VERSION="${version}" npm run build:release
           grep -q "${version}" dist/fog-machine-card.js
           echo "version=${version}" >> "$GITHUB_OUTPUT"
