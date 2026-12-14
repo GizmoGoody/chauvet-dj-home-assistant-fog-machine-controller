@@ -2,7 +2,7 @@
 # changes on main, so the Marketplace (with the repository's Pre-release
 # switch on) offers it as an update. The Marketplace only sees a new version
 # when a new release tag is published, so each run gets its own tag:
-# v<package.json version>-next.<run number + 1> (next.1 was published by hand).
+# v<package.json version>-alpha.<N>, N one more than the newest alpha of that version.
 # The asset is the release build (custom:fog-machine-card), named as in hacs.json.
 name: Card pre-release
 
@@ -37,9 +37,12 @@ jobs:
 
       - name: Build
         id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           base="$(node -p "require('./package.json').version")"
-          version="${base}-next.$((GITHUB_RUN_NUMBER + 1))"
+          last="$(gh api "repos/${GITHUB_REPOSITORY}/releases" --paginate --jq '.[].tag_name' | sed -n "s/^v${base}-alpha\.\([0-9]*\)$/\1/p" | sort -n | tail -1)"
+          version="${base}-alpha.$(( ${last:-0} + 1 ))"
           npm ci --no-audit --no-fund
           npm run typecheck
           VERSION="${version}" npm run build:release
