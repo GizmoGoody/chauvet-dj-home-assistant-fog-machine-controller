@@ -105,6 +105,7 @@ customElements.define("hui-tile-card", class extends Base {
 customElements.define("ha-svg-icon", class extends HTMLElement {});
 customElements.define("ha-control-button", class extends HTMLElement { constructor() { super(); this.attachShadow({ mode: "open" }).innerHTML = `<button class="button"><slot></slot></button>`; } });
 customElements.define("ha-control-button-group", class extends HTMLElement {});
+customElements.define("ha-control-select", class extends HTMLElement { constructor() { super(); this.attachShadow({ mode: "open" }).innerHTML = `<div class="container"></div>`; } });
 </script>
 <script type="module">
 import "../../dist/fog-machine-card-next.js";
@@ -144,8 +145,17 @@ try {
   check("Duration and Interval share a row", timer.every((cell) => cell.style.gridColumn === ""));
   const mode = c.below.find((cell) => inner(cell)?.localName === "fog-machine-next-mode");
   const core = (cell) => JSON.parse(inner(cell).shadowRoot.querySelector("hui-card-feature")?.shadowRoot.querySelector("core-feature")?.dataset.core ?? "null");
-  check("Mode is Home Assistant's select-options as buttons", JSON.stringify(core(mode)) === JSON.stringify({ type: "select-options", style: "buttons", entity: "select.fog_machine_mode" }));
-  check("Mode buttons take the full width", mode.style.gridColumn === "1 / -1");
+  const select = inner(mode).shadowRoot.querySelector("ha-control-select");
+  check("Mode is Home Assistant's control-select buttons", Boolean(select) && select.value === "Timer");
+  check("Mode buttons are icons only, as configured", select?.hasAttribute("hide-option-label") && select.options.every((o) => o.path));
+  check("icons-only Mode takes half the width, so Power shares its row", mode.style.gridColumn === "" && c.below.find((cell) => inner(cell)?.localName === "fog-machine-next-power").style.gridColumn === "");
+  check("the selected mode's icon takes its color while the machine is on", /--fm-option-icon-color: var\(--yellow-color/.test(select?.getAttribute("style") ?? ""), select?.getAttribute("style"));
+  select.dispatchEvent(new CustomEvent("value-changed", { detail: { value: "Manual" } }));
+  check("choosing a mode selects it", JSON.stringify(hass.calls.at(-1)) === JSON.stringify({ domain: "select", service: "select_option", data: { entity_id: "select.fog_machine_mode", option: "Manual" } }));
+  const durationFeature = inner(timer[0]).shadowRoot.querySelector("hui-card-feature");
+  check("Duration has its caption", durationFeature?.style.getPropertyValue("--fm-caption").trim() === '"Duration"', durationFeature?.getAttribute("style"));
+  const intervalFeature = inner(timer[1]).shadowRoot.querySelector("hui-card-feature");
+  check("a slider has no caption", intervalFeature?.style.getPropertyValue("--fm-caption").trim() === "");
   check("Duration is Home Assistant's numeric-input", core(timer[0])?.type === "numeric-input" && core(timer[0])?.entity === "number.fog_machine_timer_duration");
   const power = c.below.find((cell) => inner(cell)?.localName === "fog-machine-next-power");
   check("Power is Home Assistant's toggle", core(power)?.type === "toggle" && core(power)?.entity === "switch.fog_machine_power");

@@ -8,15 +8,26 @@ import { property, state } from "lit/decorators.js";
 import { keyed } from "lit/directives/keyed.js";
 import { CARD_TYPE, FEATURE_EDITOR_TYPE, ICON } from "../const";
 import type { FeatureConfig, FeatureContext, HomeAssistant } from "../ha";
-import { deviceOf, LED_COLORS, LED_NAMES, ledLevels, machineView, UNAVAILABLE, type MachineRole, type MachineView } from "../machine";
-import { skinConsole } from "./console";
-import { buttonShow, buttonsOf, controlsOf, featureType, ledsOf, numberStyle, selectStyle, type FeatureKind } from "./kinds";
+import { deviceOf, LED_COLORS, LED_NAMES, ledLevels, machineView, MODE_MARKS, UNAVAILABLE, type MachineRole, type MachineView } from "../machine";
+import { decorate } from "./console";
+import { buttonShow, buttonsOf, controlsOf, featureType, ledsOf, numberStyle, selectorShow, selectStyle, type FeatureKind } from "./kinds";
+
+// Captions under number values, so similar controls can't be mixed up; shorter
+// when the card shows only the active mode's features (the mode goes without saying)
+const CAPTIONS: Record<string, string> = { burst_duration: "Burst Duration", duration: "Timer Duration", interval: "Timer Interval", output: "Output" };
+const SHORT_CAPTIONS: Record<string, string> = { burst_duration: "Duration", duration: "Duration", interval: "Interval", output: "Output" };
+// Icons for the selector buttons
+const OPTION_ICONS: Record<string, string> = {
+  Manual: ICON.handPointingUp, Timer: ICON.timerOutline, Continuous: ICON.infinity,
+  Volumetric: ICON.beakerOutline, Stroke: ICON.pump, Phase: ICON.sineWave,
+};
 
 // The Fog Machine card this feature sits in, if any (through shadow roots)
-function cardOf(el: Element): (Element & { featuresStyle?: string }) | null {
+type CardLook = Element & { featuresStyle?: string; activeModeOnly?: boolean };
+function cardOf(el: Element): CardLook | null {
   let node: Node | null = el;
   while (node) {
-    if ((node as Element).localName === CARD_TYPE) return node as Element & { featuresStyle?: string };
+    if ((node as Element).localName === CARD_TYPE) return node as CardLook;
     node = node.parentNode ?? (node as ShadowRoot).host ?? null;
   }
   return null;
@@ -90,7 +101,7 @@ export abstract class FogMachineFeature extends LitElement {
     // Console: Home Assistant's controls as raised keys. They draw after this
     // feature, so the style goes on again once they have.
     const consoleStyle = cardOf(this)?.featuresStyle === "console";
-    const skin = () => this.isConnected && skinConsole(this.renderRoot as ShadowRoot, consoleStyle);
+    const skin = () => this.isConnected && decorate(this.renderRoot as ShadowRoot, consoleStyle);
     skin();
     requestAnimationFrame(skin);
     setTimeout(skin, 250);
@@ -104,11 +115,19 @@ export abstract class FogMachineFeature extends LitElement {
   }
 
   /** A core Home Assistant feature, shown for one of the device's entities */
-  protected core(entityId: string | undefined, feature: FeatureConfig) {
+  protected core(entityId: string | undefined, feature: FeatureConfig, caption = "") {
     if (!entityId || !this.hass?.states[entityId]) return nothing;
     return keyed(`${entityId}|${JSON.stringify(feature)}`, html`<hui-card-feature
       .hass=${this.hass} .context=${contextFor(entityId)} .feature=${feature} .color=${this.color}
+      style=${caption ? `--fm-caption: ${JSON.stringify(caption)}` : ""}
       title=${this.hass.states[entityId].attributes.friendly_name ?? ""}></hui-card-feature>`);
+  }
+
+  /** A number control: Home Assistant's numeric-input, with its caption under the value (buttons only) */
+  protected number(view: MachineView, control: string) {
+    const style = numberStyle(this._config!, control);
+    const caption = style === "buttons" ? (cardOf(this)?.activeModeOnly ? SHORT_CAPTIONS : CAPTIONS)[control] ?? "" : "";
+    return this.core(view.roles[control as MachineRole], { type: "numeric-input", style }, caption);
   }
 
   static override styles: CSSResultGroup = css`
@@ -217,11 +236,30 @@ class FogMachineMode extends FogMachineFeature {
   }
 
   protected roles(): MachineRole[] {
-    return [this.entityRole];
+    return [this.entityRole, "powered"];
   }
 
   protected content(view: MachineView) {
-    return this.core(view.roles[this.entityRole], { type: "select-options", style: selectStyle(this._config!) });
+    const id = view.roles[this.entityRole];
+    if (selectStyle(this._config!) === "dropdown") return this.core(id, { type: "select-options", style: "dropdown" });
+    const s = id ? this.hass!.states[id] : undefined;
+    if (!s) return nothing;
+    const show = selectorShow(this._config!);
+    const options: string[] = s.attributes.options ?? [];
+    // Mode: the selected button takes the mode's color while the machine is on; uncolored while it is off
+    const mark = this.entityRole === "mode" ? (view.powered ? MODE_MARKS[s.state]?.[1] : "var(--disabled-color)") : undefined;
+    const style = mark ? `--control-select-color: ${mark}; --control-select-selected-opacity: .22; --fm-option-text-color: var(--primary-text-color);`
+      + (view.powered ? ` --fm-option-icon-color: ${mark};` : "") : "";
+    const name = this.entityRole === "mode" ? "Mode" : "Output Method";
+    return html`<ha-control-select style=${style} .label=${name} title=${s.attributes.friendly_name ?? name}
+      ?disabled=${s.state === UNAVAILABLE} ?hide-option-label=${!show.labels} .value=${s.state}
+      .options=${options.map((o) => ({ value: o, label: o, ariaLabel: `${name}: ${o}`, ...(show.icons && OPTION_ICONS[o] ? { path: OPTION_ICONS[o] } : {}) }))}
+      @value-changed=${(ev: CustomEvent) => this._select(id!, ev.detail.value)}></ha-control-select>`;
+  }
+
+  private _select(entityId: string, option: string) {
+    this.hass?.callService("select", "select_option", { entity_id: entityId, option })
+      .catch((err) => console.error(`${CARD_TYPE}: select.select_option failed`, err));
   }
 }
 
@@ -234,7 +272,7 @@ class FogMachineOutputMethod extends FogMachineMode {
   }
 
   protected override roles(): MachineRole[] {
-    return ["method", "zero"];
+    return ["method", "zero", "powered"];
   }
 
   // Output Method does nothing without the Zero lead
@@ -257,7 +295,7 @@ class FogMachineOutput extends FogMachineFeature {
 
   protected content(view: MachineView) {
     if (!view.zero) return nothing;
-    return this.core(view.roles.output, { type: "numeric-input", style: numberStyle(this._config!, "output") });
+    return this.number(view, "output");
   }
 }
 
@@ -273,8 +311,7 @@ class FogMachineTimer extends FogMachineFeature {
   }
 
   protected content(view: MachineView) {
-    const parts = controlsOf(this._config!).map((c) =>
-      this.core(view.roles[c as MachineRole], { type: "numeric-input", style: numberStyle(this._config!, c) }));
+    const parts = controlsOf(this._config!).map((c) => this.number(view, c));
     return parts.length ? html`<div class="row">${parts}</div>` : nothing;
   }
 }
@@ -296,7 +333,7 @@ class FogMachineManual extends FogMachineFeature {
     const config = this._config!;
     const show = buttonShow(config);
     const parts = controlsOf(config).map((c) => {
-      if (c === "burst_duration") return this.core(view.roles.burst_duration, { type: "numeric-input", style: numberStyle(config, c) });
+      if (c === "burst_duration") return this.number(view, c);
       const buttons = buttonsOf(config);
       if (!buttons.length) return nothing;
       return html`<ha-control-button-group>${buttons.map((b) => {

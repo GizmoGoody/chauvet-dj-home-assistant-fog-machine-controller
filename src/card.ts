@@ -178,10 +178,10 @@ export class FogMachineCard extends LitElement {
       features: [
         { type: featureType("leds") },
         ...(roles.power ? [{ type: featureType("power") }] : []),
-        { type: featureType("mode"), style: "buttons" },
+        { type: featureType("mode"), style: "buttons", icons: true, labels: false },
         { type: featureType("manual"), button_icons: true, button_labels: false },
         { type: featureType("timer"), styles: { duration: "buttons", interval: "slider" } },
-        { type: featureType("output-method"), style: "buttons" },
+        { type: featureType("output-method"), style: "buttons", icons: true, labels: false },
         { type: featureType("output") },
       ],
       features_position: "inline",
@@ -194,6 +194,11 @@ export class FogMachineCard extends LitElement {
   /** Features style, for the features to read (Console styles Home Assistant's controls) */
   public get featuresStyle() {
     return own(this._config).features_style;
+  }
+
+  /** Active mode features only, for the features' captions (short when on) */
+  public get activeModeOnly() {
+    return own(this._config).active_mode_only === true;
   }
 
   public setConfig(config: LovelaceCardConfig) {

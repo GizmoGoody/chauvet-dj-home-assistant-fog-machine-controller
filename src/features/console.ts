@@ -1,3 +1,4 @@
+// Styles for Home Assistant's controls inside the card's features.
 // Features style Console: Home Assistant's controls as raised keys on a dark
 // panel, the way the card drew its own controls before it used Home
 // Assistant's. Those controls expose only colors as variables, so the card
@@ -28,7 +29,7 @@ const SHEETS: Record<string, CSSResult> = {
     .container > *:not(:last-child) { margin: 0; }
     .option { ${KEY} border-radius: var(--feature-border-radius, 12px); }
     .option::before { display: none; }
-    .option.selected { ${PRESSED} color: var(--control-select-color, var(--feature-color)); filter: brightness(.9); }
+    .container .option.selected { ${PRESSED} color: var(--fm-option-text-color, var(--control-select-color, var(--feature-color))); filter: brightness(.9); }
   `,
   "ha-control-number-buttons": css`
     .value::before { display: none; }
@@ -51,29 +52,50 @@ const SHEETS: Record<string, CSSResult> = {
   `,
 };
 
-const sheets = new Map<string, CSSStyleSheet>();
-const sheetFor = (tag: string) => {
-  let sheet = sheets.get(tag);
+// Always on, in the card's features: the selected Mode button's icon in the
+// mode's color (variables the Mode feature sets; Home Assistant's look otherwise)
+const BASE: Record<string, CSSResult> = {
+  "ha-control-select": css`
+    .option.selected { color: var(--fm-option-text-color, white); }
+    .option.selected ha-svg-icon { color: var(--fm-option-icon-color, inherit); }
+  `,
+};
+// A caption under a number's value ("Duration"), from --fm-caption on the feature
+const CAPTION = css`
+  .value { flex-wrap: wrap; align-content: center; line-height: normal; padding-bottom: 12px; }
+  .value::after {
+    content: var(--fm-caption); position: absolute; left: 0; right: 0; bottom: 5px; text-align: center;
+    font-size: 11px; line-height: 1; font-weight: var(--ha-font-weight-normal, 400); color: var(--secondary-text-color);
+  }
+`;
+
+const sheets = new Map<CSSResult, CSSStyleSheet>();
+const sheetFor = (style: CSSResult) => {
+  let sheet = sheets.get(style);
   if (!sheet) {
     sheet = new CSSStyleSheet();
-    sheet.replaceSync(SHEETS[tag].cssText);
-    sheets.set(tag, sheet);
+    sheet.replaceSync(style.cssText);
+    sheets.set(style, sheet);
   }
   return sheet;
 };
 
-/** Adds (on) or removes (off) the Console sheet in every Home Assistant control under root */
-export function skinConsole(root: ShadowRoot | Element, on: boolean) {
+const setSheet = (shadow: ShadowRoot, style: CSSResult, on: boolean) => {
+  const sheet = sheetFor(style);
+  const has = shadow.adoptedStyleSheets.includes(sheet);
+  if (on && !has) shadow.adoptedStyleSheets = [...shadow.adoptedStyleSheets, sheet];
+  else if (!on && has) shadow.adoptedStyleSheets = shadow.adoptedStyleSheets.filter((s) => s !== sheet);
+};
+
+/** Styles every Home Assistant control under root: Console (on or off), mode colors, captions */
+export function decorate(root: ShadowRoot | Element, consoleStyle: boolean) {
   for (const el of root.querySelectorAll("*")) {
     const shadow = el.shadowRoot;
     if (!shadow) continue;
     const tag = el.localName;
-    if (tag in SHEETS) {
-      const sheet = sheetFor(tag);
-      const has = shadow.adoptedStyleSheets.includes(sheet);
-      if (on && !has) shadow.adoptedStyleSheets = [...shadow.adoptedStyleSheets, sheet];
-      else if (!on && has) shadow.adoptedStyleSheets = shadow.adoptedStyleSheets.filter((s) => s !== sheet);
-    }
-    skinConsole(shadow, on);
+    if (tag in SHEETS) setSheet(shadow, SHEETS[tag], consoleStyle);
+    if (tag in BASE) setSheet(shadow, BASE[tag], true);
+    if (tag === "ha-control-number-buttons") setSheet(shadow, CAPTION, getComputedStyle(el).getPropertyValue("--fm-caption").trim() !== "");
+    decorate(shadow, consoleStyle);
   }
 }

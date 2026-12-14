@@ -4,7 +4,7 @@ import { property, state } from "lit/decorators.js";
 import type { FeatureConfig, FeatureContext, HomeAssistant } from "../ha";
 import { fire } from "../ha";
 import { deviceOf, LED_IDS, LED_NAMES, machineRoles, machineView } from "../machine";
-import { buttonShow, buttonsOf, CONTROL_NAMES, CONTROLS, controlsOf, kindOf, ledsOf, numberStyle, selectStyle } from "./kinds";
+import { buttonShow, buttonsOf, CONTROL_NAMES, CONTROLS, controlsOf, kindOf, ledsOf, numberStyle, selectorShow, selectStyle } from "./kinds";
 
 type Schema = Record<string, any>;
 const chips = (options: [string, string][]) =>
@@ -44,6 +44,11 @@ export class FogMachineFeatureEditor extends LitElement {
     } else if (kind === "mode" || kind === "output-method") {
       schema = [{ name: "style", label: "Style", selector: SELECT_STYLE }];
       data.style = selectStyle(f);
+      if (data.style === "buttons") {
+        const show = selectorShow(f);
+        schema.push({ type: "grid", name: "", schema: [{ name: "icons", label: "Icons", selector: { boolean: {} } }, { name: "labels", label: "Labels", selector: { boolean: {} } }] });
+        Object.assign(data, { icons: show.icons, labels: show.labels });
+      }
     } else if (kind === "output") {
       schema = [{ name: "style", label: "Style", selector: NUMBER_STYLE }];
       data.style = numberStyle(f, "output");
@@ -94,7 +99,14 @@ export class FogMachineFeatureEditor extends LitElement {
     else if (kind === "power") {
       if (value.entity) f.entity = value.entity;
       else delete f.entity;
-    } else if (kind === "mode" || kind === "output-method" || kind === "output") f.style = value.style;
+    } else if (kind === "mode" || kind === "output-method") {
+      f.style = value.style;
+      // Icons, Labels, or both: never neither
+      if (value.style === "buttons" && (value.icons || value.labels) && ("icons" in value || "labels" in value)) {
+        f.icons = value.icons;
+        f.labels = value.labels;
+      }
+    } else if (kind === "output") f.style = value.style;
     else {
       f.controls = value.controls ?? [];
       if (kind === "manual" && "buttons" in value) {

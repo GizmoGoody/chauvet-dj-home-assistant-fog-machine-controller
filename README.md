@@ -28,6 +28,7 @@ _📷 Photo coming soon: the controller on the fog machine._
 
 | Date | Update |
 | --- | --- |
+| 2026-12-14 | **Dashboard card 0.5.0 (alpha)**: back to the earlier card's look and options on Home Assistant's own controls: Brand matte black over any theme; Console raised keys; Mode and Output Method buttons with `icons` / `labels` (icon-only buttons take half a row); the selected mode's icon in the mode's color; captions under number values |
 | 2026-12-14 | **Dashboard card 0.5.0 (next)**: works with firmware 0.2.2 (Zero, Fogging, Countdown, as 0.4.3); published as pre-releases (`v0.5.0-alpha.N`) by a GitHub workflow on every card change |
 | 2026-12-14 | **Dashboard card 0.4.3** (for firmware 0.2.x): finds **Zero**, **Fogging** and **Countdown**; Output Method and Output hide unless Zero is Connected; the fog and the green LED follow Fogging; Countdown in State content; the Last changed workaround is gone (Status no longer ticks) |
 | 2026-12-14 | **Firmware 0.2.2**: split into packages ([`firmware/fog-machine-controller/`](firmware/fog-machine-controller/)): core, fluid gauge, fluid estimate; your device config ([`fogmachinecontroller.yaml`](firmware/fogmachinecontroller.yaml)) fetches them from GitHub. Without the fluid gauge package there are no fluid devices or entities |

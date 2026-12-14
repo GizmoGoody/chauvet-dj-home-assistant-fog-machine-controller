@@ -40,14 +40,19 @@ export const buttonShow = (f: FeatureConfig) => {
   const labels = f.button_labels !== false;
   return { labels, icons: f.button_icons === true || !labels };
 };
+// Icons and/or labels on Mode and Output Method buttons: at least one; labels by default
+export const selectorShow = (f: FeatureConfig) => {
+  const labels = f.labels !== false;
+  return { labels, icons: f.icons === true || !labels };
+};
 // Home Assistant's numeric-input styles
 export const numberStyle = (f: FeatureConfig, control: string): "slider" | "buttons" =>
   (f.styles?.[control] ?? (control === "output" ? f.style : undefined)) === "slider" ? "slider" : "buttons";
 // Home Assistant's select-options styles
 export const selectStyle = (f: FeatureConfig): "dropdown" | "buttons" => (f.style === "buttons" ? "buttons" : "dropdown");
 
-// A selector shown as buttons needs the full width; everything else fits half
+// Selector buttons with labels need the full width; everything else fits half
 export const isWide = (f: FeatureConfig) => {
   const kind = kindOf(f);
-  return (kind === "mode" || kind === "output-method") && selectStyle(f) === "buttons";
+  return (kind === "mode" || kind === "output-method") && selectStyle(f) === "buttons" && selectorShow(f).labels;
 };
