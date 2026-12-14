@@ -28,6 +28,7 @@ _📷 Photo coming soon: the controller on the fog machine._
 
 | Date | Update |
 | --- | --- |
+| 2026-12-14 | **Fluid curve chart**: a template sensor and two dashboard cards (ApexCharts or Plotly) in [`homeassistant/`](homeassistant/) that plot the selected fluid's calibration curve, with EMPTY, LOW and FULL lines and the current level |
 | 2026-12-14 | **Dashboard card 0.5.0 (alpha)**: back to the earlier card's look and options on Home Assistant's own controls: Brand matte black over any theme; Console raised keys; Mode and Output Method buttons with `icons` / `labels` (icon-only buttons take half a row); the selected mode's icon in the mode's color; captions under number values |
 | 2026-12-14 | **Dashboard card 0.5.0 (next)**: works with firmware 0.2.2 (Zero, Fogging, Countdown, as 0.4.3); published as pre-releases (`v0.5.0-alpha.N`) by a GitHub workflow on every card change |
 | 2026-12-14 | **Dashboard card 0.4.3** (for firmware 0.2.x): finds **Zero**, **Fogging** and **Countdown**; Output Method and Output hide unless Zero is Connected; the fog and the green LED follow Fogging; Countdown in State content; the Last changed workaround is gone (Status no longer ticks) |
@@ -541,6 +542,7 @@ The LEDs mirror the controller's, at its LED Brightness and trims. While Home As
 
 - **Dashboard:** the [Dashboard card](#dashboard-card). Without it, [`homeassistant/fog-button-card.yaml`](homeassistant/fog-button-card.yaml) is a single button (needs `custom:button-card` from HACS): tap for a burst; press and hold for deadman fog.
 - **Recorder exclusions:** [`homeassistant/recorder.yaml`](homeassistant/recorder.yaml) keeps fast-changing entities out of history and the logbook.
+- **Fluid curve chart (fluid gauge package):** a chart of the selected fluid's calibration curve, with EMPTY, LOW and FULL lines and a dot for the fluid in the tank now. Add the sensor in [`homeassistant/fluid-curve-template.yaml`](homeassistant/fluid-curve-template.yaml) (a trigger-based template sensor, YAML only), then one of two cards: [`fluid-curve-apex-card.yaml`](homeassistant/fluid-curve-apex-card.yaml) (needs `apexcharts-card` from HACS; styled like Home Assistant's own charts) or [`fluid-curve-plotly-card.yaml`](homeassistant/fluid-curve-plotly-card.yaml) (needs `plotly-graph` from HACS).
 - **Machine power (optional):** if the machine is on a smart plug, type the plug's entity ID into **Power switch** (Fog Machine, Configuration), press **Restart** (Fog Machine Controller), then enable the **Power** entity. Power turns the plug on and off and follows its state. If Home Assistant has no such entity, you get one notification a minute after the restart. **Powered** comes on within about a second of mains on, from the Zero signal; the machine's 5V follows 30 or 60 seconds later (measured on a Hurricane 1600).
 - **Entity IDs:** the files use the IDs firmware 0.2.2 creates.
 

@@ -1,0 +1,29 @@
+# Fluid curve sensor (needs the fluid gauge package, firmware 0.2.2 or later)
+# The controller sends the selected fluid's calibration curve as the event esphome.fluid_curve whenever
+# Home Assistant connects, the Fluid or Tank changes, or a calibration ends. This trigger-based template
+# sensor keeps the last curve in its attributes; the fluid curve cards read it.
+# Trigger-based template sensors are YAML only. Paste this list item into your included templates file
+# (template: !include templates.yaml), or under template: in configuration.yaml. Then reload:
+# Developer tools > YAML > Template entities. If it stays unknown, change Fluid once, and check that
+# Settings > Devices & services > ESPHome > the controller > Configure allows Home Assistant actions.
+- triggers:
+    - trigger: event
+      event_type: esphome.fluid_curve
+  sensor:
+    - name: "Fluid curve"
+      unique_id: fluid_curve
+      icon: mdi:chart-bell-curve
+      state: >-
+        {{ trigger.event.data.fluid }} · {{ '{:,}'.format(trigger.event.data.tank_ml | int) }} mL · {{ trigger.event.data.source }}
+      attributes:
+        fluid: "{{ trigger.event.data.fluid }}"
+        tank_ml: "{{ trigger.event.data.tank_ml | int }}"
+        source: "{{ trigger.event.data.source }}"
+        empty_ml: "{{ trigger.event.data.empty_ml | int }}"
+        full_ml: "{{ trigger.event.data.full_ml | int }}"
+        ml: "{{ trigger.event.data.ml.split(',') | reject('eq', '') | map('int') | list }}"
+        level: "{{ trigger.event.data.level.split(',') | reject('eq', '') | map('int') | map('multiply', 0.01) | list }}"
+        reference: "{{ trigger.event.data.reference.split(',') | reject('eq', '') | map('int') | map('multiply', 0.01) | list }}"
+        ext_ml: "{{ (trigger.event.data.ext_ml | default('')).split(',') | reject('eq', '') | map('int') | list }}"
+        ext_level: "{{ (trigger.event.data.ext_level | default('')).split(',') | reject('eq', '') | map('int') | map('multiply', 0.01) | list }}"
+        ext_reference: "{{ (trigger.event.data.ext_reference | default('')).split(',') | reject('eq', '') | map('int') | map('multiply', 0.01) | list }}"

@@ -1,0 +1,438 @@
+# Fluid curve chart, ApexCharts version (needs apexcharts-card from HACS and fluid-curve-template.yaml)
+# Shows the selected fluid's calibration curve: level strip and reference strip against fluid volume,
+# EMPTY / LOW / FULL lines (LOW follows Fluid low threshold), and a dot for the fluid in the tank now.
+# Styled like Home Assistant's own charts; tap a strip in the legend to hide it. Redraws when the curve
+# or the fluid volume changes. Entity IDs are the ones firmware 0.2.2 creates (Fog Machine sub-device).
+# In an expander-card, put this card inside a vertical-stack: apexcharts-card rejects the extra setting
+# expander-card adds to the cards directly inside it.
+type: custom:apexcharts-card
+graph_span: 2500s
+header:
+  show: true
+  title: " "
+  show_states: false
+yaxis:
+  - id: left
+    min: 0
+    max: 100
+    apex_config:
+      tickAmount: 5
+      forceNiceScale: false
+      title: { text: "Level signal (% of FULL)" }
+      labels: { formatter: "EVAL:function (v) { return Math.round(v); }" }
+  # Its labels are drawn by the script (20% steps); these invisible ones only keep the space
+  - id: right
+    opposite: true
+    min: 0
+    max: 100
+    apex_config:
+      tickAmount: 5
+      forceNiceScale: false
+      title: { text: "Signal (% of reference)" }
+      labels:
+        formatter: "EVAL:function () { return '\\u2007\\u2007\\u2007'; }"
+        style: { colors: transparent }
+apex_config:
+  chart:
+    height: 340
+    fontFamily: "Roboto, Noto, sans-serif"
+    zoom: { enabled: false }
+    toolbar: { show: false }
+    animations: { enabled: false }
+    events:
+      legendClick: |-
+        EVAL:function (ctx, i) {
+          const partner = { 1: "Level strip (above calibration)", 2: "Reference strip (above calibration)" }[i];
+          if (partner) try { ctx.toggleSeries(partner); } catch (err) {}
+        }
+      mounted: &draw |-
+        EVAL:function (ctx) {
+          const F = window.flFluid, w = ctx.w;
+          if (!F) return;
+          const root = ctx.el.getRootNode(), title = root.querySelector && root.querySelector("#header__title");
+          if (title && F.title && title.textContent !== F.title) title.textContent = F.title;
+          const g = ctx.el.querySelector(".apexcharts-graphical");
+          if (!g) return;
+          g.querySelectorAll(".fl").forEach(function (t) { t.remove(); });
+          const W = w.globals.gridWidth, H = w.globals.gridHeight;
+          const css = function (name, fb) { return getComputedStyle(ctx.el).getPropertyValue(name).trim() || fb; };
+          const ink = css("--primary-text-color", "#fff"), grid = css("--divider-color", "rgba(127,127,127,.3)"), font = "Roboto, Noto, sans-serif";
+          // Home Assistant chart styling: header, Roboto 12 px text, divider-colored grid
+          if (root.querySelector && !root.querySelector("#fl-style")) {
+            const st = document.createElement("style");
+            st.id = "fl-style";
+            st.textContent = "#header{padding:var(--ha-space-5,20px) var(--ha-space-4,16px) 0 !important}"
+              + "#header__title{font-family:var(--ha-card-header-font-family,inherit) !important;font-size:var(--ha-card-header-font-size,var(--ha-font-size-2xl,24px)) !important;font-weight:var(--ha-font-weight-normal,400) !important;letter-spacing:-0.012em;line-height:var(--ha-line-height-condensed,1.2) !important;color:var(--ha-card-header-color,var(--primary-text-color)) !important;opacity:1 !important}"
+              + ".apexcharts-gridline,.apexcharts-xaxis line,.apexcharts-grid-borders line{stroke:var(--divider-color) !important}"
+              + ".apexcharts-yaxis-title-text,.apexcharts-xaxis-title-text{font-family:Roboto,Noto,sans-serif !important;font-size:12px !important;font-weight:400 !important;fill:var(--primary-text-color) !important}"
+              + ".apexcharts-yaxis-label{font-family:Roboto,Noto,sans-serif !important;font-size:12px !important;fill:var(--primary-text-color)}"
+              + ".apexcharts-legend-text{font-family:Roboto,Noto,sans-serif !important;font-size:var(--ha-font-size-s,12px) !important;color:var(--primary-text-color) !important}"
+              + ".apexcharts-inactive-legend{opacity:1 !important}.apexcharts-inactive-legend .apexcharts-legend-text{color:var(--secondary-text-color) !important}";
+            (root.head || root).appendChild(st);
+          }
+          const px = function (ml) { return ml / F.xmax * W; }, py = function (y) { return H - y / 100 * H; };
+          const svg = function (tag, a, txt) {
+            const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+            el.setAttribute("class", "fl");
+            for (const k in a) el.setAttribute(k, a[k]);
+            if (txt != null) el.textContent = txt;
+            g.appendChild(el);
+            return el;
+          };
+          const text = function (x, y, s, color, anchor, rotate) {
+            const t = svg("text", { x: x, y: y, fill: color, "font-size": "12px", "font-family": font, "text-anchor": anchor }, s);
+            if (rotate) t.setAttribute("transform", "rotate(-90 " + x + " " + y + ")");
+            return t;
+          };
+          for (let ml = 0; ml <= F.xmax + 0.5; ml += 500) {
+            svg("line", { x1: px(ml), x2: px(ml), y1: 0, y2: H + 6, stroke: grid, "stroke-width": 1 });
+            text(px(ml), H + 20, ml.toLocaleString(), ink, "middle");
+          }
+          svg("line", { x1: W, x2: W, y1: 0, y2: H, stroke: grid, "stroke-width": 1 });
+          for (let r = 0; r < F.lf - 8; r += 20) text(W + 8, py(r * F.k) + 4, String(r), ink, "start");
+          text(W + 8, py(100) + 4, String(Math.round(F.lf)), ink, "start");
+          ctx.el.querySelectorAll(".apexcharts-yaxis-label").forEach(function (t) { if (t.textContent.trim() === "000") t.style.opacity = "0"; });
+          if (!F.cal) text(W / 2, H / 2, "Not calibrated", css("--secondary-text-color", "#888"), "middle").setAttribute("font-size", "16px");
+          F.marks.forEach(function (m) {
+            const detail = Math.round(m.x).toLocaleString() + " mL · " + Math.round(m.pct) + "%";
+            if (m.name === "FULL") { text(px(m.x) - 4, H - 2, m.name + " (" + detail + ")", m.color, "start", true); return; }
+            const t = text(px(m.x) + 3, py(m.y) + 13, null, m.color, "start");
+            [m.name, detail].forEach(function (s, i) {
+              const sp = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
+              sp.setAttribute("x", px(m.x) + 3);
+              if (i) sp.setAttribute("dy", "13");
+              sp.textContent = s;
+              t.appendChild(sp);
+            });
+          });
+          if (F.now) text(px(F.now.x) - 6, py(F.now.y) - 8, Math.round(F.now.x).toLocaleString() + " mL" + (isNaN(F.now.pct) ? "" : " · " + Math.round(F.now.pct) + "%"), css("--accent-color", "#1baf7a"), "end");
+          // Legend: Home Assistant's check-circle (shown) and circle-outline (hidden) icons, 18 px
+          ctx.el.querySelectorAll(".apexcharts-legend-series").forEach(function (item) {
+            const i = parseInt(item.getAttribute("rel"), 10) - 1, mk = item.querySelector(".apexcharts-legend-marker");
+            if (i !== 1 && i !== 2) { item.style.display = "none"; return; }
+            if (!mk) return;
+            const off = item.classList.contains("apexcharts-inactive-legend");
+            const path = off ? "M12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z"
+              : "M12 2C6.5 2 2 6.5 2 12S6.5 22 12 22 22 17.5 22 12 17.5 2 12 2M10 17L5 12L6.41 10.59L10 14.17L17.59 6.58L19 8L10 17Z";
+            mk.style.cssText = "background:none;border:none;box-shadow:none;width:18px;height:18px;margin-right:4px;display:inline-flex;";
+            mk.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18"><path d="' + path + '" fill="' + (off ? css("--secondary-text-color", "#888") : w.globals.colors[i]) + '"/></svg>';
+          });
+        }
+      updated: *draw
+  grid:
+    padding: { right: 10 }
+    strokeDashArray: 0
+    xaxis: { lines: { show: false } }
+    yaxis: { lines: { show: true } }
+  # x labels and tick marks are drawn by the script (every 500 mL); these invisible ones only keep the space
+  xaxis:
+    type: numeric
+    tickAmount: 5
+    axisTicks: { show: false }
+    axisBorder: { show: true }
+    title: { text: "Fluid volume (mL)" }
+    labels:
+      rotate: 0
+      formatter: "EVAL:function () { return '0'; }"
+      style: { colors: transparent }
+  legend:
+    position: bottom
+    onItemClick: { toggleDataSeries: true }
+    markers: { size: 9, strokeWidth: 0 }
+  markers:
+    size: [0, 3, 3, 0, 0, 0, 0, 0, 5, 0]
+    strokeWidth: [0, 0, 0, 0, 0, 0, 0, 0, 2, 0]
+    strokeColors: "#ffffff"
+    hover: { sizeOffset: 2 }
+  dataLabels: { enabled: false }
+  tooltip:
+    enabledOnSeries: [1, 2]
+    x:
+      formatter: |-
+        EVAL:function (v, o) {
+          const F = window.flFluid;
+          return F ? Math.round((v - o.w.globals.minX) / 2500000 * F.xmax).toLocaleString() + " mL" : "";
+        }
+    "y": { formatter: "EVAL:function (v) { return v == null ? '' : v.toFixed(1) + '%'; }" }
+series:
+  # Each series repeats the same opening lines (read the curve, scale it, map mL onto the chart's 2,500 s window); only its last line differs
+  # Draws nothing; keeps the left-hand axis when a strip is hidden
+  - entity: sensor.fluid_curve
+    name: left axis
+    yaxis_id: left
+    type: line
+    stroke_width: 0
+    extend_to: false
+    show: { legend_value: false, in_legend: false }
+    data_generator: |
+      return [[start.getTime(), 0]];
+  - entity: sensor.fluid_curve
+    name: Level strip
+    yaxis_id: left
+    type: line
+    curve: straight
+    extend_to: false
+    stroke_width: 1.5
+    color: var(--primary-color)
+    show: { legend_value: false }
+    data_generator: |
+      const A = hass.states["sensor.fluid_curve"]?.attributes || {}, n = k => (A[k] || []).map(Number);
+      const ml = n("ml"), lv = n("level"), rf = n("reference"), xm = n("ext_ml"), xl = n("ext_level"), xr = n("ext_reference");
+      const aml = ml.concat(xm), alv = lv.concat(xl);
+      const ip = (xs, ys, v) => { if (xs.length < 2 || v == null || isNaN(v)) return null; if (v <= xs[0]) return ys[0]; for (let i = 1; i < xs.length; i++) if (xs[i] >= v) return ys[i - 1] + (v - xs[i - 1]) / (xs[i] - xs[i - 1]) * (ys[i] - ys[i - 1]); return ys[ys.length - 1]; };
+      const e = A.empty_ml, f = A.full_ml;
+      const p = parseFloat(hass.states["number.fog_machine_fluid_low_threshold"]?.state);
+      const low = e != null && f != null && !isNaN(p) ? e + p / 100 * (f - e) : null;
+      const lf = ip(aml, alv, f) || Math.max(1, ...alv), k = 100 / lf;
+      const xmax = Math.max(f ?? 0, ...aml, 1);
+      const v = parseFloat(hass.states["sensor.fog_machine_fluid_volume"]?.state);
+      const pv = parseFloat(hass.states["sensor.fog_machine_fluid_level"]?.state);
+      const cal = ml.length >= 2;
+      const F = window.flFluid = {
+        title: hass.states["sensor.fluid_curve"]?.state || "", cal, lf, k, xmax,
+        now: isNaN(v) || !cal ? null : { x: v, y: ip(aml, alv, v) * k, pct: pv },
+        marks: [["EMPTY", e, 0, "#f44336"], ["LOW", low, p, "#fdd835"], ["FULL", f, 100, "#4caf50"]].filter(m => cal && m[1] != null)
+          .map(m => ({ name: m[0], x: m[1], pct: m[2], color: m[3], y: (ip(aml, alv, m[1]) ?? 0) * k })),
+      };
+      const X = m => start.getTime() + m / xmax * 2500000;
+      const tail = xm.length && ml.length ? [ml.length - 1] : [];
+      const pair = name => { const m = F.marks.find(m => m.name === name); return m ? [[X(m.x), 0], [X(m.x), m.y], [X(0), m.y]] : []; };
+      return ml.map((m, i) => [X(m), lv[i] * k]);
+  - entity: sensor.fluid_curve
+    name: Reference strip
+    yaxis_id: left
+    type: line
+    curve: straight
+    extend_to: false
+    stroke_width: 1.5
+    color: var(--secondary-text-color)
+    show: { legend_value: false }
+    data_generator: |
+      const A = hass.states["sensor.fluid_curve"]?.attributes || {}, n = k => (A[k] || []).map(Number);
+      const ml = n("ml"), lv = n("level"), rf = n("reference"), xm = n("ext_ml"), xl = n("ext_level"), xr = n("ext_reference");
+      const aml = ml.concat(xm), alv = lv.concat(xl);
+      const ip = (xs, ys, v) => { if (xs.length < 2 || v == null || isNaN(v)) return null; if (v <= xs[0]) return ys[0]; for (let i = 1; i < xs.length; i++) if (xs[i] >= v) return ys[i - 1] + (v - xs[i - 1]) / (xs[i] - xs[i - 1]) * (ys[i] - ys[i - 1]); return ys[ys.length - 1]; };
+      const e = A.empty_ml, f = A.full_ml;
+      const p = parseFloat(hass.states["number.fog_machine_fluid_low_threshold"]?.state);
+      const low = e != null && f != null && !isNaN(p) ? e + p / 100 * (f - e) : null;
+      const lf = ip(aml, alv, f) || Math.max(1, ...alv), k = 100 / lf;
+      const xmax = Math.max(f ?? 0, ...aml, 1);
+      const v = parseFloat(hass.states["sensor.fog_machine_fluid_volume"]?.state);
+      const pv = parseFloat(hass.states["sensor.fog_machine_fluid_level"]?.state);
+      const cal = ml.length >= 2;
+      const F = window.flFluid = {
+        title: hass.states["sensor.fluid_curve"]?.state || "", cal, lf, k, xmax,
+        now: isNaN(v) || !cal ? null : { x: v, y: ip(aml, alv, v) * k, pct: pv },
+        marks: [["EMPTY", e, 0, "#f44336"], ["LOW", low, p, "#fdd835"], ["FULL", f, 100, "#4caf50"]].filter(m => cal && m[1] != null)
+          .map(m => ({ name: m[0], x: m[1], pct: m[2], color: m[3], y: (ip(aml, alv, m[1]) ?? 0) * k })),
+      };
+      const X = m => start.getTime() + m / xmax * 2500000;
+      const tail = xm.length && ml.length ? [ml.length - 1] : [];
+      const pair = name => { const m = F.marks.find(m => m.name === name); return m ? [[X(m.x), 0], [X(m.x), m.y], [X(0), m.y]] : []; };
+      return ml.map((m, i) => [X(m), rf[i] * k]);
+  - entity: sensor.fluid_curve
+    name: Level strip (above calibration)
+    yaxis_id: left
+    type: line
+    curve: straight
+    extend_to: false
+    stroke_width: 1.5
+    stroke_dash: 3
+    color: var(--primary-color)
+    show: { legend_value: false, in_legend: false }
+    data_generator: |
+      const A = hass.states["sensor.fluid_curve"]?.attributes || {}, n = k => (A[k] || []).map(Number);
+      const ml = n("ml"), lv = n("level"), rf = n("reference"), xm = n("ext_ml"), xl = n("ext_level"), xr = n("ext_reference");
+      const aml = ml.concat(xm), alv = lv.concat(xl);
+      const ip = (xs, ys, v) => { if (xs.length < 2 || v == null || isNaN(v)) return null; if (v <= xs[0]) return ys[0]; for (let i = 1; i < xs.length; i++) if (xs[i] >= v) return ys[i - 1] + (v - xs[i - 1]) / (xs[i] - xs[i - 1]) * (ys[i] - ys[i - 1]); return ys[ys.length - 1]; };
+      const e = A.empty_ml, f = A.full_ml;
+      const p = parseFloat(hass.states["number.fog_machine_fluid_low_threshold"]?.state);
+      const low = e != null && f != null && !isNaN(p) ? e + p / 100 * (f - e) : null;
+      const lf = ip(aml, alv, f) || Math.max(1, ...alv), k = 100 / lf;
+      const xmax = Math.max(f ?? 0, ...aml, 1);
+      const v = parseFloat(hass.states["sensor.fog_machine_fluid_volume"]?.state);
+      const pv = parseFloat(hass.states["sensor.fog_machine_fluid_level"]?.state);
+      const cal = ml.length >= 2;
+      const F = window.flFluid = {
+        title: hass.states["sensor.fluid_curve"]?.state || "", cal, lf, k, xmax,
+        now: isNaN(v) || !cal ? null : { x: v, y: ip(aml, alv, v) * k, pct: pv },
+        marks: [["EMPTY", e, 0, "#f44336"], ["LOW", low, p, "#fdd835"], ["FULL", f, 100, "#4caf50"]].filter(m => cal && m[1] != null)
+          .map(m => ({ name: m[0], x: m[1], pct: m[2], color: m[3], y: (ip(aml, alv, m[1]) ?? 0) * k })),
+      };
+      const X = m => start.getTime() + m / xmax * 2500000;
+      const tail = xm.length && ml.length ? [ml.length - 1] : [];
+      const pair = name => { const m = F.marks.find(m => m.name === name); return m ? [[X(m.x), 0], [X(m.x), m.y], [X(0), m.y]] : []; };
+      return tail.map(i => [X(ml[i]), lv[i] * k]).concat(xm.map((m, i) => [X(m), xl[i] * k]));
+  - entity: sensor.fluid_curve
+    name: Reference strip (above calibration)
+    yaxis_id: left
+    type: line
+    curve: straight
+    extend_to: false
+    stroke_width: 1.5
+    stroke_dash: 3
+    color: var(--secondary-text-color)
+    show: { legend_value: false, in_legend: false }
+    data_generator: |
+      const A = hass.states["sensor.fluid_curve"]?.attributes || {}, n = k => (A[k] || []).map(Number);
+      const ml = n("ml"), lv = n("level"), rf = n("reference"), xm = n("ext_ml"), xl = n("ext_level"), xr = n("ext_reference");
+      const aml = ml.concat(xm), alv = lv.concat(xl);
+      const ip = (xs, ys, v) => { if (xs.length < 2 || v == null || isNaN(v)) return null; if (v <= xs[0]) return ys[0]; for (let i = 1; i < xs.length; i++) if (xs[i] >= v) return ys[i - 1] + (v - xs[i - 1]) / (xs[i] - xs[i - 1]) * (ys[i] - ys[i - 1]); return ys[ys.length - 1]; };
+      const e = A.empty_ml, f = A.full_ml;
+      const p = parseFloat(hass.states["number.fog_machine_fluid_low_threshold"]?.state);
+      const low = e != null && f != null && !isNaN(p) ? e + p / 100 * (f - e) : null;
+      const lf = ip(aml, alv, f) || Math.max(1, ...alv), k = 100 / lf;
+      const xmax = Math.max(f ?? 0, ...aml, 1);
+      const v = parseFloat(hass.states["sensor.fog_machine_fluid_volume"]?.state);
+      const pv = parseFloat(hass.states["sensor.fog_machine_fluid_level"]?.state);
+      const cal = ml.length >= 2;
+      const F = window.flFluid = {
+        title: hass.states["sensor.fluid_curve"]?.state || "", cal, lf, k, xmax,
+        now: isNaN(v) || !cal ? null : { x: v, y: ip(aml, alv, v) * k, pct: pv },
+        marks: [["EMPTY", e, 0, "#f44336"], ["LOW", low, p, "#fdd835"], ["FULL", f, 100, "#4caf50"]].filter(m => cal && m[1] != null)
+          .map(m => ({ name: m[0], x: m[1], pct: m[2], color: m[3], y: (ip(aml, alv, m[1]) ?? 0) * k })),
+      };
+      const X = m => start.getTime() + m / xmax * 2500000;
+      const tail = xm.length && ml.length ? [ml.length - 1] : [];
+      const pair = name => { const m = F.marks.find(m => m.name === name); return m ? [[X(m.x), 0], [X(m.x), m.y], [X(0), m.y]] : []; };
+      return tail.map(i => [X(ml[i]), rf[i] * k]).concat(xm.map((m, i) => [X(m), xr[i] * k]));
+  - entity: sensor.fluid_curve
+    name: EMPTY
+    yaxis_id: left
+    type: line
+    curve: straight
+    extend_to: false
+    stroke_width: 1.5
+    stroke_dash: 2
+    color: "#f44336"
+    show: { legend_value: false, in_legend: false }
+    data_generator: |
+      const A = hass.states["sensor.fluid_curve"]?.attributes || {}, n = k => (A[k] || []).map(Number);
+      const ml = n("ml"), lv = n("level"), rf = n("reference"), xm = n("ext_ml"), xl = n("ext_level"), xr = n("ext_reference");
+      const aml = ml.concat(xm), alv = lv.concat(xl);
+      const ip = (xs, ys, v) => { if (xs.length < 2 || v == null || isNaN(v)) return null; if (v <= xs[0]) return ys[0]; for (let i = 1; i < xs.length; i++) if (xs[i] >= v) return ys[i - 1] + (v - xs[i - 1]) / (xs[i] - xs[i - 1]) * (ys[i] - ys[i - 1]); return ys[ys.length - 1]; };
+      const e = A.empty_ml, f = A.full_ml;
+      const p = parseFloat(hass.states["number.fog_machine_fluid_low_threshold"]?.state);
+      const low = e != null && f != null && !isNaN(p) ? e + p / 100 * (f - e) : null;
+      const lf = ip(aml, alv, f) || Math.max(1, ...alv), k = 100 / lf;
+      const xmax = Math.max(f ?? 0, ...aml, 1);
+      const v = parseFloat(hass.states["sensor.fog_machine_fluid_volume"]?.state);
+      const pv = parseFloat(hass.states["sensor.fog_machine_fluid_level"]?.state);
+      const cal = ml.length >= 2;
+      const F = window.flFluid = {
+        title: hass.states["sensor.fluid_curve"]?.state || "", cal, lf, k, xmax,
+        now: isNaN(v) || !cal ? null : { x: v, y: ip(aml, alv, v) * k, pct: pv },
+        marks: [["EMPTY", e, 0, "#f44336"], ["LOW", low, p, "#fdd835"], ["FULL", f, 100, "#4caf50"]].filter(m => cal && m[1] != null)
+          .map(m => ({ name: m[0], x: m[1], pct: m[2], color: m[3], y: (ip(aml, alv, m[1]) ?? 0) * k })),
+      };
+      const X = m => start.getTime() + m / xmax * 2500000;
+      const tail = xm.length && ml.length ? [ml.length - 1] : [];
+      const pair = name => { const m = F.marks.find(m => m.name === name); return m ? [[X(m.x), 0], [X(m.x), m.y], [X(0), m.y]] : []; };
+      return pair("EMPTY");
+  - entity: number.fog_machine_fluid_low_threshold
+    name: LOW
+    yaxis_id: left
+    type: line
+    curve: straight
+    extend_to: false
+    stroke_width: 1.5
+    stroke_dash: 4
+    color: "#fdd835"
+    show: { legend_value: false, in_legend: false }
+    data_generator: |
+      const A = hass.states["sensor.fluid_curve"]?.attributes || {}, n = k => (A[k] || []).map(Number);
+      const ml = n("ml"), lv = n("level"), rf = n("reference"), xm = n("ext_ml"), xl = n("ext_level"), xr = n("ext_reference");
+      const aml = ml.concat(xm), alv = lv.concat(xl);
+      const ip = (xs, ys, v) => { if (xs.length < 2 || v == null || isNaN(v)) return null; if (v <= xs[0]) return ys[0]; for (let i = 1; i < xs.length; i++) if (xs[i] >= v) return ys[i - 1] + (v - xs[i - 1]) / (xs[i] - xs[i - 1]) * (ys[i] - ys[i - 1]); return ys[ys.length - 1]; };
+      const e = A.empty_ml, f = A.full_ml;
+      const p = parseFloat(hass.states["number.fog_machine_fluid_low_threshold"]?.state);
+      const low = e != null && f != null && !isNaN(p) ? e + p / 100 * (f - e) : null;
+      const lf = ip(aml, alv, f) || Math.max(1, ...alv), k = 100 / lf;
+      const xmax = Math.max(f ?? 0, ...aml, 1);
+      const v = parseFloat(hass.states["sensor.fog_machine_fluid_volume"]?.state);
+      const pv = parseFloat(hass.states["sensor.fog_machine_fluid_level"]?.state);
+      const cal = ml.length >= 2;
+      const F = window.flFluid = {
+        title: hass.states["sensor.fluid_curve"]?.state || "", cal, lf, k, xmax,
+        now: isNaN(v) || !cal ? null : { x: v, y: ip(aml, alv, v) * k, pct: pv },
+        marks: [["EMPTY", e, 0, "#f44336"], ["LOW", low, p, "#fdd835"], ["FULL", f, 100, "#4caf50"]].filter(m => cal && m[1] != null)
+          .map(m => ({ name: m[0], x: m[1], pct: m[2], color: m[3], y: (ip(aml, alv, m[1]) ?? 0) * k })),
+      };
+      const X = m => start.getTime() + m / xmax * 2500000;
+      const tail = xm.length && ml.length ? [ml.length - 1] : [];
+      const pair = name => { const m = F.marks.find(m => m.name === name); return m ? [[X(m.x), 0], [X(m.x), m.y], [X(0), m.y]] : []; };
+      return pair("LOW");
+  - entity: sensor.fluid_curve
+    name: FULL
+    yaxis_id: left
+    type: line
+    curve: straight
+    extend_to: false
+    stroke_width: 1.5
+    stroke_dash: 6
+    color: "#4caf50"
+    show: { legend_value: false, in_legend: false }
+    data_generator: |
+      const A = hass.states["sensor.fluid_curve"]?.attributes || {}, n = k => (A[k] || []).map(Number);
+      const ml = n("ml"), lv = n("level"), rf = n("reference"), xm = n("ext_ml"), xl = n("ext_level"), xr = n("ext_reference");
+      const aml = ml.concat(xm), alv = lv.concat(xl);
+      const ip = (xs, ys, v) => { if (xs.length < 2 || v == null || isNaN(v)) return null; if (v <= xs[0]) return ys[0]; for (let i = 1; i < xs.length; i++) if (xs[i] >= v) return ys[i - 1] + (v - xs[i - 1]) / (xs[i] - xs[i - 1]) * (ys[i] - ys[i - 1]); return ys[ys.length - 1]; };
+      const e = A.empty_ml, f = A.full_ml;
+      const p = parseFloat(hass.states["number.fog_machine_fluid_low_threshold"]?.state);
+      const low = e != null && f != null && !isNaN(p) ? e + p / 100 * (f - e) : null;
+      const lf = ip(aml, alv, f) || Math.max(1, ...alv), k = 100 / lf;
+      const xmax = Math.max(f ?? 0, ...aml, 1);
+      const v = parseFloat(hass.states["sensor.fog_machine_fluid_volume"]?.state);
+      const pv = parseFloat(hass.states["sensor.fog_machine_fluid_level"]?.state);
+      const cal = ml.length >= 2;
+      const F = window.flFluid = {
+        title: hass.states["sensor.fluid_curve"]?.state || "", cal, lf, k, xmax,
+        now: isNaN(v) || !cal ? null : { x: v, y: ip(aml, alv, v) * k, pct: pv },
+        marks: [["EMPTY", e, 0, "#f44336"], ["LOW", low, p, "#fdd835"], ["FULL", f, 100, "#4caf50"]].filter(m => cal && m[1] != null)
+          .map(m => ({ name: m[0], x: m[1], pct: m[2], color: m[3], y: (ip(aml, alv, m[1]) ?? 0) * k })),
+      };
+      const X = m => start.getTime() + m / xmax * 2500000;
+      const tail = xm.length && ml.length ? [ml.length - 1] : [];
+      const pair = name => { const m = F.marks.find(m => m.name === name); return m ? [[X(m.x), 0], [X(m.x), m.y], [X(0), m.y]] : []; };
+      return pair("FULL");
+  - entity: sensor.fog_machine_fluid_volume
+    name: Now
+    yaxis_id: left
+    type: line
+    curve: straight
+    extend_to: false
+    color: var(--accent-color)
+    show: { legend_value: false, in_legend: false }
+    data_generator: |
+      const A = hass.states["sensor.fluid_curve"]?.attributes || {}, n = k => (A[k] || []).map(Number);
+      const ml = n("ml"), lv = n("level"), rf = n("reference"), xm = n("ext_ml"), xl = n("ext_level"), xr = n("ext_reference");
+      const aml = ml.concat(xm), alv = lv.concat(xl);
+      const ip = (xs, ys, v) => { if (xs.length < 2 || v == null || isNaN(v)) return null; if (v <= xs[0]) return ys[0]; for (let i = 1; i < xs.length; i++) if (xs[i] >= v) return ys[i - 1] + (v - xs[i - 1]) / (xs[i] - xs[i - 1]) * (ys[i] - ys[i - 1]); return ys[ys.length - 1]; };
+      const e = A.empty_ml, f = A.full_ml;
+      const p = parseFloat(hass.states["number.fog_machine_fluid_low_threshold"]?.state);
+      const low = e != null && f != null && !isNaN(p) ? e + p / 100 * (f - e) : null;
+      const lf = ip(aml, alv, f) || Math.max(1, ...alv), k = 100 / lf;
+      const xmax = Math.max(f ?? 0, ...aml, 1);
+      const v = parseFloat(hass.states["sensor.fog_machine_fluid_volume"]?.state);
+      const pv = parseFloat(hass.states["sensor.fog_machine_fluid_level"]?.state);
+      const cal = ml.length >= 2;
+      const F = window.flFluid = {
+        title: hass.states["sensor.fluid_curve"]?.state || "", cal, lf, k, xmax,
+        now: isNaN(v) || !cal ? null : { x: v, y: ip(aml, alv, v) * k, pct: pv },
+        marks: [["EMPTY", e, 0, "#f44336"], ["LOW", low, p, "#fdd835"], ["FULL", f, 100, "#4caf50"]].filter(m => cal && m[1] != null)
+          .map(m => ({ name: m[0], x: m[1], pct: m[2], color: m[3], y: (ip(aml, alv, m[1]) ?? 0) * k })),
+      };
+      const X = m => start.getTime() + m / xmax * 2500000;
+      const tail = xm.length && ml.length ? [ml.length - 1] : [];
+      const pair = name => { const m = F.marks.find(m => m.name === name); return m ? [[X(m.x), 0], [X(m.x), m.y], [X(0), m.y]] : []; };
+      return F.now ? [[X(F.now.x), F.now.y]] : [];
+  # Draws nothing; makes the right-hand axis show
+  - entity: sensor.fluid_curve
+    name: axis
+    yaxis_id: right
+    type: line
+    stroke_width: 0
+    extend_to: false
+    show: { legend_value: false, in_legend: false }
+    data_generator: |
+      return [[start.getTime(), 0]];

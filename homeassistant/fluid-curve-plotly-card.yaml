@@ -1,0 +1,208 @@
+# Fluid curve chart, Plotly version (needs plotly-graph from HACS and fluid-curve-template.yaml)
+# The same chart as fluid-curve-apex-card.yaml. Redraws every 2 s. Its legend shows plain dots (Plotly
+# fades a hidden strip; it can't show Home Assistant's check-circle icons).
+# Entity IDs are the ones firmware 0.2.2 creates (Fog Machine sub-device).
+type: custom:plotly-graph
+refresh_interval: 2
+config: { displayModeBar: false, scrollZoom: false }
+defaults:
+  entity:
+    hovertemplate: "<b>%{fullData.name}</b><br>%{x:,.0f} mL · %{y:.1f}%<extra></extra>"
+entities:
+  # Works out everything once (vars.fl); the traces and layout below read it
+  - entity: ""
+    name: Level strip
+    legendgroup: level
+    showlegend: false
+    mode: lines+markers
+    line: { color: '$ex css_vars["primary-color"]', width: 1.5, shape: linear }
+    marker: { size: 5 }
+    filters:
+      - fn: |-
+          ({ hass, vars }) => {
+            const A = hass.states["sensor.fluid_curve"]?.attributes ?? {};
+            const n = k => (A[k] ?? []).map(Number);
+            const ml = n("ml"), lv = n("level"), rf = n("reference");
+            const xm = n("ext_ml"), xl = n("ext_level"), xr = n("ext_reference");
+            const aml = ml.concat(xm), alv = lv.concat(xl);
+            const ip = (xs, ys, v) => {
+              if (xs.length < 2 || v == null || isNaN(v)) return null;
+              if (v <= xs[0]) return ys[0];
+              for (let i = 1; i < xs.length; i++) if (xs[i] >= v) return ys[i - 1] + (v - xs[i - 1]) / (xs[i] - xs[i - 1]) * (ys[i] - ys[i - 1]);
+              return ys[ys.length - 1];
+            };
+            const e = A.empty_ml, f = A.full_ml;
+            const p = parseFloat(hass.states["number.fog_machine_fluid_low_threshold"]?.state);
+            const low = e != null && f != null && !isNaN(p) ? e + p / 100 * (f - e) : null;
+            const lf = ip(aml, alv, f) || Math.max(1, ...alv), k = 100 / lf;
+            const xmax = Math.max(f ?? 0, ...aml, 1);
+            const top = Math.max(100, Math.ceil(Math.max(0, ...alv, ...rf, ...xr) * k / 20 - 0.01) * 20);
+            const v = parseFloat(hass.states["sensor.fog_machine_fluid_volume"]?.state);
+            const pv = parseFloat(hass.states["sensor.fog_machine_fluid_level"]?.state);
+            const tail = a => xm.length && a.length ? [a[a.length - 1]] : [];
+            const cal = ml.length >= 2;
+            vars.fl = {
+              cal, k, lf, top, xmax, title: hass.states["sensor.fluid_curve"]?.state ?? "Fluid curve",
+              rf: { xs: ml, ys: rf.map(y => y * k) },
+              lvx: { xs: tail(ml).concat(xm), ys: tail(lv).concat(xl).map(y => y * k) },
+              rfx: { xs: tail(ml).concat(xm), ys: tail(rf).concat(xr).map(y => y * k) },
+              now: isNaN(v) || !cal ? null : { x: v, y: ip(aml, alv, v) * k, label: Math.round(v).toLocaleString() + " mL" + (isNaN(pv) ? "" : " · " + Math.round(pv) + "%") },
+              marks: [["EMPTY", e, 0, "#f44336", "dot"], ["LOW", low, p, "#fdd835", "dashdot"], ["FULL", f, 100, "#4caf50", "dash"]]
+                .filter(m => cal && m[1] != null)
+                .map(m => ({ name: m[0], x: m[1], pct: m[2], color: m[3], dash: m[4], y: (ip(aml, alv, m[1]) ?? 0) * k })),
+            };
+            return { xs: ml, ys: lv.map(y => y * k) };
+          }
+  - entity: ""
+    name: Level strip (above calibration)
+    legendgroup: level
+    showlegend: false
+    mode: lines
+    line: { color: '$ex css_vars["primary-color"]', width: 1.5, dash: dot, shape: linear }
+    filters:
+      - fn: "({ vars }) => vars.fl.lvx"
+  - entity: ""
+    name: Reference strip
+    legendgroup: reference
+    showlegend: false
+    mode: lines+markers
+    line: { color: '$ex css_vars["secondary-text-color"]', width: 1.5, shape: linear }
+    marker: { size: 5 }
+    filters:
+      - fn: "({ vars }) => vars.fl.rf"
+  - entity: ""
+    name: Reference strip (above calibration)
+    legendgroup: reference
+    showlegend: false
+    mode: lines
+    line: { color: '$ex css_vars["secondary-text-color"]', width: 1.5, dash: dot, shape: linear }
+    filters:
+      - fn: "({ vars }) => vars.fl.rfx"
+  - entity: ""
+    name: Now
+    showlegend: false
+    mode: markers+text
+    marker: { size: 9, color: '$ex css_vars["accent-color"]', line: { color: "#ffffff", width: 1.5 } }
+    textposition: top left
+    textfont: { color: '$ex css_vars["accent-color"]', size: 12 }
+    text: |-
+      $ex vars.fl.now ? [vars.fl.now.label] : []
+    filters:
+      - fn: "({ vars }) => vars.fl.now ? { xs: [vars.fl.now.x], ys: [vars.fl.now.y] } : { xs: [], ys: [] }"
+  # Legend entries: a plain dot each (tapping one hides that strip, dotted part included)
+  - entity: ""
+    name: Level strip
+    legendgroup: level
+    mode: markers
+    marker: { size: 13, color: '$ex css_vars["primary-color"]', line: { width: 0 } }
+    filters:
+      - fn: "() => ({ xs: [null], ys: [null] })"
+  - entity: ""
+    name: Reference strip
+    legendgroup: reference
+    mode: markers
+    marker: { size: 13, color: '$ex css_vars["secondary-text-color"]', line: { width: 0 } }
+    filters:
+      - fn: "() => ({ xs: [null], ys: [null] })"
+  # Draws nothing; makes the right-hand axis show
+  - entity: ""
+    name: axis
+    showlegend: false
+    yaxis: y2
+    hoverinfo: skip
+    mode: markers
+    marker: { opacity: 0 }
+    filters:
+      - fn: "() => ({ xs: [0], ys: [0] })"
+layout:
+  height: 400
+  dragmode: false
+  # The theme's card background (the same one the other cards use)
+  paper_bgcolor: |-
+    $ex getComputedStyle(document.documentElement).getPropertyValue("--ha-card-background").trim() || css_vars["card-background-color"]
+  plot_bgcolor: "rgba(0,0,0,0)"
+  # Styled like Home Assistant's own charts (card header, Roboto 12 px, divider-colored grid)
+  font:
+    family: "Roboto, Noto, sans-serif"
+    size: 12
+    color: $ex css_vars["primary-text-color"]
+  title:
+    text: $ex vars.fl.title
+    xref: container
+    x: 0
+    xanchor: left
+    yref: container
+    "y": 1
+    yanchor: top
+    pad: { l: 16, t: 20 }
+    font:
+      size: 24
+      weight: 400
+      color: $ex css_vars["primary-text-color"]
+  margin: { t: 64, l: 55, r: 55, b: 95 }
+  legend:
+    orientation: h
+    x: 0.5
+    xanchor: center
+    "y": -0.2
+    yanchor: top
+    itemsizing: trace
+    groupclick: togglegroup
+    font: { size: 12 }
+  xaxis:
+    type: linear
+    autorange: false
+    showgrid: true
+    gridcolor: $ex css_vars["divider-color"]
+    zeroline: false
+    showline: true
+    linecolor: $ex css_vars["divider-color"]
+    ticks: outside
+    ticklen: 5
+    tickcolor: $ex css_vars["divider-color"]
+    tickmode: linear
+    tick0: 0
+    dtick: 500
+    tickformat: ",d"
+    range: $ex [0, vars.fl.xmax]
+    title: { text: "Fluid volume (mL)" }
+  yaxis:
+    autorange: false
+    zeroline: false
+    gridcolor: $ex css_vars["divider-color"]
+    showline: true
+    linecolor: $ex css_vars["divider-color"]
+    tickmode: linear
+    tick0: 0
+    dtick: 20
+    range: $ex [0, vars.fl.top]
+    title: { text: "Level signal (% of FULL)" }
+  yaxis2:
+    visible: true
+    overlaying: y
+    side: right
+    showgrid: false
+    zeroline: false
+    showline: true
+    linecolor: $ex css_vars["divider-color"]
+    autorange: false
+    range: $ex [0, vars.fl.top / vars.fl.k]
+    tickmode: array
+    tickvals: |-
+      $ex { const t = vars.fl.top / vars.fl.k, v = []; for (let r = 0; r < t - 8; r += 20) v.push(r); v.push(t); return v; }
+    ticktext: |-
+      $ex { const t = vars.fl.top / vars.fl.k, v = []; for (let r = 0; r < t - 8; r += 20) v.push(String(r)); v.push(String(Math.round(t))); return v; }
+    title: { text: "Signal (% of reference)" }
+  shapes: |-
+    $ex vars.fl.marks.map(m => ({
+      type: "path", xref: "x", yref: "y",
+      path: "M " + m.x + " 0 L " + m.x + " " + m.y + " L 0 " + m.y,
+      line: { dash: m.dash, color: m.color, width: 1.5 },
+    }))
+  annotations: |-
+    $ex !vars.fl.cal ? [{ x: 0.5, y: 0.5, xref: "paper", yref: "paper", showarrow: false, text: "Not calibrated", font: { size: 16, color: css_vars["secondary-text-color"] } }] : vars.fl.marks.map(m => m.name === "FULL"
+      ? { x: m.x, y: 0, xref: "x", yref: "y", textangle: -90, xanchor: "right", yanchor: "bottom", showarrow: false,
+          text: m.name + " (" + Math.round(m.x).toLocaleString() + " mL · " + Math.round(m.pct) + "%)", font: { size: 12, color: m.color } }
+      : { x: m.x, y: m.y, xref: "x", yref: "y", xanchor: "left", yanchor: "top", align: "left", xshift: 3, yshift: -3, showarrow: false,
+          text: m.name + "<br>" + Math.round(m.x).toLocaleString() + " mL · " + Math.round(m.pct) + "%", font: { size: 12, color: m.color } }
+    )
