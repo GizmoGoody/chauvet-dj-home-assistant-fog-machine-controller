@@ -1,4 +1,4 @@
-// Run: node tests/card/keep.js (needs Playwright). Each editor change must leave every other set option as it was.
+// Run: node tests/card/keep.cjs (needs Playwright). Each editor change must leave every other set option as it was.
 // Every editor control: a change to one field leaves every other set value as it was
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage();
 const errs=[];p.on('pageerror',e=>{if(!/loadCardHelpers/.test(e.message))errs.push(e.message)});await p.goto('file://' + require('path').join(__dirname, 'page.html'));

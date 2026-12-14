@@ -27,7 +27,7 @@
  * PolyForm Noncommercial 1.0.0 (see LICENSES/PolyForm-Noncommercial-1.0.0.md)
  */
 
-const VERSION = "0.4.2";
+const VERSION = "0.4.3";
 const CARD_TYPE = "fog-machine-card";
 const EDITOR_TYPE = "fog-machine-card-editor";
 const TILE_EDITOR_TYPE = "fog-machine-tile-card-editor";
@@ -75,7 +75,9 @@ const MACHINE_ROLES = {
   powered: ["binary_sensor", "Powered"],
   ready: ["binary_sensor", "Ready"],
   heater: ["binary_sensor", "Heater"],
-  zero: ["binary_sensor", "Zero-Cross Signal"],
+  zero: ["binary_sensor", "Zero"],
+  fogging: ["binary_sensor", "Fogging"],
+  countdown: ["sensor", "Countdown"],
   power: ["switch", "Power"],
 };
 // On the controller (the Fog Machine device's parent)
@@ -138,36 +140,11 @@ const deviceName = (hass, deviceId) => {
 
 const UNAVAILABLE = "unavailable";
 
-// Zero-Cross Signal reads Unknown while the machine is off (no mains, so no
-// signal to look for). Then the last Connected / Disconnected reading counts:
-// seen live, or else from Home Assistant's history. Never known: Disconnected.
-const zeroMemory = new Map();
-const ZERO_EVENT = "fog-machine-zero";
+// Zero keeps its last reading while the machine is off; it is Unknown only
+// after a controller restart, until its first reading
 function zeroReading(hass, id) {
-  if (!id) return { connected: false, now: undefined, last: undefined };
-  let entry = zeroMemory.get(id);
-  if (!entry) zeroMemory.set(id, (entry = {}));
-  const now = hass.states[id]?.state;
-  if (now === "on" || now === "off") entry.last = now;
-  else if (!entry.last && !entry.asked && hass.callWS) {
-    entry.asked = true;
-    hass.callWS({
-      type: "history/history_during_period",
-      start_time: new Date(Date.now() - 10 * 86400000).toISOString(),
-      entity_ids: [id], minimal_response: true, no_attributes: true, significant_changes_only: false,
-    }).then((result) => {
-      const states = result?.[id] ?? [];
-      for (let i = states.length - 1; i >= 0; i--) {
-        const value = states[i].s ?? states[i].state;
-        if (value === "on" || value === "off") {
-          if (!entry.last) entry.last = value;
-          break;
-        }
-      }
-      if (entry.last) window.dispatchEvent(new CustomEvent(ZERO_EVENT));
-    }).catch(() => {});
-  }
-  return { connected: entry.last === "on", now, last: entry.last };
+  const now = id ? hass.states[id]?.state : undefined;
+  return { connected: now === "on", now };
 }
 
 function machineView(hass, deviceId) {
@@ -194,7 +171,7 @@ function machineView(hass, deviceId) {
     // Output Method and Output do nothing without the Zero lead: Connected, or last read Connected
     zero: available && zero.connected,
     zeroReading: zero,
-    fogging: /Fogging|^Manual Burst$/.test(status ?? ""),
+    fogging: on(r.fogging),
     capped: /^Manual Deadman Limit/.test(status ?? ""),
     // Calibration is waiting on the person (the controller blinks Yellow)
     calTurn: /^CAL:/.test(status ?? "") && /Calibration Next|Start a voice memo/i.test(status ?? ""),
@@ -597,13 +574,10 @@ class FogMachineFeature extends HTMLElement {
 
   connectedCallback() {
     this._key = undefined;
-    this._onZero ??= () => { this._key = undefined; this._render(); };
-    window.addEventListener(ZERO_EVENT, this._onZero);
     this._render();
   }
 
   disconnectedCallback() {
-    window.removeEventListener(ZERO_EVENT, this._onZero);
     this._release?.();
     if (openMenu && this.shadowRoot.contains(openMenu.anchor)) closeMenu();
     clearInterval(this._ticker);
@@ -1111,8 +1085,8 @@ class FogMachineFeatureEditor extends HTMLElement {
     alert.hidden = !((kind === "output" || kind === "output-method") && view?.available && !view.zero);
     if (alert.hidden) return;
     const z = view.zeroReading;
-    alert.textContent = `Output Method and Output need the Zero lead. They show while Zero-Cross Signal is Connected; ${
-      z.now === "off" ? "it reads Disconnected now." : z.last === "off" ? "it read Disconnected when the machine was last on." : "it hasn't read Connected yet."}`;
+    alert.textContent = `Output Method and Output need the Zero lead. They show while Zero is Connected. ${
+      z.now === "off" ? "Zero Disconnected." : "Zero has no reading yet (it reads 5 s after the machine turns on)."}`;
   }
 
   setConfig(config) {
@@ -1394,7 +1368,13 @@ const PORT_PICTURE = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="htt
 // controller's WiFi Signal as an attribute, so State content can show it, and
 // with Brand, the machine's output port as its picture. Reused until something
 // it is made from changes, so the tile card doesn't redraw for nothing.
-const EXTRA_NAMES = { wifi_signal: "WiFi Signal", wind_direction: "Wind Direction", wind_speed: "Wind Speed" };
+const EXTRA_NAMES = { countdown: "Countdown", wifi_signal: "WiFi Signal", wind_direction: "Wind Direction", wind_speed: "Wind Speed" };
+// Whole seconds until the Countdown entity's time, or 0 (Unknown, or passed)
+function countdownLeft(hass, id) {
+  const end = Date.parse(id ? hass.states[id]?.state : "");
+  return Number.isFinite(end) ? Math.max(0, Math.ceil((end - Date.now()) / 1000)) : 0;
+}
+
 function withExtras(hass, status, port, memo, wind) {
   const stateObj = hass?.states?.[status];
   if (!stateObj) return hass;
@@ -1402,7 +1382,8 @@ function withExtras(hass, status, port, memo, wind) {
   const wifi = wifiId ? hass.states[wifiId] : undefined;
   const windDir = wind?.direction ? hass.states[wind.direction] : undefined;
   const windSpeed = wind?.speed ? hass.states[wind.speed] : undefined;
-  const parts = [stateObj, wifi, windDir, windSpeed, wind?.direction, wind?.speed, port, hass.formatEntityState, hass.formatEntityAttributeName];
+  const left = countdownLeft(hass, machineRoles(hass, deviceOf(hass, status)).countdown);
+  const parts = [stateObj, wifi, windDir, windSpeed, wind?.direction, wind?.speed, port, hass.formatEntityState, hass.formatEntityAttributeName, left];
   if (!(memo.parts && parts.every((part, i) => part === memo.parts[i]))) {
     memo.parts = parts;
     const attributes = { ...stateObj.attributes };
@@ -1413,13 +1394,9 @@ function withExtras(hass, status, port, memo, wind) {
     attributes.wind_direction = Number.isFinite(direction) ? `${Math.round(direction)}°` : "";
     attributes.wind_speed = Number.isFinite(speed.value) ? `${speed.value}${speed.unit ? ` ${speed.unit}` : ""}` : "";
     if (port) attributes.entity_picture = PORT_PICTURE;
-    // Last changed and Last updated stay put while only a countdown ticks ("Timer Fogging (3s)")
-    const base = stateObj.state.replace(/ \(\d+s\)$/, "");
-    if (base !== memo.base) {
-      memo.base = base;
-      memo.since = stateObj.last_changed;
-    }
-    memo.state = { ...stateObj, attributes, last_changed: memo.since, last_updated: memo.since };
+    // Seconds left in the current Timer phase or Manual Burst; empty otherwise
+    attributes.countdown = left > 0 ? `${left} s` : "";
+    memo.state = { ...stateObj, attributes };
     const original = hass.formatEntityAttributeName;
     memo.formatName = (s, attribute) =>
       s?.entity_id === status && attribute in EXTRA_NAMES ? EXTRA_NAMES[attribute] : original ? original(s, attribute) : attribute;
@@ -1645,13 +1622,12 @@ class FogMachineCard extends HTMLElement {
   }
 
   connectedCallback() {
-    this._onZero ??= () => this._hass && this._apply();
-    window.addEventListener(ZERO_EVENT, this._onZero);
     if (this._hass) this._apply();
   }
 
   disconnectedCallback() {
-    window.removeEventListener(ZERO_EVENT, this._onZero);
+    clearInterval(this._countdownTicker);
+    this._countdownTicker = undefined;
     cancelAnimationFrame(this._raf);
     this._raf = undefined;
   }
@@ -1772,6 +1748,13 @@ class FogMachineCard extends HTMLElement {
       this._decorate();
     }
     this._fog(view.fogging && fogOf(this._config).effect !== false);
+    // The Countdown in State content goes down each second
+    const counting = countdownLeft(hass, view.roles.countdown) > 0;
+    if (counting && !this._countdownTicker) this._countdownTicker = setInterval(() => this._hass && this._apply(), 1000);
+    else if (!counting && this._countdownTicker) {
+      clearInterval(this._countdownTicker);
+      this._countdownTicker = undefined;
+    }
   }
 
   _createTile(tile) {

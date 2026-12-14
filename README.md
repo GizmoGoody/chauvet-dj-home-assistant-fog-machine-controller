@@ -14,7 +14,7 @@ _📷 Photo coming soon: the controller on the fog machine._
 | --- | --- |
 | Remote port reverse-engineering | ✅ Done |
 | Firmware (ESPHome) | ✅ 0.2.2 on the circuit board, running on my machine (last release: [v0.1.0](https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller/releases/tag/v0.1.0)) |
-| Dashboard card | ✅ 0.4.2 ([Dashboard card](#dashboard-card)) |
+| Dashboard card | ✅ 0.4.3 ([Dashboard card](#dashboard-card)) |
 | Variable output | ✅ Calibrated (Volumetric, default table) |
 | Heater detection | ✅ Working |
 | Breadboard prototype | ✅ Done |
@@ -28,11 +28,12 @@ _📷 Photo coming soon: the controller on the fog machine._
 
 | Date | Update |
 | --- | --- |
+| 2026-12-14 | **Dashboard card 0.4.3** (for firmware 0.2.x): finds **Zero**, **Fogging** and **Countdown**; Output Method and Output hide unless Zero is Connected; the fog and the green LED follow Fogging; Countdown in State content; the Last changed workaround is gone (Status no longer ticks) |
 | 2026-12-14 | **Firmware 0.2.2**: split into packages ([`firmware/fog-machine-controller/`](firmware/fog-machine-controller/)): core, fluid gauge, fluid estimate; your device config ([`fogmachinecontroller.yaml`](firmware/fogmachinecontroller.yaml)) fetches them from GitHub. Without the fluid gauge package there are no fluid devices or entities |
 | 2026-12-14 | **Firmware 0.2.1**: Powered comes on with the Zero signal as well as the 5V (within about a second of mains on); **Power switch** setting and **Power** entity for a smart plug; no fog while the gauge reads empty (Status "Fluid Empty"); Fluid low and Fluid empty notifications (on by default); stroke-count fluid estimate for comparison with the gauge |
 | 2026-12-12 | **Circuit-board firmware 0.2.0** ([`fogmachinecontroller.yaml`](firmware/fogmachinecontroller.yaml)): the perfboard firmware 0.2.0 with the Revision A pins (blue/green LEDs swapped, Ready on GPIO44, power sense on GPIO43, logs on USB) and the fluid level gauge (touch strips on GPIO8 and GPIO9, three new devices). Builds on ESPHome 2026.11. The perfboard firmware is archived in [`firmware/archive/`](firmware/archive/) |
 | 2026-11-02 | **Perfboard firmware 0.2.0**: Status no longer counts down in Timer mode; new **Countdown** (when the current Timer fogging or interval, or Manual Burst, ends) and **Fogging** (trigger active); Zero-Cross Signal is now **Zero** and keeps its last reading while the machine is off; Zero-Cross Rejected Edges is now **Zero Rejected Edges**; Output and Output Method read Unknown while Zero is Disconnected |
-| 2026-11-01 | **Dashboard card 0.4.2**: the tap note is the description of Interactions; the icon no longer grows while pressed; the editor keeps a Transparent caret default when its last range is removed, and Ring opacity with no rings; editor regression test (`tests/card/keep.js`) |
+| 2026-11-01 | **Dashboard card 0.4.2**: the tap note is the description of Interactions; the icon no longer grows while pressed; the editor keeps a Transparent caret default when its last range is removed, and Ring opacity with no rings; editor regression test (`tests/card/keep.cjs`) |
 | 2026-11-01 | **Dashboard card 0.4.1**: Expanded on load sets the state at each page load (taps no longer stored in the browser); Power is Home Assistant's sliding switch; fog `text` kept when the effect is turned off; the tap note is the Fog Machine section's description |
 | 2026-11-01 | **Dashboard card 0.4.0**: Power feature (a switch's on and off, second after LEDs); Output Method and Output hide unless Zero-Cross Signal is Connected or last read Connected (it reads Unknown while the machine is off); Transparent for every color, a thin white outline on carets and rings; the caret no longer blocks presses on the icon; Last changed ignores countdown ticks; editor: "header" for the always-visible row, Fog text is Text, helper text, note that a tap shows or hides the features; entities found by entity ID only; needs Home Assistant 2025.10 |
 | 2026-11-01 | **Dashboard card 0.3.3**: Wind direction and Wind speed pickers list only weather entities that report it and sensors of that device class; helpers reworded |
@@ -449,12 +450,11 @@ fog:
 ```
 
 - **Tap the card** to show or hide the features (this takes the place of Tap behavior; the other behaviors under Interactions work as on a tile card). The icon opens Status.
-- **Last changed** on Status ignores the countdown ticks ("Timer Fogging (3s)"), so it shows when the status itself changed.
-- **State content:** the controller's WiFi Signal, and Wind Direction and Wind Speed (with [Wind](#wind) set), can be added to **State content** (they're offered there as attributes of Status).
+- **State content:** Countdown (seconds left in the current Timer phase or Manual Burst), the controller's WiFi Signal, and Wind Direction and Wind Speed (with [Wind](#wind) set), can be added to **State content** (they're offered there as attributes of Status).
 - **Mode letter** on the icon: green **M** (Manual), yellow **T** (Timer), red **C** (Continuous). The selected Mode button's icon takes the same color. With the machine off, the letter hides and the selected Mode button's icon isn't colored.
 - **Icon color** follows the machine: green fogging, purple Ready and heating, blue Ready, red heating, amber when it needs you (Deadman limit, a calibration step), grey off.
 - **Burst** fires when pressed. **Deadman** fogs only while held (it sends the heartbeat every 250 ms; the controller stops 750 ms after the last one, and after 30 s).
-- **Output Method** and **Output** hide unless Zero-Cross Signal reads Connected. With the machine off it reads Unknown, so its last Connected / Disconnected reading counts (from Home Assistant's history if needed); never read Connected: hidden. In the editor they show as Not compatible, with a note on their Feature editor page.
+- **Output Method** and **Output** hide unless Zero is Connected (Zero Disconnected, or no reading yet after a controller restart: hidden). In the editor they show as Not compatible, with a note on their Feature editor page.
 
 ### Card options
 
@@ -466,7 +466,7 @@ fog:
 | `expanded` | features shown when the page loads; a tap shows or hides them until the page reloads | `false` |
 | `show_chevron` | a chevron at the top right that shows or hides the features | `false` |
 | `active_mode_only` | Manual and Timer show only in their own mode | `true` |
-| `fog` | `effect`: fog across the header while the machine fogs, always straight to the right (Wind `align` doesn't apply) (`true`); `opacity`: how opaque each puff is, 0 to 1 (`1`); `text`: `halo` or `color`, how the name and state stay readable under the fog (`halo`); `drift`: the fog drifts with the [wind](#wind) (`true`). The amount of fog follows Output while Zero-Cross Signal is Connected. | as listed |
+| `fog` | `effect`: fog across the header while the machine fogs, always straight to the right (Wind `align` doesn't apply) (`true`); `opacity`: how opaque each puff is, 0 to 1 (`1`); `text`: `halo` or `color`, how the name and state stay readable under the fog (`halo`); `drift`: the fog drifts with the [wind](#wind) (`true`). The amount of fog follows Output while Zero is Connected. | as listed |
 | `mode_badge` | the M / T / C letter on the icon | `true` |
 | `wind` | wind on the icon, and fog that drifts with it ([Wind](#wind)) | none |
 

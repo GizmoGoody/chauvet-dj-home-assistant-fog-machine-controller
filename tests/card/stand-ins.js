@@ -16,7 +16,9 @@ window.makeHass = (over = {}) => {
     S("binary_sensor.fog_machine_powered", over.powered ?? "on"),
     S("binary_sensor.fog_machine_ready", over.ready ?? "on"),
     S("binary_sensor.fog_machine_heater", over.heater ?? "off"),
-    S("binary_sensor.fog_machine_zero_cross_signal", over.zero ?? "on"),
+    S("binary_sensor.fog_machine_zero", over.zero ?? "on"),
+    S("binary_sensor.fog_machine_fogging", over.fogging ?? "off"),
+    S("sensor.fog_machine_countdown", over.countdown ?? "unknown"),
     ...(over.noPower ? [] : [S("switch.fog_machine_power", over.power ?? "off", { friendly_name: "Fog Machine Power" })]),
     S("sensor.fog_machine_controller_wifi_signal", "-58", { unit_of_measurement: "dBm" }),
     S("select.fog_machine_controller_led_test", "Off", { options: ["Off", "All On"] }),
@@ -31,8 +33,6 @@ window.makeHass = (over = {}) => {
     calls: [],
     callService(domain, service, data) { hass.calls.push({ domain, service, data }); return Promise.resolve(); },
     formatEntityName: () => "Fog Machine",
-    ws: [],
-    callWS(msg) { hass.ws.push(msg); return new Promise((r) => setTimeout(() => r({ [msg.entity_ids[0]]: (over.zeroHistory ?? []).map((v) => ({ s: v, lu: 1 })) }), 50)); },
   };
   return hass;
 };
