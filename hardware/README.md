@@ -3,7 +3,7 @@
 🛠️ **Work in progress:** revision 8 (board Revision A) is routed in Fusion and ordered from OSH Park (2026-11-06); testing is next once it arrives. Preview it with `python3 hardware/render_board.py` and check it with `python3 hardware/check_board.py`.
 
 > [!IMPORTANT]
-> The circuit board's pins differ from the perfboard's. Rev 4 swapped the blue and green LEDs (IO2 (D1) **blue (Ready)**, IO3 (D2) **green (trigger)**). Revision 8 adds the fluid level strips on IO8 and IO9 and moves Ready to IO44 (D7) and power sense to IO43 (D6). The circuit-board firmware ([`firmware/fogmachinecontroller-pcb.yaml`](../firmware/fogmachinecontroller-pcb.yaml), 0.1.1) has the LED swap only; it still needs the revision 8 pins. The perfboard keeps firmware 0.1.0.
+> The circuit board's pins differ from the perfboard's. Rev 4 swapped the blue and green LEDs (IO2 (D1) **blue (Ready)**, IO3 (D2) **green (trigger)**). Revision 8 adds the fluid level strips on IO8 and IO9 and moves Ready to IO44 (D7) and power sense to IO43 (D6). The firmware ([`firmware/fogmachinecontroller.yaml`](../firmware/fogmachinecontroller.yaml), circuit-board firmware 0.2.0) has all of these. The perfboard firmware is archived.
 
 | File | What it is |
 | --- | --- |
@@ -91,7 +91,6 @@ Other machines: repeat the checks. Do not assume the same result.
 ### Not done yet
 
 - Isolation check done 2026-10-30 (see above): no hard mains tie. Decided: USB-C stays accessible on the case's bottom edge; no USB isolator recommendation.
-- Circuit-board firmware for revision 8: touch sensors on IO8 and IO9, Ready on IO44, power sense on IO43 (the LED pins match 0.1.1).
 - The remaining checks in `pcb-checklist.md`: parts list, OSH Park's design-rule check and Gerber preview (upload the `.brd` to OSH Park; it accepts EAGLE boards and fills the ground pour itself).
 
 ### Placement (2026-10-29, fluid level 2026-11-04)

@@ -1,0 +1,1757 @@
+# Board: Seeed XIAO ESP32S3 (Seeed Studio)
+# Definition: definitions/boards/seeed-xiao-esp32s3/manifest.yaml
+#
+# Fog Machine Controller by GizmoGoody, for the Chauvet DJ Hurricane 1600. Perfboard firmware 0.2.0, 2026-11-01. Archived 2026-12-14: the circuit board replaced the perfboard.
+#   - Devices in Home Assistant: "Fog Machine Controller" (main device: the board; LEDs, Wi-Fi, failsafe, Device Info,
+#     Board, Restart), "Fog Machine" (controls, machine state, zero-cross signal, Make / Model), "Fog Machine
+#     Calibration" (disable it in HA when not needed).
+#   - Ready and Heater read Unknown while the machine is off (Powered = Off). Zero keeps its last
+#     reading while the machine is off (Unknown only until its first reading).
+#   - Output Method: Volumetric (default; calibrated, Output % = % of fluid), Stroke (uncalibrated, Output % =
+#     % of pump strokes fired), Phase (phase control: every stroke, weaker; unverified against the FC-T remote).
+#   - Volumetric fires whole AC cycles, releasing Con 1.5 ms before the next positive zero crossing so each
+#     fired cycle is exactly one pump stroke; zero-cross glitch lockout rejects pump-switching noise.
+#   - Volumetric maps Output % to the stroke share that delivers that % of fluid (calibration table). Default from
+#     the 2026-10-25 clean calibration. A calibration run checks the slider's 50 / 25 / 10 % against measured fluid,
+#     reports PASS / MISS, and proposes a correction; "Apply Calibration" saves it, "Reset Calibration" restores the default.
+#   - Heater detection from mains sag on the Zero line: Ready / Heating / Ready (Heating) on Status and LEDs.
+#   - Without the Zero (red) lead: Output is ignored (full on/off), heater state falls back to not-Ready = heating,
+#     and calibration won't start. Zero Disconnected; Output and Output Method read Unknown
+#     (ESPHome can't mark one entity Unavailable), and Home Assistant gets one notification when Output is below
+#     100 % (cleared automatically). At 100 % no signal is needed and nothing is notified.
+#   - Timer mode: Status reads "Timer Fogging" or "Timer Interval" (no seconds, so it changes only when that changes).
+#   - "Countdown" holds the time the current Timer fogging or interval, or Manual Burst, ends; HA counts down from it.
+#     Sent once at the start (and again after a mid-way change). Unknown otherwise (Deadman, Continuous, idle).
+#   - "Fogging" is on while the fog trigger is active (the green LED), in every mode.
+
+###########################
+### BASIC CONFIGURATION ###
+###########################
+esphome:
+  name: fogmachinecontroller
+  friendly_name: Fog Machine Controller
+  project:
+    name: GizmoGoody.Fog Machine Controller   # HA shows "Fog Machine Controller by GizmoGoody"
+    version: "0.2.0 perfboard"
+  devices:
+    - id: dev_machine
+      name: Fog Machine
+    - id: dev_cal
+      name: Fog Machine Calibration
+  includes:
+    - <driver/gptimer.h>
+    - <esp_timer.h>
+  on_boot:
+    priority: -100   # after all components (incl. pulse_counter on GPIO6) are set up
+    then:
+      - lambda: |-
+          // ===== Zero-cross output control (GPIO6 in, GPIO7 out) =====
+          // GPIO6 is LOW while the Zero signal is above ~0.6 V (positive half-cycle).
+          // Falling edge ≈ shortly after the positive zero crossing; rising edge ≈ shortly before the negative one.
+          // ISR code uses integer math only (no floats allowed in ISRs on the ESP32-S3).
+          static gptimer_handle_t tm = nullptr;
+          static uint64_t ev_c[4];
+          static int ev_l[4];
+          static volatile int ev_n = 0, ev_i = 0;
+
+          gpio_reset_pin(GPIO_NUM_7);
+          gpio_set_direction(GPIO_NUM_7, GPIO_MODE_OUTPUT);
+          gpio_set_level(GPIO_NUM_7, 0);
+
+          gptimer_config_t tcfg = {};
+          tcfg.clk_src = GPTIMER_CLK_SRC_DEFAULT;
+          tcfg.direction = GPTIMER_COUNT_UP;
+          tcfg.resolution_hz = 1000000;  // 1 µs ticks
+          if (gptimer_new_timer(&tcfg, &tm) != ESP_OK) {
+            ESP_LOGE("fog", "gptimer create failed; Phase method disabled");
+            tm = nullptr;
+          } else {
+            gptimer_event_callbacks_t cbs = {};
+            cbs.on_alarm = +[](gptimer_handle_t t, const gptimer_alarm_event_data_t *e, void *u) -> bool {
+              int i = ev_i;
+              if (i >= ev_n) return false;
+              gpio_set_level(GPIO_NUM_7, (ev_l[i] && id(zc_demand)) ? 1 : 0);
+              ev_i = ++i;
+              if (i < ev_n) {
+                gptimer_alarm_config_t a = {};
+                a.alarm_count = ev_c[i];
+                gptimer_set_alarm_action(t, &a);
+              }
+              return false;
+            };
+            gptimer_register_event_callbacks(tm, &cbs, nullptr);
+            gptimer_enable(tm);
+            gptimer_start(tm);
+          }
+
+          gpio_install_isr_service(0);  // already installed by ESPHome is fine
+          gpio_set_intr_type(GPIO_NUM_6, GPIO_INTR_ANYEDGE);
+          gpio_isr_handler_add(GPIO_NUM_6, +[](void *arg) {
+            int64_t now = esp_timer_get_time();
+            if (gpio_get_level(GPIO_NUM_6)) {
+              // Rising edge: measure how long the positive lobe stayed above threshold -> zero-cross offset
+              int64_t low = now - id(zc_last_fall);
+              if (low > 3000 && low < 10000) {
+                int off = (int) ((id(zc_period) / 2 - low) / 2);
+                if (off < 0) off = 0;
+                if (off > 2500) off = 2500;
+                id(zc_offset) = off;
+                id(hd_sum) += (uint32_t) low; id(hd_n)++;   // heater detection: positive-lobe width tracks mains voltage
+                if (id(zc_test) && id(zc_demand)) { id(zc_lobe_sum) += (uint32_t) low; id(zc_lobe_n)++; }
+              }
+              return;
+            }
+            // Falling edge: once per AC cycle
+            int64_t per = now - id(zc_last_fall);
+            // Lockout: pump switching couples noise into the Zero input. A real edge arrives one AC period
+            // (~16.7 ms) after the last accepted one; anything more than 1.5 ms early is a glitch and is ignored.
+            if (per < id(zc_period) - 1500) { id(zc_glitches)++; return; }
+            if (per > 15000 && per < 21000) id(zc_period) = (int) per;
+            id(zc_last_fall) = now;
+
+            if (!id(zc_demand)) { gpio_set_level(GPIO_NUM_7, 0); return; }
+            if (id(zc_test)) {
+              // CALIBRATION: run an exact number of AC cycles, then stop on the next edge
+              if (id(zc_test_left) <= 0) { id(zc_demand) = false; gpio_set_level(GPIO_NUM_7, 0); return; }
+              id(zc_test_left)--;
+              id(zc_cnt_cycles)++;
+            }
+            int pm = id(zc_pm);   // stroke share, per mille
+            if (pm >= 1000) {
+              gpio_set_level(GPIO_NUM_7, 1);
+              if (id(zc_test)) id(zc_cnt_strokes)++;
+              return;
+            }
+
+            if (id(zc_method) != 1 || tm == nullptr || id(zc_test)) {   // Volumetric or Stroke
+              // Volumetric / Stroke: whole cycles on/off, evenly spread
+              id(zc_acc) += pm;
+              bool on = id(zc_acc) >= 1000;
+              if (on) id(zc_acc) -= 1000;
+              gpio_set_level(GPIO_NUM_7, on ? 1 : 0);
+              if (on && id(zc_test)) id(zc_cnt_strokes)++;
+              if (on && tm != nullptr) {
+                // Release Con 1.5 ms before the next positive zero crossing. Holding it across that crossing
+                // makes the machine fire the pump again on the next cycle (measured 2026-10-24: 2 strokes per fire).
+                int rel = id(zc_period) - id(zc_offset) - 1500;
+                uint64_t c = 0;
+                gptimer_get_raw_count(tm, &c);
+                ev_c[0] = c + rel; ev_l[0] = 0;
+                ev_i = 0; ev_n = 1;
+                gptimer_alarm_config_t a = {};
+                a.alarm_count = ev_c[0];
+                gptimer_set_alarm_action(tm, &a);
+              }
+              return;
+            }
+
+            // Phase: fire each half-cycle d µs after its zero crossing, release 300 µs before the next
+            int half = id(zc_period) / 2;
+            int d = (int) (((int64_t) half * id(zc_phase_frac)) >> 16);
+            if (d > half - 900) { gpio_set_level(GPIO_NUM_7, 0); return; }
+            int since = id(zc_offset);  // µs since the positive zero crossing
+            uint64_t c = 0;
+            gptimer_get_raw_count(tm, &c);
+            int n = 0;
+            int r1 = d - since;
+            if (r1 <= 0) gpio_set_level(GPIO_NUM_7, 1);
+            else { gpio_set_level(GPIO_NUM_7, 0); ev_c[n] = c + r1; ev_l[n] = 1; n++; }
+            ev_c[n] = c + (half - 300 - since); ev_l[n] = 0; n++;
+            ev_c[n] = c + (half + d - since);   ev_l[n] = 1; n++;
+            ev_c[n] = c + (2 * half - 300 - since); ev_l[n] = 0; n++;
+            ev_i = 0;
+            ev_n = n;
+            gptimer_alarm_config_t a = {};
+            a.alarm_count = ev_c[0];
+            gptimer_set_alarm_action(tm, &a);
+          }, nullptr);
+      - lambda: |-
+          // Calibration air temperature follows the Home Assistant entity in "Temperature Entity" (read at boot)
+          std::string ent = id(cal_temp_entity).state;
+          if (ent.empty()) ent = "weather.forecast_home";
+          optional<std::string> attr;
+          if (ent.rfind("weather.", 0) == 0) attr = std::string("temperature");
+          std::function<void(StringRef)> cb = [](StringRef v) {
+            std::string str(v.c_str(), v.size());
+            char *end = nullptr;
+            const float f = strtof(str.c_str(), &end);
+            if (end == str.c_str() || std::isnan(f) || f <= -39.0f || f >= 130.0f) return;
+            if (id(test_state) == 0) {
+              auto call = id(test_temp).make_call();
+              call.set_value(roundf(f));
+              call.perform();
+            }
+          };
+          api::global_api_server->subscribe_home_assistant_state(ent, attr, std::move(cb));
+      - script.execute: apply_output
+      - script.execute: publish_table
+      - script.execute: publish_machine_states
+      - lambda: |-
+          id(board_text).publish_state("Seeed Studio XIAO ESP32-S3");
+          id(fogging_bs).publish_state(false);
+
+esp32:
+  variant: esp32s3
+  flash_size: 8MB
+  framework:
+    type: esp-idf
+
+logger:
+  logs:
+    sensor: INFO
+
+debug:
+  update_interval: never   # Device Info and Reset Reason only
+
+api:
+  homeassistant_states: true   # air temperature for calibration, from the entity in "Temperature Entity"
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid_local
+  password: !secret wifi_password_local
+  fast_connect: true
+
+  manual_ip:
+    static_ip: 192.168.20.149
+    gateway: 192.168.20.1
+    subnet: 255.255.255.0
+
+  ap:
+    ssid: Fog Machine Controller Fallback
+    password: !secret fallback_hotspot_password
+
+  power_save_mode: none
+
+captive_portal:
+
+time:
+  - platform: homeassistant
+    id: ha_time   # wall clock for Countdown
+
+############################
+### CUSTOM CONFIGURATION ###
+############################
+
+globals:
+  - id: phase_end_ms
+    type: uint32_t
+    initial_value: '0'
+  - id: phase_start_ms
+    type: uint32_t
+    initial_value: '0'
+  - id: timer_phase          # 0 = waiting, 1 = fogging, 2 = interval
+    type: int
+    initial_value: '0'
+  - id: deadman_start_ms
+    type: uint32_t
+    initial_value: '0'
+  - id: deadman_last_ms
+    type: uint32_t
+    initial_value: '0'
+  - id: api_lost
+    type: bool
+    initial_value: 'false'
+  - id: api_lost_ms
+    type: uint32_t
+    initial_value: '0'
+  - id: ready_seen
+    type: bool
+    initial_value: 'false'
+  - id: failsafe_fired
+    type: bool
+    initial_value: 'false'
+  - id: ready_lost_ms
+    type: uint32_t
+    initial_value: '0'
+  - id: led_test_start_ms
+    type: uint32_t
+    initial_value: '0'
+  # Zero-cross output control (shared with ISR; integers only)
+  - id: zc_demand          # fog requested by any mode
+    type: bool
+    initial_value: 'false'
+  - id: zc_valid           # zero-cross signal currently present
+    type: bool
+    initial_value: 'false'
+  - id: zc_pm              # effective stroke share, per mille (Volumetric: after the calibration table)
+    type: int
+    initial_value: '1000'
+  - id: zc_method          # 0 = Volumetric, 1 = Phase, 2 = Stroke
+    type: int
+    initial_value: '0'
+  - id: zc_phase_frac      # Phase firing delay as fraction of a half-cycle, Q16
+    type: int
+    initial_value: '0'
+  - id: zc_acc             # Volumetric accumulator (per mille)
+    type: int
+    initial_value: '0'
+  - id: zc_period          # measured AC period, µs
+    type: int
+    initial_value: '16667'
+  - id: zc_offset          # µs from true zero crossing to the detected falling edge
+    type: int
+    initial_value: '800'
+  - id: zc_last_fall
+    type: int64_t
+    initial_value: '0'
+  - id: zc_glitches        # falling edges rejected by the lockout (switching noise)
+    type: uint32_t
+    initial_value: '0'
+  # ===== CALIBRATION: linearity test state =====
+  - id: zc_test            # test owns the output: Volumetric, uncompensated, exact cycle count
+    type: bool
+    initial_value: 'false'
+  - id: zc_test_left       # AC cycles left in the current burst (ISR decrements)
+    type: int
+    initial_value: '0'
+  - id: zc_cnt_cycles      # demand cycles delivered this burst (ISR)
+    type: uint32_t
+    initial_value: '0'
+  - id: zc_cnt_strokes     # cycles that fired this burst (ISR)
+    type: uint32_t
+    initial_value: '0'
+  - id: zc_lobe_sum
+    type: uint32_t
+    initial_value: '0'
+  - id: zc_lobe_n
+    type: uint32_t
+    initial_value: '0'
+  - id: test_state         # 0 idle, 1 setup, 2 zero check, 3 weigh, 4 memo countdown, 10 wait, 11 run, 21 final zero, 20 done
+    type: int
+    initial_value: '0'
+  - id: test_state_ms
+    type: uint32_t
+    initial_value: '0'
+  - id: test_next
+    type: bool
+    initial_value: 'false'
+  - id: test_abort
+    type: bool
+    initial_value: 'false'
+  - id: test_t0
+    type: uint32_t
+    initial_value: '0'
+  - id: test_point         # -1 = prime, 0..3 = points
+    type: int
+    initial_value: '-1'
+  - id: test_burst
+    type: int
+    initial_value: '0'
+  - id: test_wi            # next weight index (0..4)
+    type: int
+    initial_value: '0'
+  - id: test_w
+    type: std::vector<float>
+    initial_value: 'std::vector<float>(5, 0.0f)'
+  - id: test_pc            # cycles per point
+    type: std::vector<uint32_t>
+    initial_value: 'std::vector<uint32_t>(4, 0)'
+  - id: test_ps            # strokes per point
+    type: std::vector<uint32_t>
+    initial_value: 'std::vector<uint32_t>(4, 0)'
+  - id: test_csv
+    type: std::string
+    initial_value: '""'
+  - id: test_ready_ms      # when Ready last went high (0 = not ready)
+    type: uint32_t
+    initial_value: '0'
+  - id: test_warn_ms
+    type: uint32_t
+    initial_value: '0'
+  - id: test_burst_t
+    type: uint32_t
+    initial_value: '0'
+  - id: test_wait_t
+    type: uint32_t
+    initial_value: '0'
+  - id: test_wait_ms
+    type: uint32_t
+    initial_value: '0'
+  - id: test_ready_age
+    type: uint32_t
+    initial_value: '0'
+  - id: test_pause_t
+    type: uint32_t
+    initial_value: '0'
+  - id: test_pause_ms
+    type: uint32_t
+    initial_value: '0'
+  - id: test_drops
+    type: int
+    initial_value: '0'
+  - id: test_gap_from
+    type: uint32_t
+    initial_value: '0'
+  - id: test_glitch0       # zc_glitches at burst start
+    type: uint32_t
+    initial_value: '0'
+  - id: test_z             # [5] = empty-scale reading at the end
+    type: std::vector<float>
+    initial_value: 'std::vector<float>(6, 0.0f)'
+  - id: test_rprev         # last logged Ready state (-1 = none yet)
+    type: int
+    initial_value: '-1'
+  - id: test_gps           # fluid rate per point, g/s
+    type: std::vector<float>
+    initial_value: 'std::vector<float>(4, 0.0f)'
+  # Volumetric calibration table, per mille: (0,0) (cal_x1,cal_y1) (cal_x2,cal_y2) (cal_x3,cal_y3) (1000,1000)
+  # x = fluid share requested, y = stroke share that delivers it. Default: clean calibration 2026-10-25.
+  - id: cal_x1
+    type: int
+    restore_value: true
+    initial_value: '198'
+  - id: cal_y1
+    type: int
+    restore_value: true
+    initial_value: '40'
+  - id: cal_x2
+    type: int
+    restore_value: true
+    initial_value: '372'
+  - id: cal_y2
+    type: int
+    restore_value: true
+    initial_value: '99'
+  - id: cal_x3
+    type: int
+    restore_value: true
+    initial_value: '535'
+  - id: cal_y3
+    type: int
+    restore_value: true
+    initial_value: '244'
+  - id: prop_valid         # a Calibrate run produced a usable table, waiting for Apply Calibration
+    type: bool
+    initial_value: 'false'
+  - id: prop_x             # proposed table: measured fluid share at the 10 / 25 / 50 % points (per mille)
+    type: std::vector<int>
+    initial_value: 'std::vector<int>(3, 0)'
+  - id: prop_y             # stroke share actually fired at those points (per mille)
+    type: std::vector<int>
+    initial_value: 'std::vector<int>(3, 0)'
+  # Heater detection (mains sag)
+  - id: hd_sum
+    type: uint32_t
+    initial_value: '0'
+  - id: hd_n
+    type: uint32_t
+    initial_value: '0'
+  - id: heater_on
+    type: bool
+    initial_value: 'false'
+  - id: hd_ref_on          # lobe level while the heater is on (running minimum)
+    type: int
+    initial_value: '0'
+  - id: hd_hold_ms
+    type: uint32_t
+    initial_value: '0'
+  - id: zc_notified        # the no-zero-cross notification is showing
+    type: bool
+    initial_value: 'false'
+  - id: powered_ms         # when Powered last turned on
+    type: uint32_t
+    initial_value: '0'
+
+binary_sensor:
+  - platform: gpio
+    pin:
+      number: GPIO8
+      mode:
+        input: true   # external 5.1k/10k divider provides the pulldown
+    id: machine_ready        # raw Ready line (interlock); the "Ready" entity is the template below
+    internal: true
+    filters:
+      - delayed_on: 100ms
+      - delayed_off: 100ms
+    on_release:
+      - lambda: 'id(ready_lost_ms) = millis();'
+      # Hard interlock: output drops the instant ready drops, regardless of mode
+      - switch.turn_off: trigger_out
+    on_state:
+      - script.execute: publish_machine_states
+      - if:
+          condition:
+            lambda: 'return !id(manual_burst).is_running() && !id(manual_deadman).is_running();'
+          then:
+            - script.execute: publish_idle_status
+
+  - platform: gpio
+    pin:
+      number: GPIO9
+      mode:
+        input: true   # external 5.1k/10k divider provides the pulldown
+    name: "Powered"
+    device_id: dev_machine
+    id: machine_powered
+    device_class: power
+    filters:
+      - delayed_on: 100ms
+      - delayed_off: 500ms
+    on_press:
+      - lambda: 'id(powered_ms) = millis();'
+      - script.execute: publish_machine_states
+    on_release:
+      - switch.turn_off: trigger_out
+      - script.execute: publish_machine_states
+      # Machine lost power: never resume Timer/Continuous automatically on next power-up
+      - if:
+          condition:
+            lambda: 'return id(mode_select).current_option() != "Manual";'
+          then:
+            - select.set:
+                id: mode_select
+                option: "Manual"
+    on_state:
+      - if:
+          condition:
+            lambda: 'return !id(manual_burst).is_running() && !id(manual_deadman).is_running();'
+          then:
+            - script.execute: publish_idle_status
+
+  # Ready and Heater read Unknown while the machine is off; Zero keeps its last reading (published by
+  # publish_machine_states and the heater-detection interval). No fixed icons: HA's device-class icons follow the state.
+  - platform: template
+    name: "Ready"
+    device_id: dev_machine
+    id: ready_bs
+
+  # Zero-cross signal from the Zero (red) lead. Without it: Output is fixed at 100 % in every method,
+  # heater state falls back to Ready, and calibration won't start.
+  - platform: template
+    name: "Zero"
+    device_id: dev_machine
+    id: zc_signal_bs
+    device_class: connectivity
+
+  # Heater state from mains sag on the Zero line (updated by the 1 s heater-detection interval)
+  - platform: template
+    name: "Heater"
+    device_id: dev_machine
+    id: heater_bs
+    device_class: heat
+
+  # Fog trigger active (the green LED), in every mode. Published by trigger_out.
+  - platform: template
+    name: "Fogging"
+    device_id: dev_machine
+    id: fogging_bs
+    device_class: running
+
+sensor:
+  - platform: pulse_counter
+    pin:
+      number: GPIO6
+      mode:
+        input: true   # external 10k pull-up
+    name: "Mains Frequency"
+    device_id: dev_machine
+    unit_of_measurement: "Hz"
+    accuracy_decimals: 1
+    update_interval: 10s
+    entity_category: diagnostic
+    count_mode:
+      rising_edge: INCREMENT
+      falling_edge: DISABLE
+    internal_filter: 13us
+    filters:
+      - multiply: 0.0166667   # pulses/min → Hz
+  - platform: wifi_signal
+    name: "WiFi Signal"
+    update_interval: 30s
+    entity_category: diagnostic
+  - platform: template
+    name: "Zero Rejected Edges"
+    device_id: dev_machine
+    icon: "mdi:sine-wave"
+    entity_category: diagnostic
+    state_class: total_increasing
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: 'return (float) id(zc_glitches);'
+
+text_sensor:
+  - platform: debug
+    device:
+      name: "Device Info"
+    reset_reason:
+      name: "Reset Reason"
+
+  - platform: template
+    name: "Board"
+    id: board_text
+    icon: "mdi:developer-board"
+    entity_category: diagnostic
+
+  - platform: template
+    name: "Status"
+    device_id: dev_machine
+    id: status_text
+    icon: "mdi:information-outline"
+    # No lambda: updated only by explicit publish_state calls
+
+  # When the current Timer fogging or interval, or Manual Burst, ends; Unknown otherwise. HA counts down from it.
+  - platform: template
+    name: "Countdown"
+    device_id: dev_machine
+    id: countdown
+    icon: "mdi:timer-sand"
+    device_class: timestamp
+
+  # CALIBRATION: the Volumetric calibration table in use
+  - platform: template
+    name: "Table"
+    id: cal_table_text
+    icon: "mdi:table"
+    device_id: dev_cal
+    entity_category: diagnostic
+
+  # CALIBRATION: one line per weight / burst / result; recorded in HA history
+  - platform: template
+    name: "Log"
+    device_id: dev_cal
+    id: test_log
+    icon: "mdi:clipboard-text-outline"
+    entity_category: diagnostic
+
+text:
+  # Make and model of the fog machine, editable in HA (ESPHome sub-devices can't carry manufacturer / model fields)
+  - platform: template
+    name: "Make"
+    device_id: dev_machine
+    icon: "mdi:factory"
+    entity_category: config
+    mode: text
+    optimistic: true
+    restore_value: true
+    initial_value: "Chauvet DJ"
+  - platform: template
+    name: "Model"
+    device_id: dev_machine
+    icon: "mdi:tag-outline"
+    entity_category: config
+    mode: text
+    optimistic: true
+    restore_value: true
+    initial_value: "Hurricane 1600"
+
+  # CALIBRATION: Home Assistant entity that supplies the air temperature (applies after a restart)
+  - platform: template
+    name: "Temperature Entity"
+    id: cal_temp_entity
+    icon: "mdi:thermometer-lines"
+    device_id: dev_cal
+    entity_category: config
+    mode: text
+    optimistic: true
+    restore_value: true
+    initial_value: "weather.forecast_home"
+    on_value:
+      # Ignore the restore at boot; a real edit needs a restart because HA subscriptions are set up at boot
+      - lambda: 'if (millis() > 15000) id(status_text).publish_state("Temperature Entity changed: press Restart (Fog Machine Controller) to apply.");'
+
+select:
+  - platform: template
+    name: "Mode"
+    device_id: dev_machine
+    id: mode_select
+    icon: "mdi:tune"
+    optimistic: true
+    initial_option: "Manual"   # intentionally not restored: a reboot never starts fogging on its own
+    options:
+      - "Manual"
+      - "Timer"
+      - "Continuous"
+    set_action:
+      - lambda: |-
+          id(mode_select).publish_state(x);
+          id(failsafe_fired) = false;
+      - script.stop: run_timer
+      - script.stop: run_continuous
+      - script.stop: manual_burst
+      - script.stop: manual_deadman
+      - switch.turn_off: trigger_out
+      - script.execute: clear_countdown
+      - lambda: |-
+          if (x == "Manual") {
+            id(publish_idle_status).execute();
+          } else if (x == "Timer") {
+            id(run_timer).execute();
+          } else if (x == "Continuous") {
+            id(run_continuous).execute();
+          }
+
+  # LED test: overrides the status renderer; auto-returns to Off after 5 minutes
+  - platform: template
+    name: "LED Test"
+    id: led_test
+    icon: "mdi:led-variant-on"
+    entity_category: diagnostic
+    optimistic: true
+    initial_option: "Off"
+    options:
+      - "Off"
+      - "All On"
+      - "Sequence Steady"
+      - "Sequence Blinking"
+    set_action:
+      - lambda: 'id(led_test_start_ms) = millis();'
+
+  # Volumetric: Output % = % of fluid (calibrated stroke skipping). Stroke: Output % = % of pump strokes fired
+  # (uncalibrated). Phase: every stroke fires, weaker (phase control; unverified against the FC-T remote).
+  - platform: template
+    name: "Output Method"
+    device_id: dev_machine
+    id: output_method
+    icon: "mdi:sine-wave"
+    optimistic: true
+    restore_value: true
+    initial_option: "Volumetric"
+    options:
+      - "Volumetric"
+      - "Stroke"
+      - "Phase"
+    on_value:
+      - lambda: 'id(zc_method) = (x == "Phase") ? 1 : (x == "Stroke") ? 2 : 0;'
+      - script.execute: apply_output
+
+number:
+  - platform: template
+    name: "Timer Duration"
+    device_id: dev_machine
+    id: timer_duration
+    icon: "mdi:timer-outline"
+    min_value: 0.5
+    max_value: 15.0
+    step: 0.5
+    initial_value: 1.5
+    unit_of_measurement: "s"
+    optimistic: true
+    restore_value: true
+    on_value:
+      # Mid-burst change: keep time already elapsed
+      - lambda: |-
+          if (id(run_timer).is_running() && id(timer_phase) == 1) {
+            id(phase_end_ms) = id(phase_start_ms) + (uint32_t) (x * 1000.0f);
+            id(publish_countdown).execute();
+          }
+
+  - platform: template
+    name: "Timer Interval"
+    device_id: dev_machine
+    id: timer_interval
+    icon: "mdi:update"
+    min_value: 10.0
+    max_value: 300.0
+    step: 5.0
+    initial_value: 30.0
+    unit_of_measurement: "s"
+    optimistic: true
+    restore_value: true
+    on_value:
+      # Mid-interval change: keep time already elapsed
+      - lambda: |-
+          if (id(run_timer).is_running() && id(timer_phase) == 2) {
+            id(phase_end_ms) = id(phase_start_ms) + (uint32_t) (x * 1000.0f);
+            id(publish_countdown).execute();
+          }
+
+  - platform: template
+    name: "Output"
+    device_id: dev_machine
+    id: output_level
+    icon: "mdi:weather-fog"
+    min_value: 10
+    max_value: 100
+    step: 5
+    initial_value: 100
+    unit_of_measurement: "%"
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: |-
+          float p = x / 100.0f;
+          if (p < 0.0f) p = 0.0f;
+          if (p > 1.0f) p = 1.0f;
+          // Phase: delay so the conducted share of each half-sine's area equals p
+          id(zc_phase_frac) = (int) (acosf(2.0f * p - 1.0f) / 3.14159265f * 65536.0f);
+      - script.execute: apply_output
+
+  - platform: template
+    name: "Manual Burst Duration"
+    device_id: dev_machine
+    id: manual_burst_duration
+    icon: "mdi:timer-sand"
+    min_value: 0.5
+    max_value: 15.0
+    step: 0.5
+    initial_value: 1.5
+    unit_of_measurement: "s"
+    optimistic: true
+    restore_value: true
+
+  - platform: template
+    name: "Disconnect Failsafe Delay"
+    id: failsafe_delay
+    icon: "mdi:lan-disconnect"
+    entity_category: config
+    min_value: 10
+    max_value: 600
+    step: 10
+    initial_value: 60
+    unit_of_measurement: "s"
+    optimistic: true
+    restore_value: true
+
+  # CALIBRATION: type the scale reading here, then press Calibration Next
+  - platform: template
+    name: "Scale Reading"
+    device_id: dev_cal
+    id: test_scale
+    icon: "mdi:scale"
+    mode: box
+    min_value: -500
+    max_value: 5000
+    step: 0.1
+    initial_value: 0
+    unit_of_measurement: "g"
+    optimistic: true
+
+  # CALIBRATION: outdoor air temperature, entered at test start (-40 = not entered)
+  - platform: template
+    name: "Air Temperature"
+    device_id: dev_cal
+    id: test_temp
+    icon: "mdi:thermometer"
+    mode: box
+    min_value: -40
+    max_value: 130
+    step: 1
+    initial_value: -40
+    unit_of_measurement: "°F"
+    optimistic: true
+
+  # LED brightness: each LED = master x its trim (gamma corrected)
+  - platform: template
+    name: "LED Brightness"
+    id: led_brightness
+    icon: "mdi:brightness-6"
+    entity_category: config
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 25
+    unit_of_measurement: "%"
+    optimistic: true
+    restore_value: true
+
+  - platform: template
+    name: "LED Trim – Red"
+    id: led_red_trim
+    icon: "mdi:led-on"
+    entity_category: config
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 50
+    unit_of_measurement: "%"
+    optimistic: true
+    restore_value: true
+
+  - platform: template
+    name: "LED Trim – Green"
+    id: led_green_trim
+    icon: "mdi:led-on"
+    entity_category: config
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 50
+    unit_of_measurement: "%"
+    optimistic: true
+    restore_value: true
+
+  - platform: template
+    name: "LED Trim – Blue"
+    id: led_blue_trim
+    icon: "mdi:led-on"
+    entity_category: config
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 50
+    unit_of_measurement: "%"
+    optimistic: true
+    restore_value: true
+
+  - platform: template
+    name: "LED Trim – White"
+    id: led_white_trim
+    icon: "mdi:led-on"
+    entity_category: config
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 50
+    unit_of_measurement: "%"
+    optimistic: true
+    restore_value: true
+
+  - platform: template
+    name: "LED Trim – Yellow"
+    id: led_yellow_trim
+    icon: "mdi:led-on"
+    entity_category: config
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 100
+    unit_of_measurement: "%"
+    optimistic: true
+    restore_value: true
+
+output:
+  - platform: ledc
+    pin: GPIO1
+    id: led_red_out
+  - platform: ledc
+    pin: GPIO2
+    id: led_green_out
+  - platform: ledc
+    pin: GPIO3
+    id: led_blue_out
+  - platform: ledc
+    pin: GPIO4
+    id: led_yellow_out
+  - platform: ledc
+    pin: GPIO5
+    id: led_white_out
+
+switch:
+  # Fog demand. GPIO7 itself is driven by the zero-cross code (see on_boot) so Output % can shape it.
+  # Turning off always drops GPIO7 immediately.
+  - platform: template
+    internal: true
+    id: trigger_out
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+    turn_on_action:
+      - lambda: |-
+          id(zc_acc) = 1000 - id(zc_pm);   // first cycle fires
+          id(zc_demand) = true;
+          // Normal use: full output starts immediately. Test: the ISR starts it on the next cycle edge.
+          if (!id(zc_test) && (id(zc_pm) >= 1000 || !id(zc_valid))) gpio_set_level(GPIO_NUM_7, 1);
+          id(fogging_bs).publish_state(true);
+    turn_off_action:
+      - lambda: |-
+          id(zc_demand) = false;
+          gpio_set_level(GPIO_NUM_7, 0);
+          id(fogging_bs).publish_state(false);
+
+
+button:
+  - platform: template
+    name: "Manual Burst"
+    device_id: dev_machine
+    id: manual_burst_button
+    icon: "mdi:weather-windy"
+    on_press:
+      - if:
+          condition:
+            lambda: 'return id(test_state) == 0;'
+          then:
+            - script.execute: manual_burst
+
+  - platform: template
+    name: "Manual Deadman Heartbeat"
+    device_id: dev_machine
+    id: manual_deadman_heartbeat_button
+    icon: "mdi:gesture-tap-hold"
+    on_press:
+      - if:
+          condition:
+            lambda: 'return id(test_state) == 0;'
+          then:
+            - lambda: |-
+                uint32_t now = millis();
+                // A gap of >1 s since the last heartbeat means a new hold has started
+                if (now - id(deadman_last_ms) > 1000) id(deadman_start_ms) = now;
+                id(deadman_last_ms) = now;
+            - script.stop: manual_burst
+            - script.execute: clear_countdown
+            - script.execute: manual_deadman
+
+  # ===== CALIBRATION =====
+  - platform: template
+    name: "Start"
+    device_id: dev_cal
+    id: test_start_button
+    icon: "mdi:play-circle-outline"
+    on_press:
+      - lambda: |-
+          if (id(test_state) != 0) return;
+          if (!id(machine_powered).state) { id(status_text).publish_state("CAL: turn the machine on first."); return; }
+          if (id(mode_select).current_option() != "Manual") { id(status_text).publish_state("CAL: set Mode to Manual first."); return; }
+          if (!id(zc_valid)) { id(status_text).publish_state("CAL: no zero-cross signal (Mains Frequency 0). Can't run."); return; }
+          id(manual_burst).stop();
+          id(manual_deadman).stop();
+          id(trigger_out).turn_off();
+          id(clear_countdown).execute();
+          char b[160];
+          snprintf(b, sizeof b, "# FOGCAL v7e. Slider targets 100/50/25/10 %% through the current table, 900-cycle bursts. Mains %.2f Hz.",
+                   1000000.0f / (float) id(zc_period));
+          id(test_csv) = std::string(b) + "\n";
+          id(test_csv) += "# T,outdoor_air_F\n";
+          id(test_csv) += "# Z,index,empty_scale_g,t_s\n";
+          id(test_csv) += "# W,index,reading_g,zero_g,net_g,t_s\n";
+          id(test_csv) += "# R,ready(1=on 0=off),t_s\n";
+          id(test_csv) += "# B,point,pct,burst,cycles,strokes,on_ms,wait_ms,ready_age_ms,ready_drops,pause_ms,lobe_us,glitches,t_s\n";
+          id(test_z).assign(6, 0.0f);
+          id(test_rprev) = -1;
+          id(test_gps).assign(4, 0.0f);
+          id(prop_valid) = false;
+          id(test_w).assign(5, 0.0f);
+          id(test_pc).assign(4, 0);
+          id(test_ps).assign(4, 0);
+          id(test_wi) = 0;
+          id(test_point) = -1;
+          id(test_burst) = 0;
+          id(test_warn_ms) = 0;
+          id(test_abort) = false;
+          id(test_next) = false;
+          id(test_t0) = millis();
+          id(zc_test) = true;
+          id(test_state_ms) = millis();
+          id(test_state) = 1;
+
+  - platform: template
+    name: "Next"
+    device_id: dev_cal
+    id: test_next_button
+    icon: "mdi:skip-next-circle-outline"
+    on_press:
+      - lambda: 'if (id(test_state) != 0) id(test_next) = true;'
+
+  - platform: template
+    name: "Abort"
+    device_id: dev_cal
+    id: test_abort_button
+    icon: "mdi:stop-circle-outline"
+    on_press:
+      - lambda: 'if (id(test_state) != 0) id(test_abort) = true;'
+
+  - platform: template
+    name: "Apply Calibration"
+    id: cal_apply_button
+    icon: "mdi:content-save-check-outline"
+    device_id: dev_cal
+    on_press:
+      - lambda: |-
+          if (!id(prop_valid)) { id(status_text).publish_state("CAL: nothing to apply. Run a Calibrate pass first."); return; }
+          id(cal_x1) = id(prop_x)[0]; id(cal_y1) = id(prop_y)[0];
+          id(cal_x2) = id(prop_x)[1]; id(cal_y2) = id(prop_y)[1];
+          id(cal_x3) = id(prop_x)[2]; id(cal_y3) = id(prop_y)[2];
+          id(prop_valid) = false;
+          id(status_text).publish_state("CAL: calibration applied and saved.");
+      - script.execute: apply_output
+      - script.execute: publish_table
+
+  - platform: template
+    name: "Reset Calibration"
+    id: cal_reset_button
+    icon: "mdi:restore"
+    device_id: dev_cal
+    on_press:
+      - lambda: |-
+          id(cal_x1) = 198; id(cal_y1) = 40;
+          id(cal_x2) = 372; id(cal_y2) = 99;
+          id(cal_x3) = 535; id(cal_y3) = 244;
+          id(status_text).publish_state("CAL: calibration reset to the default (2026-10-25).");
+      - script.execute: apply_output
+      - script.execute: publish_table
+
+  - platform: restart
+    name: "Restart"
+    entity_category: config
+
+interval:
+  - interval: 1s
+    then:
+      # Reconcile idle status every second (self-corrects boot races and missed edges)
+      - if:
+          condition:
+            lambda: 'return !id(manual_burst).is_running() && !id(manual_deadman).is_running();'
+          then:
+            - script.execute: publish_idle_status
+      # HA disconnect failsafe: if no API client for the configured delay, drop to Manual
+      - if:
+          condition:
+            api.connected:
+          then:
+            - lambda: 'id(api_lost) = false;'
+          else:
+            - lambda: |-
+                if (!id(api_lost)) {
+                  id(api_lost) = true;
+                  id(api_lost_ms) = millis();
+                }
+            - if:
+                condition:
+                  lambda: |-
+                    return id(mode_select).current_option() != "Manual" &&
+                           (millis() - id(api_lost_ms)) >= (uint32_t) (id(failsafe_delay).state * 1000.0f);
+                then:
+                  - logger.log:
+                      level: WARN
+                      format: "HA disconnected past failsafe delay; switching Mode to Manual"
+                  - select.set:
+                      id: mode_select
+                      option: "Manual"
+                  - lambda: 'id(failsafe_fired) = true;'
+
+  # Heater detection: the 1.5 kW heater lowers mains voltage, shortening the Zero line's positive lobe by
+  # 120-150 us; the pump moves it ~10-15 us and slow drift ~20 us/min. Detect the on-step, then hold until
+  # the level rises 70 us above the on-level. Not Ready always means heating.
+  - interval: 1s
+    then:
+      - lambda: |-
+          static int hist[4] = {0, 0, 0, 0};
+          static int nh = 0;
+          const uint32_t n = id(hd_n), sum = id(hd_sum);
+          id(hd_n) = 0; id(hd_sum) = 0;
+          const uint32_t now = millis();
+          const bool pwr = id(machine_powered).state;
+          bool h = id(heater_on);
+          int avg = 0;
+          if (!pwr) { h = false; nh = 0; }
+          else if (n > 30) {
+            avg = (int) (sum / n);
+            const bool hold = (now - id(hd_hold_ms)) < 3000;
+            if (!h && nh >= 3 && !hold && avg - hist[(nh - 3) & 3] <= -70) { h = true; id(hd_hold_ms) = now; id(hd_ref_on) = avg; }
+            else if (h && !hold && id(hd_ref_on) > 0 && avg - id(hd_ref_on) >= 70) { h = false; id(hd_hold_ms) = now; }
+            if (h && (id(hd_ref_on) == 0 || avg < id(hd_ref_on))) id(hd_ref_on) = avg;
+            hist[nh & 3] = avg; nh++;
+          } else {
+            // No zero-cross signal (Zero/red lead not connected): no voltage data, so fall back to Ready alone
+            h = pwr && !id(machine_ready).state;
+            nh = 0;
+          }
+          if (pwr && !id(machine_ready).state && (now - id(ready_lost_ms)) >= 600 && !h) {
+            h = true; id(hd_ref_on) = avg; id(hd_hold_ms) = now;
+          }
+          if (!h) id(hd_ref_on) = 0;
+          // Zero-cross signal: report only once the machine has been on for 5 s (no machine power = no signal, normally).
+          // While the machine is off (and for 5 s after power-on) it keeps its last reading.
+          if (pwr && (now - id(powered_ms)) > 5000) {
+            const bool zs = id(zc_valid);
+            if (!id(zc_signal_bs).has_state() || id(zc_signal_bs).state != zs) id(zc_signal_bs).publish_state(zs);
+            // Output and Output Method do nothing without the signal: they read Unknown while Zero Disconnected
+            // (ESPHome has no per-entity Unavailable) and come back with it. Their values are kept and still used.
+            // While the machine is off they keep whatever they showed last.
+            if (!zs) {
+              if (id(output_level).has_state()) {
+                id(output_level).set_has_state(false);
+                ControllerRegistry::notify_number_update(id(output_level));
+              }
+              if (id(output_method).has_state()) {
+                id(output_method).set_has_state(false);
+                ControllerRegistry::notify_select_update(id(output_method));
+              }
+            } else {
+              if (!id(output_level).has_state()) id(output_level).publish_state(id(output_level).state);
+              if (!id(output_method).has_state())
+                id(output_method).publish_state(id(zc_method) == 1 ? "Phase" : id(zc_method) == 2 ? "Stroke" : "Volumetric");
+            }
+            // One Home Assistant notification when the missing signal actually matters (Output below 100 %, any method);
+            // dismissed automatically once the signal returns or full Volumetric output is selected
+            const bool reduced = id(output_level).state < 99.5f;
+            const bool problem = !zs && reduced;
+            if (problem && !id(zc_notified)) { id(zc_notified) = true; id(zc_notify).execute(); }
+            else if (!problem && id(zc_notified)) { id(zc_notified) = false; id(zc_dismiss).execute(); }
+          }
+          if (!pwr) {
+            id(heater_on) = false;
+            id(heater_bs).invalidate_state();       // Unknown while the machine is off
+          } else if (h != id(heater_on) || !id(heater_bs).has_state()) {
+            id(heater_on) = h;
+            id(heater_bs).publish_state(h);
+            if (!id(manual_burst).is_running() && !id(manual_deadman).is_running()) id(publish_idle_status).execute();
+          }
+
+  # LED renderer: recomputes all five LEDs every 50 ms (status mode or test mode, same brightness math)
+  # Color assignments live only in the "Normal status display" block below
+  - interval: 50ms
+    then:
+      - lambda: |-
+          // Zero-cross watchdog: no edges for 100 ms -> fall back to plain on/off (full output).
+          // During the linearity test it stops the output instead; the test then aborts.
+          id(zc_valid) = (esp_timer_get_time() - id(zc_last_fall)) < 100000;
+          if (id(zc_demand) && !id(zc_valid)) {
+            if (id(zc_test)) { id(zc_demand) = false; gpio_set_level(GPIO_NUM_7, 0); }
+            else gpio_set_level(GPIO_NUM_7, 1);
+          }
+
+          if (!id(machine_powered).state) id(ready_seen) = false;
+          else if (id(machine_ready).state) id(ready_seen) = true;
+
+          const float master = id(led_brightness).state / 100.0f;
+          auto lvl = [master](float trim) -> float {
+            float b = master * (trim / 100.0f);
+            return b <= 0.0f ? 0.0f : powf(b, 2.8f);
+          };
+          const uint32_t t = millis();
+          const bool fast = (t / 250) % 2;   // 2 Hz blink (shared by status and test)
+          const bool pwr = id(machine_powered).state;
+          const bool rdy = id(machine_ready).state;
+
+          // Full-brightness level for each LED (master x its color trim)
+          const float r_on = lvl(id(led_red_trim).state);
+          const float g_on = lvl(id(led_green_trim).state);
+          const float b_on = lvl(id(led_blue_trim).state);
+          const float w_on = lvl(id(led_white_trim).state);
+          const float y_on = lvl(id(led_yellow_trim).state);
+
+          float r = 0.0f, g = 0.0f, b = 0.0f, w = 0.0f, y = 0.0f;
+          const std::string test = id(led_test).current_option();
+
+          if (test != "Off" && (t - id(led_test_start_ms)) >= 300000) {
+            // 5-minute auto-off
+            auto call = id(led_test).make_call();
+            call.set_option("Off");
+            call.perform();
+          } else if (test == "All On") {
+            r = r_on; g = g_on; b = b_on; w = w_on; y = y_on;
+          } else if (test == "Sequence Steady" || test == "Sequence Blinking") {
+            // 3 s each, in GPIO order: red, green, blue, white, yellow
+            const float k = (test == "Sequence Steady" || fast) ? 1.0f : 0.0f;
+            switch (((t - id(led_test_start_ms)) / 3000) % 5) {
+              case 0: r = r_on * k; break;
+              case 1: g = g_on * k; break;
+              case 2: b = b_on * k; break;
+              case 3: w = w_on * k; break;
+              case 4: y = y_on * k; break;
+            }
+          } else {
+            // Normal status display
+            // 600 ms grace so a power-off doesn't flash "heating"
+            const bool settling = pwr && !rdy && (t - id(ready_lost_ms)) < 600;
+            const int ts = id(test_state);
+            if (pwr) w = w_on;                                  // White: machine power
+            if (pwr && id(heater_on) && !settling) r = r_on;    // Red: heater on (with blue = purple, like the machine)
+            if (rdy) b = b_on;                                  // Blue: ready (mirrors machine's blue)
+            if (id(trigger_out).state) g = g_on;                // Green: fog trigger active
+            if (ts == 1 || ts == 2 || ts == 3 || ts == 4 || ts == 21) y = fast ? y_on : 0.0f;   // CALIBRATION: your turn (blink)
+            else if (id(api_lost)) y = fast ? y_on : 0.0f;      // Yellow: HA disconnected (blink)
+            else if (id(failsafe_fired)) y = y_on;              // Yellow: failsafe fired (solid)
+          }
+
+          id(led_red_out).set_level(r);
+          id(led_green_out).set_level(g);
+          id(led_blue_out).set_level(b);
+          id(led_white_out).set_level(w);
+          id(led_yellow_out).set_level(y);
+
+  # ===== CALIBRATION: linearity test sequencer =====
+  # One run checks the slider's 100 / 50 / 25 / 10 % through the current table (PASS within 20 % of each target)
+  # and proposes a correction from the measurements. Bursts 1 / 1 / 2 / 4 of 900 AC cycles; about 115 g of fluid.
+  # The jug stays on the scale for the whole run; the user reads the scale after each point. Results go to a
+  # Home Assistant notification and the Log history; a Calibrate run proposes new results (Apply Calibration to use them).
+  - interval: 100ms
+    then:
+      - lambda: |-
+          int &st = id(test_state);
+          if (st == 0) return;
+          static const int PM[4] = {1000, 500, 250, 100};   // slider targets (% of fluid, per mille)
+          static const int NB[4] = {1, 1, 2, 4};           // bursts per point (about 17-43 g of fluid each)
+          auto stroke_pm = [&](int target) -> int {        // slider target -> stroke share via the current table
+            const int KX[5] = {0, id(cal_x1), id(cal_x2), id(cal_x3), 1000};
+            const int KY[5] = {0, id(cal_y1), id(cal_y2), id(cal_y3), 1000};
+            for (int i = 1; i < 5; i++)
+              if (target <= KX[i]) return KY[i - 1] + (target - KX[i - 1]) * (KY[i] - KY[i - 1]) / (KX[i] - KX[i - 1]);
+            return target;
+          };
+          const int BURST = 900;                           // AC cycles per burst (15 s)
+          const int PRIME = 180;                           // 3 s prime
+          const uint32_t SETTLE = 5000;                    // Ready held this long before each burst
+          const uint32_t GAP = 5000;                       // minimum gap between bursts
+          const uint32_t COUNTDOWN = 20000;                // time to start the memo and place the phone
+          const uint32_t now = millis();
+          const bool rdy = id(machine_ready).state;
+          if (rdy) { if (id(test_ready_ms) == 0) id(test_ready_ms) = now ? now : 1; }
+          else id(test_ready_ms) = 0;
+
+          char b[220];
+          auto say = [&](const char *s) {
+            if ((int32_t) (now - id(test_warn_ms)) < 0) return;   // a warning is showing
+            if (id(status_text).state != s) id(status_text).publish_state(s);
+          };
+          auto warn = [&](const char *s) { id(status_text).publish_state(s); id(test_warn_ms) = now + 5000; };
+          auto rec = [&](const char *s) {
+            id(test_csv) += s; id(test_csv) += "\n";
+            id(test_log).publish_state(s);
+            ESP_LOGI("fogtest", "%s", s);
+          };
+          auto go = [&](int s) { st = s; id(test_state_ms) = now; id(test_next) = false; };
+          auto tsec = [&]() -> float { return (now - id(test_t0)) / 1000.0f; };
+          auto begin_burst = [&](int cycles) {
+            id(zc_test_left) = cycles;
+            id(zc_cnt_cycles) = 0; id(zc_cnt_strokes) = 0;
+            id(zc_lobe_sum) = 0; id(zc_lobe_n) = 0;
+            id(test_drops) = 0; id(test_pause_ms) = 0;
+            id(test_burst_t) = 0; id(test_wait_t) = now;
+            id(test_glitch0) = id(zc_glitches);
+          };
+          auto finish = [&](const char *msg) {
+            id(trigger_out).turn_off();
+            id(zc_test) = false;
+            id(zc_test_left) = 0;
+            id(apply_output).execute();
+            st = 0;
+            id(test_warn_ms) = 0;
+            id(status_text).publish_state(msg);
+            ESP_LOGI("fogtest", "Full results:\n%s", id(test_csv).c_str());
+            id(test_notify).execute();
+          };
+          // Log every Ready transition (thermostat / reheat timeline)
+          if (id(test_rprev) != (rdy ? 1 : 0)) {
+            id(test_rprev) = rdy ? 1 : 0;
+            snprintf(b, sizeof b, "R,%d,%.1f", rdy ? 1 : 0, tsec());
+            rec(b);
+          }
+          const int p = id(test_point);
+          const int pct = p < 0 ? 100 : PM[p] / 10;
+
+          // ---- Abort conditions ----
+          const char *why = nullptr;
+          if (id(test_abort)) why = "Abort pressed";
+          else if (!id(machine_powered).state) why = "machine power lost";
+          else if (id(mode_select).current_option() != "Manual") why = "Mode changed";
+          else if (st >= 10 && !id(zc_valid)) why = "zero-cross signal lost";
+          if (why != nullptr) {
+            id(test_abort) = false;
+            snprintf(b, sizeof b, "ABORT,%s,t=%.1f", why, tsec());
+            rec(b);
+            snprintf(b, sizeof b, "Calibration aborted: %s. Partial results sent to HA notifications.", why);
+            finish(b);
+            return;
+          }
+
+          switch (st) {
+            case 1: {   // setup, then prime
+              if (id(test_temp).state > -40.0f)
+                snprintf(b, sizeof b, "CAL: air temp %.0f °F (from HA; edit if wrong). Zero the EMPTY scale, set the jug on it, hose supported clear of jug and scale. Leave both alone until the end. Press Calibration Next.", id(test_temp).state);
+              else
+                snprintf(b, sizeof b, "CAL: enter Calibration Air Temperature. Zero the EMPTY scale, set the jug on it, hose supported clear of jug and scale. Leave both alone until the end. Press Calibration Next.");
+              say(b);
+              if (id(test_next)) {
+                id(test_next) = false;
+                const float tf = id(test_temp).state;
+                if (std::isnan(tf) || tf <= -40.0f) { warn("CAL: enter the outdoor air temperature (°F) in Calibration Air Temperature first, then press Calibration Next."); break; }
+                snprintf(b, sizeof b, "T,%.0f", tf);
+                rec(b);
+                id(test_point) = -1;
+                begin_burst(PRIME);
+                id(test_gap_from) = 0;
+                go(10);
+              }
+              break;
+            }
+
+            case 3: {   // weigh: read the scale in place (never move the jug or hose mid-run)
+              const int wi = id(test_wi);
+              if (wi == 0) say("CAL: without touching the jug or hose, read the scale, enter grams in Calibration Scale Reading, press Calibration Next.");
+              else {
+                snprintf(b, sizeof b, "CAL: point %d done. Stop the voice memo. Without touching the jug or hose, read the scale, enter grams, press Calibration Next.", wi);
+                say(b);
+              }
+              if (!id(test_next)) break;
+              id(test_next) = false;
+              const float w = id(test_scale).state;
+              if (std::isnan(w) || w < 200.0f) { warn("CAL: enter the scale reading with the jug on the scale, then press Calibration Next."); break; }
+              if (wi > 0 && w >= id(test_w)[wi - 1]) {
+                snprintf(b, sizeof b, "CAL: %.1f g isn't below the last reading (%.1f g). Re-read, re-enter, press Calibration Next.", w, id(test_w)[wi - 1]);
+                warn(b);
+                break;
+              }
+              id(test_w)[wi] = w;
+              snprintf(b, sizeof b, "W,%d,%.1f,0.0,%.1f,%.1f", wi, w, w, tsec());
+              rec(b);
+              id(test_wi) = wi + 1;
+              if (wi + 1 >= 5) { go(21); break; }
+              id(test_point) = wi;
+              go(4);
+              break;
+            }
+
+            case 4: {   // voice memo countdown
+              const uint32_t el = now - id(test_state_ms);
+              const int left = el >= COUNTDOWN ? 0 : (int) ((COUNTDOWN - el + 999) / 1000);
+              snprintf(b, sizeof b, "CAL: point %d of 4, %d%%. Start a voice memo, say \"point %d, %d percent\", set the phone on the housing. Fog in %d s.",
+                       p + 1, pct, p + 1, pct, left);
+              say(b);
+              if (el >= COUNTDOWN || id(test_next)) {
+                id(test_burst) = 0;
+                begin_burst(BURST);
+                id(test_gap_from) = 0;
+                go(10);
+              }
+              break;
+            }
+
+            case 10: {   // wait for Ready (held SETTLE ms) and the inter-burst gap, then start or resume
+              const bool gap_ok = id(test_gap_from) == 0 || (now - id(test_gap_from)) >= GAP;
+              const bool settled = rdy && id(test_ready_ms) != 0 && (now - id(test_ready_ms)) >= SETTLE;
+              if (p < 0) snprintf(b, sizeof b, "CAL: priming (3 s): %s", rdy ? "starting" : "waiting for Ready");
+              else snprintf(b, sizeof b, "CAL: point %d of 4, %d%%, burst %d of %d: %s", p + 1, pct, id(test_burst) + 1, NB[p],
+                            rdy ? "starting" : "waiting for Ready (heating)");
+              say(b);
+              if (!(gap_ok && settled)) break;
+              if (id(test_burst_t) == 0) {
+                id(test_burst_t) = now;
+                id(test_wait_ms) = now - id(test_wait_t);
+                id(test_ready_age) = now - id(test_ready_ms);
+              } else {
+                id(test_pause_ms) += now - id(test_pause_t);
+              }
+              id(zc_pm) = p < 0 ? 1000 : stroke_pm(PM[p]);
+              id(trigger_out).turn_on();
+              go(11);
+              break;
+            }
+
+            case 11: {   // burst running
+              if (p < 0) say("CAL: priming (3 s): fogging");
+              else {
+                snprintf(b, sizeof b, "CAL: point %d of 4, %d%%, burst %d of %d: fogging", p + 1, pct, id(test_burst) + 1, NB[p]);
+                say(b);
+              }
+              if (id(zc_demand)) break;
+              id(trigger_out).turn_off();
+              if (id(zc_test_left) > 0) {   // Ready dropped mid-burst; resume the remaining cycles after reheat
+                id(test_drops)++;
+                id(test_pause_t) = now;
+                id(test_gap_from) = 0;
+                go(10);
+                break;
+              }
+              if (p < 0) { go(3); break; }   // prime done
+              const uint32_t cyc = id(zc_cnt_cycles), stk = id(zc_cnt_strokes);
+              const uint32_t lobe = id(zc_lobe_n) ? id(zc_lobe_sum) / id(zc_lobe_n) : 0;
+              const uint32_t dur = now - id(test_burst_t) - id(test_pause_ms);
+              snprintf(b, sizeof b, "B,%d,%d,%d,%u,%u,%u,%u,%u,%d,%u,%u,%u,%.1f",
+                       p + 1, pct, id(test_burst) + 1, (unsigned) cyc, (unsigned) stk, (unsigned) dur,
+                       (unsigned) id(test_wait_ms), (unsigned) id(test_ready_age), id(test_drops),
+                       (unsigned) id(test_pause_ms), (unsigned) lobe,
+                       (unsigned) (id(zc_glitches) - id(test_glitch0)), tsec());
+              rec(b);
+              id(test_pc)[p] += cyc;
+              id(test_ps)[p] += stk;
+              id(test_burst)++;
+              if (id(test_burst) < NB[p]) {
+                begin_burst(BURST);
+                id(test_gap_from) = now;
+                go(10);
+              } else {
+                go(3);
+              }
+              break;
+            }
+
+            case 21: {   // final zero check
+              say("CAL: last step. Now lift the jug off the scale, enter the empty-scale reading (normally 0), press Calibration Next. Then put the pickup tube back.");
+              if (!id(test_next)) break;
+              id(test_next) = false;
+              const float z = id(test_scale).state;
+              if (std::isnan(z) || std::fabs(z) >= 200.0f) { warn("CAL: that looks like the jug is still on. Lift it off, enter the empty reading, press Calibration Next."); break; }
+              id(test_z)[5] = z;
+              snprintf(b, sizeof b, "Z,5,%.1f,%.1f", z, tsec());
+              rec(b);
+              go(20);
+              break;
+            }
+
+            case 20: {   // results
+              if (std::fabs(id(test_z)[5]) >= 1.0f) {
+                snprintf(b, sizeof b, "# NOTE: empty scale read %.1f g at the end (should be 0): the zero moved during the run; weights are suspect.", id(test_z)[5]);
+                rec(b);
+              }
+              rec("# P,point,pct,net_grams,cycles,strokes,mg_per_stroke,g_per_s,rate_vs_100pct_%");
+              const float hz = 1000000.0f / (float) id(zc_period);
+              float r0 = 0.0f;
+              for (int k = 0; k < 4; k++) {
+                const float g = id(test_w)[k] - id(test_w)[k + 1];
+                const uint32_t c = id(test_pc)[k], s = id(test_ps)[k];
+                const float gps = c ? g / ((float) c / hz) : 0.0f;
+                if (k == 0) r0 = gps;
+                id(test_gps)[k] = gps;
+                snprintf(b, sizeof b, "P,%d,%.1f,%.1f,%u,%u,%.1f,%.3f,%.1f", k + 1, PM[k] / 10.0f, g, (unsigned) c, (unsigned) s,
+                         s ? 1000.0f * g / (float) s : 0.0f, gps, r0 > 0.0f ? 100.0f * gps / r0 : 0.0f);
+                rec(b);
+              }
+              const bool zero_ok = std::fabs(id(test_z)[5]) < 1.0f;
+              // Hit or miss per target (within 20 % of the target), and the proposed correction:
+              // the measured (fluid, strokes fired) pairs become the new table points.
+              int mx[4], my[4];
+              bool all_pass = true;
+              for (int k = 1; k < 4; k++) {
+                mx[k] = r0 > 0.0f ? (int) lroundf(1000.0f * id(test_gps)[k] / r0) : 0;
+                my[k] = id(test_pc)[k] ? (int) lroundf(1000.0f * id(test_ps)[k] / id(test_pc)[k]) : 0;
+                const bool pass = std::fabs(mx[k] - PM[k]) <= 0.2f * PM[k];
+                all_pass = all_pass && pass;
+                snprintf(b, sizeof b, "# %d%% setting: measured %.1f%% of full fluid (fired %.1f%% of strokes) %s",
+                         PM[k] / 10, mx[k] / 10.0f, my[k] / 10.0f, pass ? "PASS" : "MISS");
+                rec(b);
+              }
+              // New table points, ascending: 10 % point, 25 % point, 50 % point
+              const int x1 = mx[3], x2 = mx[2], x3 = mx[1], y1 = my[3], y2 = my[2], y3 = my[1];
+              const bool ok = zero_ok && x1 > 0 && x1 < x2 && x2 < x3 && x3 < 1000 && y1 > 0 && y1 < y2 && y2 < y3 && y3 < 1000;
+              id(prop_x)[0] = x1; id(prop_x)[1] = x2; id(prop_x)[2] = x3;
+              id(prop_y)[0] = y1; id(prop_y)[1] = y2; id(prop_y)[2] = y3;
+              id(prop_valid) = ok;
+              if (ok) {
+                auto at = [&](int f) -> float {
+                  const int KX[5] = {0, x1, x2, x3, 1000};
+                  const int KY[5] = {0, y1, y2, y3, 1000};
+                  for (int i = 1; i < 5; i++)
+                    if (f <= KX[i]) return (KY[i - 1] + (float) (f - KX[i - 1]) * (KY[i] - KY[i - 1]) / (KX[i] - KX[i - 1])) / 10.0f;
+                  return f / 10.0f;
+                };
+                snprintf(b, sizeof b, "# PROPOSED: strokes fired at 10%%: %.1f%%, 25%%: %.1f%%, 50%%: %.1f%% (Apply Calibration to use)",
+                         at(100), at(250), at(500));
+                rec(b);
+              } else {
+                rec("# No usable correction from this run (check the weights); the current calibration is unchanged.");
+              }
+              if (!ok) finish("Calibration finished, but the weights don't give a usable result (see the log). Nothing changed. Put the pickup tube back.");
+              else if (all_pass) finish("Calibration finished: all targets PASS. Apply Calibration to fine-tune anyway, or leave it. Put the pickup tube back.");
+              else finish("Calibration finished: some targets MISSED. Press Apply Calibration to correct. Put the pickup tube back.");
+              break;
+            }
+          }
+
+script:
+  # Ready entity: mirrors the Ready line while the machine is on, Unknown while it's off
+  - id: publish_machine_states
+    mode: queued
+    then:
+      - lambda: |-
+          if (id(machine_powered).state) id(ready_bs).publish_state(id(machine_ready).state);
+          else id(ready_bs).invalidate_state();
+
+  # Output (% of fluid) -> effective stroke share (zc_pm, per mille).
+  # Volumetric: piecewise-linear calibration table (cal_x*/cal_y*).
+  - id: apply_output
+    then:
+      - lambda: |-
+          int pm = (int) lroundf(id(output_level).state * 10.0f);
+          if (pm < 0) pm = 0;
+          if (pm > 1000) pm = 1000;
+          if (id(zc_method) == 0) {   // Volumetric: calibration table; Stroke and Phase use Output % directly
+            const int KX[5] = {0, id(cal_x1), id(cal_x2), id(cal_x3), 1000};
+            const int KY[5] = {0, id(cal_y1), id(cal_y2), id(cal_y3), 1000};
+            for (int i = 1; i < 5; i++) {
+              if (pm <= KX[i]) {
+                pm = KY[i - 1] + (pm - KX[i - 1]) * (KY[i] - KY[i - 1]) / (KX[i] - KX[i - 1]);
+                break;
+              }
+            }
+          }
+          if (!id(zc_test)) id(zc_pm) = pm;
+
+  # No zero-cross signal while Output is below 100 %
+  - id: zc_notify
+    then:
+      - homeassistant.action:
+          action: persistent_notification.create
+          data:
+            title: "Fog Machine: no zero-cross signal"
+            message: "The Zero (red) lead isn't giving a signal, so the fog machine runs at full output. Output below 100 % and heater detection need that lead."
+            notification_id: fog_no_zero_cross
+  - id: zc_dismiss
+    then:
+      - homeassistant.action:
+          action: persistent_notification.dismiss
+          data:
+            notification_id: fog_no_zero_cross
+
+  # CALIBRATION: show the table in use
+  - id: publish_table
+    then:
+      - lambda: |-
+          // Shown at the slider's 10 / 25 / 50 %: the share of strokes the table fires for each
+          const int KX[5] = {0, id(cal_x1), id(cal_x2), id(cal_x3), 1000};
+          const int KY[5] = {0, id(cal_y1), id(cal_y2), id(cal_y3), 1000};
+          auto at = [&](int f) -> float {
+            for (int i = 1; i < 5; i++)
+              if (f <= KX[i]) return (KY[i - 1] + (float) (f - KX[i - 1]) * (KY[i] - KY[i - 1]) / (KX[i] - KX[i - 1])) / 10.0f;
+            return f / 10.0f;
+          };
+          char b[100];
+          snprintf(b, sizeof b, "Strokes fired at 10%%: %.1f%%, 25%%: %.1f%%, 50%%: %.1f%%", at(100), at(250), at(500));
+          id(cal_table_text).publish_state(b);
+
+  # CALIBRATION: full results to a Home Assistant notification
+  - id: test_notify
+    then:
+      - homeassistant.action:
+          action: persistent_notification.create
+          data:
+            title: "Fog Machine calibration results"
+            notification_id: fog_test_results
+          data_template:
+            message: "{{ msg }}"
+          variables:
+            msg: !lambda 'return "```\n" + id(test_csv) + "```";'
+
+  # Single source of truth for the idle (Manual, not fogging) status
+  - id: publish_idle_status
+    then:
+      - lambda: |-
+          if (id(test_state) != 0) return;   // Calibration owns Status while running
+          if (id(mode_select).current_option() != "Manual") return;
+          // 600 ms grace: a ready drop at power-off shouldn't flash "Reheating"
+          if (id(machine_powered).state && !id(machine_ready).state && (millis() - id(ready_lost_ms)) < 600) return;
+          std::string s;
+          if (!id(machine_powered).state) s = "Off";
+          else if (id(machine_ready).state) s = id(heater_on) ? "Ready (Heating)" : "Ready";
+          else s = id(ready_seen) ? "Reheating" : "Warming Up";
+          if (id(status_text).state != s) id(status_text).publish_state(s);
+
+  - id: manual_burst
+    mode: restart   # tapping again mid-burst restarts the duration (extends it)
+    then:
+      - if:
+          condition:
+            and:
+              - lambda: 'return id(mode_select).current_option() == "Manual" && !id(manual_deadman).is_running();'
+              - binary_sensor.is_on: machine_ready
+          then:
+            - lambda: |-
+                id(status_text).publish_state("Manual Burst");
+                id(phase_end_ms) = millis() + (uint32_t) (id(manual_burst_duration).state * 1000.0f);
+                id(publish_countdown).execute();
+            - switch.turn_on: trigger_out
+            - wait_until:
+                condition:
+                  binary_sensor.is_off: machine_ready
+                timeout: !lambda 'return (uint32_t) (id(manual_burst_duration).state * 1000.0f);'
+            - switch.turn_off: trigger_out
+            - script.execute: clear_countdown
+            - script.execute: publish_idle_status
+
+  # Software deadman: each heartbeat grants 750 ms of fog; restart extends it. 30 s absolute cap.
+  - id: manual_deadman
+    mode: restart
+    then:
+      - if:
+          condition:
+            and:
+              - lambda: 'return id(mode_select).current_option() == "Manual" && (millis() - id(deadman_start_ms)) < 30000;'
+              - binary_sensor.is_on: machine_ready
+          then:
+            - lambda: 'id(status_text).publish_state("Manual Deadman Fogging");'
+            - switch.turn_on: trigger_out
+            - wait_until:
+                condition:
+                  binary_sensor.is_off: machine_ready
+                timeout: 750ms
+            - switch.turn_off: trigger_out
+            - script.execute: publish_idle_status
+          else:
+            # Cap reached or not ready: make sure a restarted deadman can't leave the output on
+            - switch.turn_off: trigger_out
+            - lambda: |-
+                if (id(machine_ready).state)
+                  id(status_text).publish_state("Manual Deadman Limit (release to re-arm)");
+                else
+                  id(publish_idle_status).execute();
+
+  # Countdown: wall-clock end of the current Timer fogging / interval or Manual Burst (from phase_end_ms), sent once
+  - id: publish_countdown
+    then:
+      - lambda: |-
+          auto now = id(ha_time).now();
+          if (!now.is_valid()) { id(clear_countdown).execute(); return; }
+          const int32_t rem = (int32_t) (id(phase_end_ms) - millis());
+          const time_t end = now.timestamp + (rem > 0 ? (rem + 500) / 1000 : 0);
+          id(countdown).publish_state(ESPTime::from_epoch_utc(end).strftime("%Y-%m-%dT%H:%M:%S+00:00"));
+
+  # Countdown reads Unknown when nothing with a fixed end is running
+  - id: clear_countdown
+    then:
+      - lambda: |-
+          if (!id(countdown).has_state()) return;
+          id(countdown).set_has_state(false);
+          ControllerRegistry::notify_text_sensor_update(id(countdown));
+
+  - id: run_timer
+    mode: restart
+    then:
+      - while:
+          condition:
+            lambda: 'return id(mode_select).current_option() == "Timer";'
+          then:
+            # Wait for ready (status refreshes every 0.5 s so Warming Up -> Reheating -> Off stays current)
+            - lambda: 'id(timer_phase) = 0;'
+            - script.execute: clear_countdown
+            - while:
+                condition:
+                  binary_sensor.is_off: machine_ready
+                then:
+                  - lambda: |-
+                      std::string r = !id(machine_powered).state ? "Off" : (id(ready_seen) ? "Reheating" : "Warming Up");
+                      std::string s = "Timer Waiting (" + r + ")";
+                      if (id(status_text).state != s) id(status_text).publish_state(s);
+                  - wait_until:
+                      condition:
+                        binary_sensor.is_on: machine_ready
+                      timeout: 500ms
+            # Fog phase: Status and Countdown are sent once; aborts instantly if ready drops
+            - lambda: |-
+                id(timer_phase) = 1;
+                id(phase_start_ms) = millis();
+                id(phase_end_ms) = id(phase_start_ms) + (uint32_t) (id(timer_duration).state * 1000.0f);
+                id(status_text).publish_state("Timer Fogging");
+                id(publish_countdown).execute();
+            - switch.turn_on: trigger_out
+            - wait_until:
+                condition:
+                  lambda: 'return !id(machine_ready).state || (int32_t) (id(phase_end_ms) - millis()) <= 0;'
+            - switch.turn_off: trigger_out
+            # Interval phase: sent once; a changed Timer Interval moves the end (and Countdown) at once
+            - lambda: |-
+                id(timer_phase) = 2;
+                id(phase_start_ms) = millis();
+                id(phase_end_ms) = id(phase_start_ms) + (uint32_t) (id(timer_interval).state * 1000.0f);
+                id(status_text).publish_state("Timer Interval");
+                id(publish_countdown).execute();
+            - wait_until:
+                condition:
+                  lambda: 'return (int32_t) (id(phase_end_ms) - millis()) <= 0;'
+
+  - id: run_continuous
+    mode: restart
+    then:
+      - while:
+          condition:
+            lambda: 'return id(mode_select).current_option() == "Continuous";'
+          then:
+            - while:
+                condition:
+                  binary_sensor.is_off: machine_ready
+                then:
+                  - lambda: |-
+                      std::string r = !id(machine_powered).state ? "Off" : (id(ready_seen) ? "Reheating" : "Warming Up");
+                      std::string s = "Continuous Paused (" + r + ")";
+                      if (id(status_text).state != s) id(status_text).publish_state(s);
+                  - wait_until:
+                      condition:
+                        binary_sensor.is_on: machine_ready
+                      timeout: 500ms
+            - lambda: 'id(status_text).publish_state("Continuous Fogging");'
+            - switch.turn_on: trigger_out
+            - wait_until:
+                binary_sensor.is_off: machine_ready

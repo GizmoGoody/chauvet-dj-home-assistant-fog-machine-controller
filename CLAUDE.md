@@ -2,7 +2,7 @@
 
 ESPHome controller (Seeed XIAO ESP32-S3) for a Chauvet DJ Hurricane 1600 fog machine. It plugs into the machine's 5-pin DIN remote port and integrates with Home Assistant.
 
-**Status:** firmware 0.1.0 (perfboard, `firmware/fogmachinecontroller.yaml`) is done and published here. Circuit-board firmware 0.1.1 (`firmware/fogmachinecontroller-pcb.yaml`) wraps it and swaps the blue/green LED pins; not flashed until the PCB exists. Hardware (PCB, case) is in progress.
+**Status:** circuit-board firmware 0.2.0 (`firmware/fogmachinecontroller.yaml`) runs on the Revision A board on the owner's machine: the perfboard firmware 0.2.0 plus the Revision A pins and the fluid level gauge. The perfboard and its firmware are archived (`firmware/archive/`). Last release v0.1.0 (perfboard). Case in progress.
 
 ## Read first
 
@@ -46,12 +46,12 @@ ESPHome controller (Seeed XIAO ESP32-S3) for a Chauvet DJ Hurricane 1600 fog mac
 - Single branch: commit and push straight to `main` until the repo goes public. Don't leave extra branches or open PRs.
 - The session proxy blocks tag pushes and release creation. The owner creates releases from GitHub's Releases page on `main`; the next baseline release comes when the boards are ordered. The README's `releases/tag/v0.1.0` links are dead until then.
 - Don't put model names or IDs in commits, code, or docs.
-- Check both firmware builds with `esphome config firmware/fogmachinecontroller.yaml` and `esphome config firmware/fogmachinecontroller-pcb.yaml` (copy `secrets.example.yaml` to `secrets.yaml` first; never commit it). ESPHome isn't installed by default; the system pip can't build it, so use a venv: `python3 -m venv esp && esp/bin/pip install -U pip setuptools wheel && esp/bin/pip install esphome`.
-- The perfboard build stays as released 0.1.0; any change for the circuit board goes in the PCB wrapper only.
+- Check the firmware with `esphome config firmware/fogmachinecontroller.yaml`, and `esphome compile` before handing a file to the owner (copy `secrets.example.yaml` to `secrets.yaml` first; never commit it). ESPHome isn't installed by default; the system pip can't build it, so use a venv: `python3 -m venv esp && esp/bin/pip install -U pip setuptools wheel && esp/bin/pip install esphome`.
+- **Firmware updates:** the Firmware updates session builds each change as a complete config file, compiles it and hands it to the owner as a file to flash (ESPHome Builder: Edit, paste, Install). Versions go up per change (0.2.1, 0.2.2, …), with no other suffix. Push to GitHub only when the owner says. ESPHome 2026.11+ needs `relation: via` on each sub-device. The owner's copy keeps the static IP block active.
 
 ## Open items (not started)
 
-- PCB: circuit and placement are final (board revision 8, 2026-11-04: fluid level R14, R15, J3; optional external 5V J4 + D2 1N5817; touch on IO8/IO9, Ready on IO44, power sense on IO43; circuit-board firmware still needs these pins; copper revision text "Revision A", set 2026-11-04). J2 DIN pin mapping done 2026-10-30 (1 5V, 2 Ready, 3 Zero, 4 Con, 5 Gnd). J2 footprint redrawn for the measured uxcell socket 2026-11-01. Placement updated and routed in Fusion 2026-11-06 (D2/J4 above the XIAO, Q1/D1 up; 4 vias; all routing rules now in the files). Ordered from OSH Park 2026-11-06 (Gerbers from Fusion's CAM Processor; 3 boards). Next: build and test when it arrives; circuit-board firmware pins. (optional) Share the Gerbers (repo and/or PCBWay shared project): not until the owner says so.
+- PCB: circuit and placement are final (board revision 8, 2026-11-04: fluid level R14, R15, J3; optional external 5V J4 + D2 1N5817; touch on IO8/IO9, Ready on IO44, power sense on IO43; copper revision text "Revision A", set 2026-11-04). J2 DIN pin mapping done 2026-10-30 (1 5V, 2 Ready, 3 Zero, 4 Con, 5 Gnd). J2 footprint redrawn for the measured uxcell socket 2026-11-01. Placement updated and routed in Fusion 2026-11-06 (D2/J4 above the XIAO, Q1/D1 up; 4 vias; all routing rules now in the files). Ordered from OSH Park 2026-11-06 (Gerbers from Fusion's CAM Processor; 3 boards). Built 2026-12-11 (D1, C1, D2, J4 empty). Next: test on the machine; recalibrate the fluid level gauge. (optional) Share the Gerbers (repo and/or PCBWay shared project): not until the owner says so.
 - Fog Through Reheat
 - Perceived output curve
 - Phase quick check

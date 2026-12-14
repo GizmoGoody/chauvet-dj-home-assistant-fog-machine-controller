@@ -1,10 +1,9 @@
 # Add to configuration.yaml (merge into an existing recorder: block), then restart Home Assistant.
 # These entities update frequently or are display settings; excluding them keeps history and the logbook clean.
-# Entity IDs are the ones a fresh install of firmware 0.1.0 creates; if you upgraded, Home Assistant keeps your old IDs.
+# Entity IDs are the ones firmware 0.2.0 creates. Status is no longer excluded: since 0.2.0 it changes only when the state changes.
 recorder:
   exclude:
     entities:
-      - sensor.fog_machine_status
       - button.fog_machine_manual_deadman_heartbeat
       - binary_sensor.fog_machine_ready
       - select.fog_machine_controller_led_test

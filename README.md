@@ -3,7 +3,7 @@
 An ESPHome controller that plugs into the wired remote port of a **Chauvet DJ Hurricane 1600** fog machine and puts it into Home Assistant: monitoring (off, warming up, reheating, ready, heater on), control (burst, hold-to-fog, timer, continuous), safety interlocks, and calibrated variable fog output.
 
 > [!NOTE]
-> 🚧 **Firmware 0.1.0 is released; the hardware is still a work in progress.** The firmware runs on my perfboard build; the circuit board and case are being designed. Check the [status](#status) table and [changelog](#changelog) to see where things stand.
+> 🚧 **Firmware 0.2.0 runs on the circuit board (Revision A) on my machine; the case is still a work in progress.** The perfboard build is archived. The fluid level gauge is on the board and being recalibrated. Check the [status](#status) table and [changelog](#changelog) to see where things stand.
 
 <!-- PHOTO: hero shot of the finished controller plugged into the fog machine -->
 _📷 Photo coming soon: the controller on the fog machine._
@@ -13,13 +13,14 @@ _📷 Photo coming soon: the controller on the fog machine._
 | Part | Status |
 | --- | --- |
 | Remote port reverse-engineering | ✅ Done |
-| Firmware (ESPHome) | ✅ [v0.1.0](https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller/releases/tag/v0.1.0), running on my machine |
+| Firmware (ESPHome) | ✅ 0.2.0 on the circuit board, running on my machine (last release: [v0.1.0](https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller/releases/tag/v0.1.0)) |
 | Dashboard card | ✅ 0.4.2 ([Dashboard card](#dashboard-card)) |
 | Variable output | ✅ Calibrated (Volumetric, default table) |
 | Heater detection | ✅ Working |
 | Breadboard prototype | ✅ Done |
-| Perfboard build | ✅ Done, in daily use |
-| Circuit board (PCB) | 🛠️ Ordered from OSH Park 2026-11-06 (Revision A, 50 × 50 mm); testing when it arrives |
+| Perfboard build | ✅ Done; archived 2026-12-14 (replaced by the circuit board) |
+| Circuit board (PCB) | 🛠️ Revision A built 2026-12-11, testing on the machine |
+| Fluid level gauge | 🛠️ On the circuit board; recalibrating for the board's strips |
 | Case | 🛠️ Designing (will be on Printables) |
 | Board ordering link | ⏳ After the PCB is tested |
 
@@ -27,6 +28,8 @@ _📷 Photo coming soon: the controller on the fog machine._
 
 | Date | Update |
 | --- | --- |
+| 2026-12-12 | **Circuit-board firmware 0.2.0** ([`fogmachinecontroller.yaml`](firmware/fogmachinecontroller.yaml)): the perfboard firmware 0.2.0 with the Revision A pins (blue/green LEDs swapped, Ready on GPIO44, power sense on GPIO43, logs on USB) and the fluid level gauge (touch strips on GPIO8 and GPIO9, three new devices). Builds on ESPHome 2026.11. The perfboard firmware is archived in [`firmware/archive/`](firmware/archive/) |
+| 2026-11-02 | **Perfboard firmware 0.2.0**: Status no longer counts down in Timer mode; new **Countdown** (when the current Timer fogging or interval, or Manual Burst, ends) and **Fogging** (trigger active); Zero-Cross Signal is now **Zero** and keeps its last reading while the machine is off; Zero-Cross Rejected Edges is now **Zero Rejected Edges**; Output and Output Method read Unknown while Zero is Disconnected |
 | 2026-11-01 | **Dashboard card 0.4.2**: the tap note is the description of Interactions; the icon no longer grows while pressed; the editor keeps a Transparent caret default when its last range is removed, and Ring opacity with no rings; editor regression test (`tests/card/keep.js`) |
 | 2026-11-01 | **Dashboard card 0.4.1**: Expanded on load sets the state at each page load (taps no longer stored in the browser); Power is Home Assistant's sliding switch; fog `text` kept when the effect is turned off; the tap note is the Fog Machine section's description |
 | 2026-11-01 | **Dashboard card 0.4.0**: Power feature (a switch's on and off, second after LEDs); Output Method and Output hide unless Zero-Cross Signal is Connected or last read Connected (it reads Unknown while the machine is off); Transparent for every color, a thin white outline on carets and rings; the caret no longer blocks presses on the icon; Last changed ignores countdown ticks; editor: "header" for the always-visible row, Fog text is Text, helper text, note that a tap shows or hides the features; entities found by entity ID only; needs Home Assistant 2025.10 |
@@ -131,7 +134,7 @@ _The FC-T's circuit board, with the pin names printed on it._
 
 ![Schematic](docs/images/schematic.svg)
 
-| GPIO | XIAO pad | Perfboard (firmware 0.1.0) | Circuit board (revision 8) |
+| GPIO | XIAO pad | Perfboard (archived) | Circuit board (Revision A, board revision 8) |
 | --- | --- | --- | --- |
 | 1 | D0 | Red LED: heater on | same |
 | 2 | D1 | Green LED: trigger active | **Blue LED: ready** |
@@ -145,7 +148,7 @@ _The FC-T's circuit board, with the pin names printed on it._
 | 43 | D6 | not used | **Power sense** |
 | 44 | D7 | not used | **Ready input** |
 
-The circuit-board firmware (`firmware/fogmachinecontroller-pcb.yaml`, 0.1.1) has the blue/green swap only; the revision 8 pins are still to be added.
+The firmware ([`firmware/fogmachinecontroller.yaml`](firmware/fogmachinecontroller.yaml)) uses the circuit-board column. The archived perfboard firmware ([`firmware/archive/fogmachinecontroller-perfboard.yaml`](firmware/archive/fogmachinecontroller-perfboard.yaml)) uses the perfboard column.
 
 > [!WARNING]
 > The XIAO's silkscreen uses D-numbers, not GPIO numbers. Check every wire against this table.
@@ -177,10 +180,10 @@ The XIAO and LEDs sit in female headers on top; the resistors and wiring are on 
 
 ## Circuit board
 
-🛠️ **In progress.** Placed and routed on a 50 × 50 mm two-layer board, matching the GPIO map above (circuit-board column); routed in Fusion 2026-11-06. It includes the Zero input stage.
+🛠️ **Built, testing on the machine.** Revision A: a 50 × 50 mm two-layer board, matching the GPIO map above (circuit-board column); routed in Fusion 2026-11-06, built 2026-12-11. It includes the Zero input stage and the fluid level strip inputs.
 
 - **Layout:** USB-C and the remote port face the bottom edge; the five LEDs sit along the top edge with their leads bent 90° so they point up. M2 screws in the four corners. The XIAO can be soldered straight to the board or plugged into female headers; its USB-C port sticks out 1.5 mm past the edge and the DIN socket 1.4 mm.
-- **LEDs on the board:** red, blue, green, yellow, white, left to right. Blue and green are swapped compared with the perfboard, so the board needs the circuit-board firmware ([`firmware/fogmachinecontroller-pcb.yaml`](firmware/fogmachinecontroller-pcb.yaml), 0.1.1).
+- **LEDs on the board:** red, blue, green, yellow, white, left to right. Blue and green are swapped compared with the perfboard; the firmware ([`firmware/fogmachinecontroller.yaml`](firmware/fogmachinecontroller.yaml)) matches the board.
 - **Extras:** two pairs of cable-tie slots that hold the remote cable (a standard 2.5 mm tie around a 6 mm MIDI cable) when the header is used, and the revision etched in copper.
 - **Fitting the LEDs:** bend the leads at least 2 mm from the LED body and solder the LEDs with a printed alignment comb that holds them straight and evenly spaced. Then mount the board and fix each LED in its case hole with clear epoxy or hot glue; superglue can fog clear LEDs. Optional: snap-in 5 mm LED clips in the case wall instead of glue.
 - **Remote port:** the board has pads for both a 1×5 pin header and a 5-pin DIN socket (right-angle), wired to the same five signals in the standard pin order above. Solder one or the other, not both. The DIN socket needs a fully wired 5-pin cable. The footprint fits the uxcell 5-pin DIN PCB socket (Amazon), drawn from a measured part; the TruConnect 20-0551 (Rapid, UK) has the same pin pattern but rear legs this board has no holes for.
@@ -201,31 +204,29 @@ The design files are in [`hardware/`](hardware/) as EAGLE `.sch` and `.brd` file
 
 ## Firmware
 
-**Current version: 0.1.0** ([release tag](https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller/releases/tag/v0.1.0)). Built and tested with ESPHome 2026.10.0 (ESP-IDF 5.5.6).
+**Current version: circuit-board firmware 0.2.0** ([`firmware/fogmachinecontroller.yaml`](firmware/fogmachinecontroller.yaml)), for the circuit board (Revision A). Built with ESPHome 2026.11.3 (ESP-IDF 5.5.6); ESPHome 2026.11 and later need the `relation: via` line on each sub-device, which the file has. The last release is [v0.1.0](https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller/releases/tag/v0.1.0) (perfboard).
 
-There are two builds. They're identical apart from the blue and green LED pins:
+The perfboard firmware (0.2.0, its pins in the perfboard column above, no fluid level) is archived in [`firmware/archive/`](firmware/archive/).
 
-| Build | File | Version | Use it on |
-| --- | --- | --- | --- |
-| Perfboard | [`firmware/fogmachinecontroller.yaml`](firmware/fogmachinecontroller.yaml) | 0.1.0 | The perfboard build |
-| Circuit board | [`firmware/fogmachinecontroller-pcb.yaml`](firmware/fogmachinecontroller-pcb.yaml) | 0.1.1 | The circuit board (ordered 2026-11-06, not built yet). It includes the perfboard file and swaps the two LED pins, so copy both files into ESPHome |
-
-1. Copy the file for your build into ESPHome.
+1. Copy the file into ESPHome.
 2. Add the values from [`firmware/secrets.example.yaml`](firmware/secrets.example.yaml) to your ESPHome secrets.
 3. Flash it, then adopt the device in Home Assistant.
 4. In the ESPHome integration's options, turn on **Allow the device to perform Home Assistant actions**. The no-Zero notification and calibration results need it.
 
-Home Assistant shows it as **Fog Machine Controller by GizmoGoody**, firmware 0.1.0.
+Home Assistant shows it as **Fog Machine Controller by GizmoGoody**, firmware 0.2.0 circuit board.
 
 ### Devices in Home Assistant
 
-The firmware creates one main device and two sub-devices. The sub-devices show "Connected via Fog Machine Controller".
+The firmware creates one main device and five sub-devices. The sub-devices show "Connected via Fog Machine Controller".
 
 | Device | What's on it |
 | --- | --- |
 | **Fog Machine Controller** (the board) | LED Test, LED Brightness, LED Trim (one per color), Disconnect Failsafe Delay, WiFi Signal, Device Info, Reset Reason, Board, Restart |
-| **Fog Machine** | Powered, Ready, Heater, Zero-Cross Signal, Status, Mode, Output, Output Method, Timer Duration, Timer Interval, Manual Burst, Manual Burst Duration, Manual Deadman Heartbeat, Make, Model, Mains Frequency, Zero-Cross Rejected Edges |
+| **Fog Machine** | Powered, Ready, Heater, Zero, Fogging, Status, Countdown, Mode, Output, Output Method, Timer Duration, Timer Interval, Manual Burst, Manual Burst Duration, Manual Deadman Heartbeat, Make, Model, Mains Frequency, Zero Rejected Edges; fluid level: Fluid, Tank, Fluid level, Fluid volume, Fluid low, Fluid empty, Fluid status, Fluid low threshold, Fluid report threshold, Fluid level strip raw, Fluid reference strip raw |
 | **Fog Machine Calibration** | Start, Next, Abort, Scale Reading, Air Temperature, Temperature Entity, Apply Calibration, Reset Calibration, Table, Log. Disable this device in Home Assistant when you're not calibrating |
+| **Fog Machine Tank Level Calibration** | Fluid level calibration with a kitchen scale: Measure (Level curve / Density), Start, Next, Undo last point, Abort, Scale reading, Total added, Step, Set empty, Set full, Settle timeout, Log, Export calibration |
+| **Fog Machine Fluids and Tanks** | Edit the fluid and tank lists: Name, Capacity, Add fluid, Add tank, Change capacity, Remove selected fluid, Remove selected tank, Reset selected fluid to default, Show fluids, Show tanks, Density, Calibration, Status |
+| **Fog Machine Tank Level Noise Test** | Gauge noise test. Disable this device in Home Assistant when not needed |
 
 **Make** and **Model** are editable text entities (defaults Chauvet DJ and Hurricane 1600), because ESPHome sub-devices can't carry their own manufacturer and model. Sub-devices also inherit the board's firmware version; see [feature requests](#feature-requests).
 
@@ -236,11 +237,12 @@ The firmware creates one main device and two sub-devices. The sub-devices show "
 | Powered | Power | On / Off | Off | Unavailable |
 | Ready | None | On / Off | Unknown | Unavailable |
 | Heater | Heat | Hot / Normal | Unknown | Unavailable |
-| Zero-Cross Signal | Connectivity | Connected / Disconnected | Unknown (also for 5 s after power-on) | Unavailable |
+| Zero | Connectivity | Connected / Disconnected | Last reading (Unknown only until its first reading, 5 s after power-on) | Unavailable |
+| Fogging | Running | Running / Not running | Not running | Unavailable |
 
-Every binary sensor except Powered reads **Unknown** while the machine is off, because nothing can be measured then. Icons follow Home Assistant's device-class defaults, so they change with the state.
+Ready and Heater read **Unknown** while the machine is off, because nothing can be measured then. Zero keeps its last reading. Icons follow Home Assistant's device-class defaults, so they change with the state.
 
-**Status** reads Off, Warming Up, Reheating, Ready, or Ready (Heating) while idle, and shows what's happening while fogging (for example "Timer Fogging (3s)").
+**Status** reads Off, Warming Up, Reheating, Ready, or Ready (Heating) while idle, and shows what's happening while fogging (for example "Timer Fogging"). It changes only when the state changes, never every second. **Countdown** is a timestamp: when the current Timer fogging or interval, or Manual Burst, ends. Home Assistant counts down from it. It reads Unknown otherwise (Deadman, Continuous, idle).
 
 ### Modes
 
@@ -359,7 +361,7 @@ What the recordings show about the FC-T:
 
 ### Zero-cross handling
 
-The firmware reads GPIO6 in an interrupt, once per AC cycle. Switching the pump couples noise into the Zero input, so an edge that arrives more than 1.5 ms before the next expected cycle is ignored and counted in **Zero-Cross Rejected Edges** (about 9 per 15 s burst at 100%, 80–400 at partial output). Without this lockout, partial output switches on false edges. Each fired cycle releases the trigger 1.5 ms before the next positive zero crossing, so it gives exactly one pump stroke. If no edges arrive for 100 ms, the trigger falls back to plain on/off.
+The firmware reads GPIO6 in an interrupt, once per AC cycle. Switching the pump couples noise into the Zero input, so an edge that arrives more than 1.5 ms before the next expected cycle is ignored and counted in **Zero Rejected Edges** (about 9 per 15 s burst at 100%, 80–400 at partial output). Without this lockout, partial output switches on false edges. Each fired cycle releases the trigger 1.5 ms before the next positive zero crossing, so it gives exactly one pump stroke. If no edges arrive for 100 ms, the trigger falls back to plain on/off.
 
 ## Heater detection
 
@@ -381,8 +383,9 @@ The Zero (red) lead is needed for everything below 100% Output, for heater detec
 - **Output is full only.** The controller fogs at full on/off whatever Output is set to.
 - **Heater follows Ready alone,** so Status never shows Ready (Heating).
 - **Calibration won't start.**
-- **Mains Frequency reads 0** and **Zero-Cross Signal** reads Disconnected.
-- **One Home Assistant notification** ("Fog Machine: no zero-cross signal") appears only while Output is below 100%, and clears itself when the signal returns or Output goes back to 100%. At 100%, only the Zero-Cross Signal entity shows it.
+- **Mains Frequency reads 0** and **Zero** reads Disconnected.
+- **Output and Output Method read Unknown** while Zero is Disconnected, because they do nothing without it. Their settings are kept and come back with the signal. (ESPHome can't mark a single entity Unavailable.)
+- **One Home Assistant notification** ("Fog Machine: no zero-cross signal") appears only while Output is below 100%, and clears itself when the signal returns or Output goes back to 100%. At 100%, only the Zero entity shows it.
 
 ## Dashboard card
 
@@ -518,11 +521,11 @@ The LEDs mirror the controller's, at its LED Brightness and trims. While Home As
 - **Dashboard:** the [Dashboard card](#dashboard-card). Without it, [`homeassistant/fog-button-card.yaml`](homeassistant/fog-button-card.yaml) is a single button (needs `custom:button-card` from HACS): tap for a burst; press and hold for deadman fog.
 - **Recorder exclusions:** [`homeassistant/recorder.yaml`](homeassistant/recorder.yaml) keeps fast-changing entities out of history and the logbook.
 - **Machine power (optional):** if the machine is on a smart plug, create a **Template switch** helper named **Power** with the plug's on/off actions, set its state to the **Powered** entity (`binary_sensor.fog_machine_powered`), and assign it to the Fog Machine device. After the plug turns on, the machine takes 30 or 60 seconds to put 5 V on its remote port, so Powered, and the Power switch with it, stays Off until then (measured on a Hurricane 1600).
-- **Entity IDs:** the files use the IDs a fresh install of 0.1.0 creates. If you upgraded from an earlier build, Home Assistant keeps your old IDs; adjust the files to match.
+- **Entity IDs:** the files use the IDs firmware 0.2.0 creates.
 
 ### Feature requests
 
-These would remove workarounds in 0.1.0:
+These would remove workarounds in the firmware:
 
 - [ESPHome: device info fields for sub-devices](https://github.com/orgs/esphome/discussions/3920) (so Fog Machine can carry its own make, model and firmware instead of the Make and Model entities)
 - [ESPHome: per-state icons](https://github.com/orgs/esphome/discussions/3921)
