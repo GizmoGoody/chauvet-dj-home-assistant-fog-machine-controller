@@ -15,7 +15,6 @@ on:
       - "package-lock.json"
       - "rollup.config.mjs"
       - "tsconfig.json"
-      - ".github/workflows/card-prerelease.yaml"
   workflow_dispatch:
 
 permissions:
