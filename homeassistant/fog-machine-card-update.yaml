@@ -1,0 +1,33 @@
+# Update Fog Machine Card: downloads the newest dashboard card from this
+# private repository into /config/www, using a read-only GitHub token
+# (the same kind the ESPHome device config uses: Contents read-only on this repo).
+#
+# 1. secrets.yaml: add this line, with your token in place of YOUR_TOKEN:
+#
+#    fog_machine_card_download: curl -fsSL -H "Authorization: Bearer YOUR_TOKEN" -o /config/www/fog-machine-card.js https://raw.githubusercontent.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller/main/dist/fog-machine-card.js
+#
+# 2. configuration.yaml: merge the blocks below, then restart Home Assistant.
+# 3. Settings > Dashboards > ⋮ > Resources: add /local/fog-machine-card.js
+#    (JavaScript module), once. Remove any older Fog Machine Card resource.
+# 4. Run the script (a button on a dashboard, or Settings > Scripts), then
+#    reload the browser with Ctrl+Shift+R.
+#
+# GitHub serves a new file a few minutes after the card's pre-release.
+
+shell_command:
+  update_fog_machine_card: !secret fog_machine_card_download
+
+script:
+  update_fog_machine_card:
+    alias: Update Fog Machine Card
+    icon: mdi:download
+    sequence:
+      - action: shell_command.update_fog_machine_card
+        response_variable: download
+      - action: persistent_notification.create
+        data:
+          notification_id: fog_machine_card_update
+          title: Fog Machine Card
+          message: >-
+            {% if download.returncode == 0 %}Downloaded. Reload the browser (Ctrl+Shift+R).
+            {% else %}Download failed ({{ download.returncode }}): {{ download.stderr }}{% endif %}

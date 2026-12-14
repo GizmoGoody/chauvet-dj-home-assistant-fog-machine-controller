@@ -4,6 +4,8 @@
 # when a new release tag is published, so each run gets its own tag:
 # v<package.json version>-alpha.<N>, N one more than the newest alpha of that version.
 # The asset is the release build (custom:fog-machine-card), named as in hacs.json.
+# The same build is committed to main as dist/fog-machine-card.js, so Home
+# Assistant can download it from this private repository with a read-only token.
 name: Card pre-release
 
 on:
@@ -57,3 +59,14 @@ jobs:
           git log -1 --format=%B > notes.md
           gh release create "v${VERSION}" dist/fog-machine-card.js \
             --target "${GITHUB_SHA}" --prerelease --title "Dashboard card ${VERSION}" --notes-file notes.md
+
+      - name: Commit the build to main
+        env:
+          VERSION: ${{ steps.build.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dist/fog-machine-card.js
+          git commit -m "Dashboard card ${VERSION}: release build"
+          git pull --rebase origin main
+          git push origin HEAD:main
