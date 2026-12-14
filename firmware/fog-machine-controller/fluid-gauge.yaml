@@ -1,0 +1,1253 @@
+# Fog Machine Controller by GizmoGoody: fluid gauge package. Firmware 0.2.2, 2026-12-14.
+# Include it from fogmachinecontroller.yaml (packages: fluid_gauge) only if the tank has the two copper strips:
+# level strip on GPIO8 (D9) and reference strip on GPIO9 (D10), each through 330 ohm (circuit board R14, R15, J3).
+# Adds the fluid entities to Fog Machine and the devices Fog Machine Tank Level Calibration, Fog Machine Fluids and
+# Tanks and Fog Machine Tank Level Noise Test (disable the noise test in Home Assistant when not needed).
+#   - While the gauge reads empty, nothing fogs, Mode returns to Manual and Status reads "Fluid Empty".
+#   - "Fluid low notification" and "Fluid empty notification" (Fog Machine > Configuration, default on).
+#   - Calibrate with the machine grounded through DIN pin 5 only (or in whatever ground setup is final). First
+#     install: press Set empty with the tank empty, or run Tank Level Calibration; check a reading at a known level.
+#
+# How the level is worked out (same method as TI SNOA958):
+#   span = reference strip change at 1000 mL (covered)
+#   q    = (level - level_empty) / span     r = (reference - reference_empty) / span
+#   A curve is the conversion table from q to mL for one fluid in one tank, one row per pour;
+#   it also stores r, so a shift of the reference (machine on, heater) is taken off the level.
+#   Tanks are known by capacity (mL). Each tank keeps its own empty readings.
+#   Densities and curves come in two layers: Default (in this firmware) and User (saved in flash
+#   by the guided flows; wins over Default).
+#   EMPTY (0%) = reference strip half uncovered. LOW = a percentage you set.
+#   FULL (100%) = the tank's measured full (top of its full-tank curve), else its capacity.
+
+esphome:
+  devices:
+    - id: dev_tank_cal
+      name: Fog Machine Tank Level Calibration
+      relation: via
+    - id: dev_fluids
+      name: Fog Machine Fluids and Tanks
+      relation: via
+    - id: dev_tank_noise
+      name: Fog Machine Tank Level Noise Test
+      relation: via
+  on_boot:
+    - priority: -100
+      then:
+        - script.execute: load_defaults
+        - script.execute: rebuild_options
+
+logger:
+  logs:
+    esp32_touch: INFO   # hides the touch setup-mode log spam
+
+api:
+  on_client_connected:
+    - script.execute: send_curve   # the curve graph in Home Assistant
+
+esp32_touch:
+  setup_mode: true              # keeps the raw values updating every 250 ms
+  measurement_duration: 128us   # about 1000 charge cycles; the 8192us default overflows (4194303)
+
+globals:
+  # ---- Fluids, user layer, kept in flash ----
+  - {id: u_n,     type: int, restore_value: true, initial_value: '0'}
+  - {id: u_name,  type: 'std::array<std::array<char, 48>, 32>', restore_value: true}
+  - {id: u_dens,  type: 'std::array<float, 32>', restore_value: true}        # 0 = no user density
+  - {id: u_hide,  type: 'std::array<uint8_t, 32>', restore_value: true}      # 1 = default fluid removed
+  - {id: sel_name, type: 'std::array<char, 48>', restore_value: true}
+  # ---- Tanks, kept in flash: capacity (mL) and that tank's empty/full readings ----
+  - {id: tk_n,    type: int, restore_value: true, initial_value: '0'}
+  - {id: tk_ml,   type: 'std::array<int32_t, 16>', restore_value: true}
+  - {id: tk_L0,   type: 'std::array<float, 16>', restore_value: true}
+  - {id: tk_R0,   type: 'std::array<float, 16>', restore_value: true}
+  - {id: tk_span, type: 'std::array<float, 16>', restore_value: true}        # reference strip change at 1000 mL
+  - {id: tk_gain, type: 'std::array<float, 16>', restore_value: true}
+  - {id: sel_tank, type: int32_t, restore_value: true, initial_value: '2500'}
+  # empty/full readings from v13, moved into the first tank on the first boot
+  - {id: t_L0,   type: float, restore_value: true, initial_value: '0'}
+  - {id: t_R0,   type: float, restore_value: true, initial_value: '0'}
+  - {id: t_span, type: float, restore_value: true, initial_value: '0'}
+  - {id: t_gain, type: float, restore_value: true, initial_value: '1'}
+  # ---- User curves, kept in flash: one per fluid + tank ----
+  - {id: cv_n,    type: int, restore_value: true, initial_value: '0'}
+  - {id: cv_name, type: 'std::array<std::array<char, 48>, 32>', restore_value: true}
+  - {id: cv_tank, type: 'std::array<int32_t, 32>', restore_value: true}
+  - {id: cv_cn,   type: 'std::array<uint8_t, 32>', restore_value: true}      # rows (up to 64)
+  - {id: cv_emp,  type: 'std::array<int16_t, 32>', restore_value: true}      # mL at EMPTY
+  - {id: cv_date, type: 'std::array<uint32_t, 32>', restore_value: true}
+  - {id: cv_v,    type: 'std::array<std::array<int16_t, 192>, 32>', restore_value: true}  # mL, q x 10000, r x 10000 per row
+  # ---- Defaults, filled at boot from the tables in load_defaults ----
+  - {id: d_n,     type: int, restore_value: false, initial_value: '0'}
+  - {id: d_name,  type: 'std::array<const char *, 8>', restore_value: false}
+  - {id: d_dens,  type: 'std::array<float, 8>', restore_value: false}
+  - {id: dc_n,    type: int, restore_value: false, initial_value: '0'}
+  - {id: dc_name, type: 'std::array<const char *, 8>', restore_value: false}
+  - {id: dc_tank, type: 'std::array<int32_t, 8>', restore_value: false}
+  - {id: dc_cn,   type: 'std::array<uint8_t, 8>', restore_value: false}
+  - {id: dc_emp,  type: 'std::array<int16_t, 8>', restore_value: false}
+  - {id: dc_v,    type: 'std::array<const int16_t *, 8>', restore_value: false}
+  # ---- The selected fluid and tank, resolved ----
+  - {id: c_def,   type: int,   restore_value: false, initial_value: '-1'}    # default fluid index
+  - {id: c_user,  type: int,   restore_value: false, initial_value: '-1'}    # user fluid row
+  - {id: c_dens,  type: float, restore_value: false, initial_value: '1'}
+  - {id: c_hasd,  type: bool,  restore_value: false, initial_value: 'false'}  # density known (Default or User)
+  - {id: c_tk,    type: int,   restore_value: false, initial_value: '0'}     # tank index
+  - {id: c_slot,  type: int,   restore_value: false, initial_value: '-1'}    # user curve slot
+  - {id: c_src,   type: int,   restore_value: false, initial_value: '0'}     # 0 none, 1 Default, 2 User
+  - {id: c_cn,    type: int,   restore_value: false, initial_value: '0'}
+  - {id: c_cemp,  type: int,   restore_value: false, initial_value: '0'}
+  - {id: c_cv,    type: 'std::array<int16_t, 192>', restore_value: false}
+  - {id: sh_n,    type: int,   restore_value: false, initial_value: '0'}     # this tank's full curve (shape)
+  - {id: sh_v,    type: 'std::array<int16_t, 192>', restore_value: false}
+  - {id: c_full,  type: float, restore_value: false, initial_value: '0'}     # mL at 100%
+  - {id: ext_s,   type: 'std::array<std::string, 3>', restore_value: false}  # curve extension above the last row, for the HA graph
+  # ---- Live ----
+  - {id: alert,   type: int,   restore_value: false, initial_value: '-1'}    # last alert sent
+  - {id: g_q,     type: float, restore_value: false, initial_value: 'NAN'}   # live level q (corrected, before Set full)
+  - {id: pub_ml,  type: float, restore_value: false, initial_value: 'NAN'}   # last published volume
+  - {id: pub_st,  type: int,   restore_value: false, initial_value: '-1'}    # last published state
+  # ---- Guided flows ----
+  - {id: rm_ms,   type: uint32_t, restore_value: false, initial_value: '0'}  # remove fluid: press twice
+  - {id: tr_ms,   type: uint32_t, restore_value: false, initial_value: '0'}  # remove tank: press twice
+  - {id: cs_ms,   type: uint32_t, restore_value: false, initial_value: '0'}  # calibration start: confirm
+  - {id: dn_ms,   type: uint32_t, restore_value: false, initial_value: '0'}  # density name: confirm
+  - {id: fl_step, type: int,   restore_value: false, initial_value: '0'}
+  - {id: water_g, type: float, restore_value: false, initial_value: '0'}
+  - {id: cal_on,  type: bool,  restore_value: false, initial_value: 'false'}
+  - {id: cal_csv, type: std::string, restore_value: false, initial_value: '""'}
+  - {id: cal_total, type: float, restore_value: false, initial_value: '0'}
+  - {id: cal_g,   type: 'std::vector<float>', restore_value: false}
+  - {id: cal_L,   type: 'std::vector<float>', restore_value: false}
+  - {id: cal_R,   type: 'std::vector<float>', restore_value: false}
+  - {id: cal_pend, type: float, restore_value: false, initial_value: '0'}    # grams entered, waiting to record
+  - {id: cal_wait, type: bool, restore_value: false, initial_value: 'false'}
+  - {id: cal_force, type: bool, restore_value: false, initial_value: 'false'}
+  - {id: cal_wait_ms, type: uint32_t, restore_value: false, initial_value: '0'}
+  - {id: cal_hist, type: 'std::array<float, 10>', restore_value: false}     # last 5 s: level, reference pairs
+  - {id: cal_hn,  type: int,   restore_value: false, initial_value: '0'}
+  # ---- Noise test ----
+  - {id: nz_csv,  type: std::string, restore_value: false, initial_value: '""'}
+  - {id: nz_left, type: int, restore_value: false, initial_value: '0'}
+  - {id: nz_acc,  type: 'std::array<double, 8>', restore_value: false}
+
+binary_sensor:
+  - platform: esp32_touch
+    id: touch_level
+    pin: GPIO8
+    threshold: 1000000          # never triggers; only the raw value is used
+    internal: true
+  - platform: esp32_touch
+    id: touch_ref
+    pin: GPIO9
+    threshold: 1000000
+    internal: true
+  - platform: template
+    id: fl_low
+    name: "Fluid low"
+    device_id: dev_machine
+    icon: mdi:car-coolant-level
+  - platform: template
+    id: fl_empty
+    name: "Fluid empty"
+    device_id: dev_machine
+    icon: mdi:cup-off-outline
+
+sensor:
+  # 5-second averages, updated every second (internal; published below at a slower rate)
+  - platform: template
+    id: level_raw
+    internal: true
+    lambda: 'return id(touch_level).get_value();'
+    update_interval: 250ms
+    filters:
+      - sliding_window_moving_average: {window_size: 20, send_every: 4}
+  - platform: template
+    id: ref_raw
+    internal: true
+    lambda: 'return id(touch_ref).get_value();'
+    update_interval: 250ms
+    filters:
+      - sliding_window_moving_average: {window_size: 20, send_every: 4}
+  # every second during a calibration or noise run, otherwise every minute
+  - platform: template
+    id: level_pub
+    name: "Fluid level strip raw"
+    device_id: dev_machine
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    state_class: measurement
+    update_interval: never
+  - platform: template
+    id: ref_pub
+    name: "Fluid reference strip raw"
+    device_id: dev_machine
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    state_class: measurement
+    update_interval: never
+  - platform: template
+    id: fl_pct
+    name: "Fluid level"
+    device_id: dev_machine
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    state_class: measurement
+    icon: mdi:car-coolant-level
+    update_interval: never
+  - platform: template
+    id: fl_ml
+    name: "Fluid volume"
+    device_id: dev_machine
+    unit_of_measurement: mL
+    device_class: volume
+    accuracy_decimals: 0
+    state_class: measurement
+    update_interval: never
+  - platform: template
+    id: total_added
+    name: "Total added"
+    device_id: dev_tank_cal
+    unit_of_measurement: g
+    accuracy_decimals: 0
+    update_interval: never      # published when a point is recorded or undone
+
+number:
+  - platform: template
+    id: low_pct
+    name: "Fluid low threshold"
+    device_id: dev_machine
+    unit_of_measurement: "%"
+    icon: mdi:car-coolant-level
+    min_value: 1
+    max_value: 90
+    step: 1
+    initial_value: 20
+    optimistic: true
+    restore_value: true
+    mode: box
+    entity_category: config
+  - platform: template
+    id: rep_ml
+    name: "Fluid report threshold"
+    device_id: dev_machine
+    unit_of_measurement: mL
+    icon: mdi:delta
+    min_value: 5
+    max_value: 250
+    step: 1
+    initial_value: 25
+    optimistic: true
+    restore_value: true
+    mode: box
+    entity_category: config
+    on_value:
+      - lambda: 'id(pub_ml) = NAN;'
+  - platform: template
+    id: settle_s
+    name: "Settle timeout"
+    device_id: dev_tank_cal
+    unit_of_measurement: s
+    icon: mdi:timer-sand
+    min_value: 5
+    max_value: 120
+    step: 0.5
+    initial_value: 15
+    optimistic: true
+    restore_value: true
+    mode: box
+    entity_category: config
+  - platform: template
+    id: scale_g
+    name: "Scale reading"
+    device_id: dev_tank_cal
+    unit_of_measurement: g
+    icon: mdi:scale
+    min_value: 0
+    max_value: 2000
+    step: 0.1
+    initial_value: 0
+    optimistic: true
+    mode: box
+  - platform: template
+    id: tm_cap
+    name: "Capacity"
+    device_id: dev_fluids
+    unit_of_measurement: mL
+    icon: mdi:cup-water
+    min_value: 100
+    max_value: 20000
+    step: 1
+    initial_value: 2500
+    optimistic: true
+    mode: box
+
+text:
+  - platform: template
+    id: custom_name
+    name: "Name"
+    device_id: dev_fluids
+    icon: mdi:form-textbox
+    mode: text
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+
+select:
+  # What's in the tank: main device only
+  - platform: template
+    id: fluid_sel
+    name: "Fluid"
+    device_id: dev_machine
+    icon: mdi:flask
+    optimistic: true
+    options: ["Swamp Juice"]
+    on_value:
+      - lambda: |-
+          auto &s = id(sel_name); s.fill(0); strncpy(s.data(), x.c_str(), 47);
+      - script.execute: resolve
+  # Which tank: main device only
+  - platform: template
+    id: tank_sel
+    name: "Tank"
+    device_id: dev_machine
+    icon: mdi:cup-water
+    optimistic: true
+    options: ["2,500 mL"]
+    on_value:
+      - lambda: |-
+          int32_t ml = 0;
+          for (char c : x) if (c >= '0' && c <= '9') ml = ml * 10 + (c - '0');
+          id(sel_tank) = ml;
+          auto z = id(tm_cap).make_call(); z.set_value(ml); z.perform();
+      - script.execute: resolve
+  # What Tank Level Calibration measures; switching mid-run aborts that run
+  - platform: template
+    id: meas_sel
+    name: "Measure"
+    device_id: dev_tank_cal
+    icon: mdi:tune-variant
+    optimistic: true
+    options: ["Level curve", "Density"]
+    on_value:
+      - lambda: |-
+          bool busy = id(cal_on) || id(fl_step) > 0;
+          id(cal_on) = false; id(cal_wait) = false; id(cal_force) = false; id(fl_step) = 0; id(cs_ms) = 0; id(dn_ms) = 0;
+          char b[200];
+          if (busy) snprintf(b, sizeof b, "Switched to %s. The run in progress was aborted; nothing saved. Press Start to begin.", x.c_str());
+          else snprintf(b, sizeof b, "Measure: %s. Press Start to begin.", x.c_str());
+          id(step_text).publish_state(b);
+  - platform: template
+    id: nz_cond
+    name: "Condition"
+    device_id: dev_tank_noise
+    icon: mdi:sine-wave
+    optimistic: true
+    disabled_by_default: true
+    options: ["Machine off", "Heating", "Fogging"]
+
+text_sensor:
+  - platform: template
+    id: fl_status
+    name: "Fluid status"
+    device_id: dev_machine
+    icon: mdi:information-outline
+  - platform: template
+    id: info_density
+    name: "Density"
+    device_id: dev_fluids
+    icon: mdi:water-opacity
+  - platform: template
+    id: info_cal
+    name: "Calibration"
+    device_id: dev_fluids
+    icon: mdi:chart-bell-curve
+  - platform: template
+    id: step_text
+    name: "Step"
+    device_id: dev_tank_cal
+    icon: mdi:format-list-numbered
+  - platform: template
+    id: log_text
+    name: "Log"
+    device_id: dev_tank_cal
+    icon: mdi:clipboard-text-outline
+    entity_category: diagnostic
+  - platform: template
+    id: sp_text
+    name: "Status"
+    device_id: dev_fluids
+    icon: mdi:information-outline
+
+switch:
+  - platform: template
+    name: "Fluid low notification"
+    id: notify_low
+    device_id: dev_machine
+    icon: mdi:bell-outline
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_turn_off:
+      - lambda: 'if (id(alert) == 1) id(dismiss)->execute("fluid_level_alert");'
+  - platform: template
+    name: "Fluid empty notification"
+    id: notify_empty
+    device_id: dev_machine
+    icon: mdi:bell-alert-outline
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_turn_off:
+      - lambda: 'if (id(alert) == 2) id(dismiss)->execute("fluid_level_alert");'
+
+script:
+  # DEFAULT FLUIDS AND CURVES (built into the firmware; User data in flash wins over these)
+  - id: load_defaults
+    then:
+      - lambda: |-
+          // Freezin' Fog in the 2,500 mL tank: run 2026-11-03, machine off, ground via DIN pin 5. Rows: mL, q x 10000, r x 10000
+          static const int16_t FF[] = {
+              0,0,0, 49,557,489, 94,952,916, 140,1378,1807, 190,1811,5981, 235,2079,8236,
+              280,2391,9107, 325,2787,9283, 515,3956,9586, 703,4907,9830, 896,5835,9950, 1090,6857,10043,
+              1278,8046,10087, 1472,9511,10204, 1661,11030,10294, 1757,11777,10353, 1850,12360,10366, 1895,12698,10402,
+              1939,13052,10402, 1990,13493,10462, 2038,13849,10393, 2082,14195,10384, 2126,14519,10430, 2177,14931,10467,
+              2222,15312,10468, 2267,15692,10507, 2316,16197,10531, 2362,16720,10485, 2402,17257,10521, 2424,17541,10518,
+              2436,17783,10460,
+          };
+          // Swamp Juice in the 2,500 mL tank: run 2026-11-03, same setup, to 1064 mL
+          static const int16_t SJ[] = {
+              0,0,0, 48,548,447, 97,763,806, 142,1094,1280, 190,1524,3480, 239,1920,7646,
+              282,2243,9225, 332,2660,9476, 373,2979,9473, 417,3304,9567, 607,4477,9748, 791,5418,9900,
+              972,6286,9995, 1064,6772,10011,
+          };
+          static const char *FLUID[] = {"Swamp Juice", "Freezin’ Fog"};
+          static const float DENS[] = {1.0794f, 1.0635f};
+          struct C { const char *fluid; int32_t tank; uint8_t cn; int16_t emp; const int16_t *v; };
+          static const C CURVE[] = {
+            {"Swamp Juice",     2500, sizeof(SJ) / 6, 208, SJ},
+            {"Freezin’ Fog", 2500, sizeof(FF) / 6, 178, FF},
+          };
+          id(d_n) = sizeof(DENS) / sizeof(float);
+          for (int k = 0; k < id(d_n); k++) { id(d_name)[k] = FLUID[k]; id(d_dens)[k] = DENS[k]; }
+          id(dc_n) = sizeof(CURVE) / sizeof(C);
+          for (int k = 0; k < id(dc_n); k++) {
+            id(dc_name)[k] = CURVE[k].fluid; id(dc_tank)[k] = CURVE[k].tank; id(dc_cn)[k] = CURVE[k].cn;
+            id(dc_emp)[k] = CURVE[k].emp; id(dc_v)[k] = CURVE[k].v;
+          }
+          // tidy what came from flash
+          if (id(u_n) < 0 || id(u_n) > 32) id(u_n) = 0;
+          if (id(cv_n) < 0 || id(cv_n) > 32) id(cv_n) = 0;
+          for (int k = 0; k < 32; k++) { id(u_name)[k][47] = 0; id(cv_name)[k][47] = 0; if (id(cv_cn)[k] > 64) id(cv_cn)[k] = 0; }
+          id(sel_name)[47] = 0;
+          if (id(tk_n) < 1 || id(tk_n) > 16) {   // first boot: the 2,500 mL tank, with the v13 empty/full readings
+            id(tk_n) = 1; id(tk_ml)[0] = 2500;
+            id(tk_L0)[0] = id(t_L0); id(tk_R0)[0] = id(t_R0); id(tk_span)[0] = id(t_span);
+            id(tk_gain)[0] = (id(t_gain) > 0 && !isnan(id(t_gain))) ? id(t_gain) : 1;
+            id(sel_tank) = 2500;
+            global_preferences->sync();
+          }
+          for (int k = 0; k < id(tk_n); k++) if (id(tk_gain)[k] <= 0 || isnan(id(tk_gain)[k])) id(tk_gain)[k] = 1;
+
+  # Builds the Fluid and Fluid tank lists
+  - id: rebuild_options
+    then:
+      - lambda: |-
+          static std::vector<std::string> names, tanks;
+          names.clear(); tanks.clear();
+          for (int k = 0; k < id(d_n); k++) {
+            bool hidden = false;
+            for (int u = 0; u < id(u_n); u++) if (!strcmp(id(u_name)[u].data(), id(d_name)[k]) && id(u_hide)[u]) hidden = true;
+            if (!hidden) names.push_back(id(d_name)[k]);
+          }
+          for (int u = 0; u < id(u_n); u++) {
+            bool isdef = false;
+            for (int k = 0; k < id(d_n); k++) if (!strcmp(id(u_name)[u].data(), id(d_name)[k])) isdef = true;
+            if (!isdef) names.push_back(id(u_name)[u].data());
+          }
+          if (names.empty()) names.push_back("Swamp Juice");
+          // tanks, smallest first, shown as "2,500 mL"
+          std::vector<int32_t> caps(id(tk_ml).begin(), id(tk_ml).begin() + id(tk_n));
+          std::sort(caps.begin(), caps.end());
+          for (int32_t c : caps) {
+            char b[24];
+            if (c >= 1000) snprintf(b, sizeof b, "%d,%03d mL", (int) (c / 1000), (int) (c % 1000)); else snprintf(b, sizeof b, "%d mL", (int) c);
+            tanks.push_back(b);
+          }
+          FixedVector<const char *> v; v.init(names.size());
+          for (auto &n : names) v.push_back(n.c_str());
+          id(fluid_sel).traits.set_options(v);
+          FixedVector<const char *> t; t.init(tanks.size());
+          for (auto &n : tanks) t.push_back(n.c_str());
+          id(tank_sel).traits.set_options(t);
+          size_t fi = 0, ti = 0;
+          for (size_t k = 0; k < names.size(); k++) if (names[k] == id(sel_name).data()) fi = k;
+          for (size_t k = 0; k < caps.size(); k++) if (caps[k] == id(sel_tank)) ti = k;
+          id(fluid_sel).publish_state(fi);
+          id(tank_sel).publish_state(ti);
+          auto &s = id(sel_name); s.fill(0); strncpy(s.data(), names[fi].c_str(), 47);
+          id(sel_tank) = caps[ti];
+          auto z = id(tm_cap).make_call(); z.set_value(caps[ti]); z.perform();
+      - script.execute: resolve
+
+  # Works out the selected fluid's density and its curve in the selected tank (User wins over Default)
+  - id: resolve
+    then:
+      - lambda: |-
+          const char *nm = id(sel_name).data();
+          id(c_def) = -1; id(c_user) = -1; id(c_tk) = 0; id(c_slot) = -1;
+          for (int k = 0; k < id(d_n); k++) if (!strcmp(nm, id(d_name)[k])) id(c_def) = k;
+          for (int u = 0; u < id(u_n); u++) if (!strcmp(nm, id(u_name)[u].data())) id(c_user) = u;
+          for (int k = 0; k < id(tk_n); k++) if (id(tk_ml)[k] == id(sel_tank)) id(c_tk) = k;
+          int32_t cap = id(tk_ml)[id(c_tk)];
+          int d = id(c_def), u = id(c_user);
+          bool udens = u >= 0 && id(u_dens)[u] > 0;
+          id(c_hasd) = udens || d >= 0;
+          id(c_dens) = udens ? id(u_dens)[u] : (d >= 0 ? id(d_dens)[d] : 1.0f);
+          char b[120], tn[16];
+          if (cap >= 1000) snprintf(tn, sizeof tn, "%d,%03d mL", (int) (cap / 1000), (int) (cap % 1000)); else snprintf(tn, sizeof tn, "%d mL", (int) cap);
+          if (id(c_hasd)) snprintf(b, sizeof b, "%.4f g/mL (%s)", id(c_dens), udens ? "User" : "Default");
+          else snprintf(b, sizeof b, "Not measured");
+          id(info_density).publish_state(b);
+          // this fluid's curve in this tank
+          int dc = -1;
+          for (int k = 0; k < id(dc_n); k++) if (!strcmp(nm, id(dc_name)[k]) && id(dc_tank)[k] == cap) dc = k;
+          for (int s = 0; s < id(cv_n); s++) if (!strcmp(nm, id(cv_name)[s].data()) && id(cv_tank)[s] == cap && id(cv_cn)[s] > 0) id(c_slot) = s;
+          id(c_cn) = 0; id(c_src) = 0; id(c_cemp) = 0;
+          if (id(c_slot) >= 0) {
+            int s = id(c_slot);
+            id(c_cn) = id(cv_cn)[s]; id(c_cemp) = id(cv_emp)[s]; id(c_src) = 2;
+            for (int k = 0; k < 3 * id(c_cn); k++) id(c_cv)[k] = id(cv_v)[s][k];
+            time_t t = id(cv_date)[s]; char ds[16] = "date unknown";
+            if (t > 1600000000) strftime(ds, sizeof ds, "%Y-%m-%d", localtime(&t));
+            snprintf(b, sizeof b, "User · %d points · %s · %s", id(c_cn), ds, tn);
+          } else if (dc >= 0) {
+            id(c_cn) = id(dc_cn)[dc]; id(c_cemp) = id(dc_emp)[dc]; id(c_src) = 1;
+            for (int k = 0; k < 3 * id(c_cn); k++) id(c_cv)[k] = id(dc_v)[dc][k];
+            snprintf(b, sizeof b, "Default · %d points · %s", id(c_cn), tn);
+          } else snprintf(b, sizeof b, "Uncalibrated · %s", tn);
+          id(info_cal).publish_state(b);
+          // this tank's full curve (any fluid, reaching at least 90% of capacity): sets 100% and the shape above part-tank curves
+          id(sh_n) = 0; float best = 0.9f * cap;
+          auto take = [&](const int16_t *v, int cn) {
+            if (cn >= 2 && v[3 * (cn - 1)] >= best) { best = v[3 * (cn - 1)]; id(sh_n) = cn; for (int k = 0; k < 3 * cn; k++) id(sh_v)[k] = v[k]; }
+          };
+          for (int k = 0; k < id(dc_n); k++) if (id(dc_tank)[k] == cap) take(id(dc_v)[k], id(dc_cn)[k]);
+          for (int s = 0; s < id(cv_n); s++) if (id(cv_tank)[s] == cap) take(id(cv_v)[s].data(), id(cv_cn)[s]);
+          id(c_full) = id(sh_n) >= 2 ? id(sh_v)[3 * (id(sh_n) - 1)] : cap;
+          id(alert) = -1; id(pub_st) = -1; id(pub_ml) = NAN;   // publish fresh values for the new selection
+      - script.execute: send_curve
+
+  # Sends the selected curve to Home Assistant (event esphome.fluid_curve) for the graph
+  - id: send_curve
+    then:
+      # Above a part-tank curve the level follows the tank's full curve (same math as the volume sensor); send those points too
+      - lambda: |-
+          auto &x = id(ext_s); x[0] = x[1] = x[2] = "";
+          const auto &v = id(c_cv); const auto &sh = id(sh_v);
+          int n = id(c_cn), sn = id(sh_n); float full = id(c_full);
+          if (n < 2 || sn < 2) return;
+          float mll = v[3 * n - 3], ql = v[3 * n - 2], rl = v[3 * n - 1];
+          if (mll >= full - 50) return;
+          auto at = [&](int col, float ml) -> float {
+            if (ml <= sh[0]) return sh[col];
+            for (int k = 1; k < sn; k++) if (sh[3 * k] >= ml) {
+              float a = sh[3 * k - 3], b = sh[3 * k];
+              return sh[3 * k - 3 + col] + (b > a ? (ml - a) / (b - a) : 0) * (sh[3 * k + col] - sh[3 * k - 3 + col]);
+            }
+            return sh[3 * (sn - 1) + col];
+          };
+          float qs = std::max(1.0f, at(1, mll)), rs = std::max(1.0f, at(2, mll));
+          auto add = [&](float ml) {
+            if (!x[0].empty()) { x[0] += ","; x[1] += ","; x[2] += ","; }
+            x[0] += std::to_string((int) lroundf(ml));
+            x[1] += std::to_string((int) lroundf(ql * at(1, ml) / qs));
+            x[2] += std::to_string((int) lroundf(rl * at(2, ml) / rs));
+          };
+          for (int k = 0; k < sn; k++) if (sh[3 * k] > mll && sh[3 * k] < full) add(sh[3 * k]);
+          add(full);
+      - homeassistant.event:
+          event: esphome.fluid_curve
+          data:
+            fluid: !lambda 'return std::string(id(sel_name).data());'
+            tank_ml: !lambda 'return std::to_string(id(tk_ml)[id(c_tk)]);'
+            source: !lambda 'return std::string(id(c_src) == 2 ? "User" : id(c_src) == 1 ? "Default" : "Uncalibrated");'
+            empty_ml: !lambda 'return std::to_string(id(c_cemp));'
+            full_ml: !lambda 'return std::to_string((int) id(c_full));'
+            ml: !lambda |-
+              std::string s; for (int k = 0; k < id(c_cn); k++) { if (k) s += ","; s += std::to_string(id(c_cv)[3 * k]); } return s;
+            level: !lambda |-
+              std::string s; for (int k = 0; k < id(c_cn); k++) { if (k) s += ","; s += std::to_string(id(c_cv)[3 * k + 1]); } return s;
+            reference: !lambda |-
+              std::string s; for (int k = 0; k < id(c_cn); k++) { if (k) s += ","; s += std::to_string(id(c_cv)[3 * k + 2]); } return s;
+            ext_ml: !lambda 'return id(ext_s)[0];'
+            ext_level: !lambda 'return id(ext_s)[1];'
+            ext_reference: !lambda 'return id(ext_s)[2];'
+
+  - id: reboot_soon
+    then:
+      - delay: 3s
+      - lambda: 'App.safe_reboot();'
+
+  - id: notify
+    parameters: {nid: std::string, title: std::string, msg: std::string}
+    then:
+      - homeassistant.action:
+          action: persistent_notification.create
+          data_template:
+            title: "{{ t }}"
+            message: "{{ m }}"
+            notification_id: "{{ n }}"
+          variables:
+            t: !lambda 'return title;'
+            m: !lambda 'return msg;'
+            n: !lambda 'return nid;'
+  - id: dismiss
+    parameters: {nid: std::string}
+    then:
+      - homeassistant.action:
+          action: persistent_notification.dismiss
+          data_template:
+            notification_id: "{{ n }}"
+          variables:
+            n: !lambda 'return nid;'
+
+  - id: send_cal
+    then:
+      - lambda: |-
+          id(notify)->execute("fluid_level_cal", "Fluid level calibration",
+            id(step_text).state + "\n```\nfluid," + std::string(id(sel_name).data()) + "\ntank_ml," + std::to_string(id(tk_ml)[id(c_tk)]) + "\ng,ml,level,ref\n" + id(cal_csv) + "```");
+
+  - id: send_noise
+    then:
+      - lambda: |-
+          id(notify)->execute("fluid_level_noise", "Fluid level noise test",
+            "```\ncondition,samples,level_mean,level_sd,level_min,level_max,ref_mean,ref_sd,ref_min,ref_max\n" + id(nz_csv) + "```");
+
+  # Records one calibration point (called once the readings have settled, or on "record anyway")
+  - id: cal_record
+    then:
+      - lambda: |-
+          float L = id(level_raw).state, R = id(ref_raw).state;
+          int n = id(cal_g).size();
+          float g = n == 0 ? 0.0f : id(cal_total) + id(cal_pend);
+          id(cal_g).push_back(g); id(cal_L).push_back(L); id(cal_R).push_back(R);
+          id(cal_total) = g; id(cal_force) = false; id(cal_wait) = false;
+          id(total_added).publish_state(g);
+          char b[320];
+          snprintf(b, sizeof b, "%.0f,%.0f,%.0f,%.0f\n", g, g / id(c_dens), L, R);
+          id(cal_csv) += b;
+          // Suggested next pour: about 50 g inside the fine-pour bands (fractions of the tank), 200 g elsewhere
+          float cap = id(tk_ml)[id(c_tk)];
+          const float BAND[3][2] = {{0, 0.14f * cap}, {0.42f * cap, 0.60f * cap}, {0.90f * cap, 1e9f}};
+          static const char *WHERE[3] = {"bottom", "middle", "top"};
+          float ml = g / id(c_dens), sug = 200;
+          const char *where = "straight part";
+          for (int k = 0; k < 3; k++) {
+            if (ml >= BAND[k][0] && ml < BAND[k][1]) { sug = 50; where = WHERE[k]; break; }
+            if (ml < BAND[k][0]) { float to = (BAND[k][0] - ml) * id(c_dens); if (to < 200) sug = std::max(50.0f, ceilf(to / 10) * 10); break; }
+          }
+          snprintf(b, sizeof b, "%s: point %d recorded (%.0f g, %s). Pour about %.0f g, enter what you added in 'Scale reading', press Next. Tank full: enter 0, press Next.",
+                   id(sel_name).data(), n + 1, g, where, sug);
+          id(step_text).publish_state(b);
+          auto z = id(scale_g).make_call(); z.set_value(0); z.perform();
+      - script.execute: send_cal
+
+  # Builds the curve from the run and saves it as the User curve for this fluid in this tank
+  - id: cal_finish
+    then:
+      - lambda: |-
+          char b[320];
+          const char *nm = id(sel_name).data();
+          int tk = id(c_tk); int32_t cap = id(tk_ml)[tk];
+          auto &G = id(cal_g); auto &Lv = id(cal_L); auto &Rv = id(cal_R);
+          int n = G.size();
+          float dens = id(c_dens), L0 = Lv[0], R0 = Rv[0];
+          std::vector<float> ml(n), dR(n);
+          for (int k = 0; k < n; k++) { ml[k] = G[k] / dens; dR[k] = Rv[k] - R0; }
+          // span: reference change at 1000 mL (or at the last point, scaled with this tank's full curve if it has one)
+          auto lin = [](const int16_t *v, int cn, int xi, int yi, float x) -> float {
+            if (x <= v[xi]) return v[yi];
+            for (int k = 1; k < cn; k++) if (x <= v[3 * k + xi]) {
+              float x0 = v[3 * k - 3 + xi], f = (x - x0) / std::max(1.0f, v[3 * k + xi] - x0);
+              return v[3 * k - 3 + yi] + f * (v[3 * k + yi] - v[3 * k - 3 + yi]); }
+            return v[3 * (cn - 1) + yi];
+          };
+          float mla = std::min(1000.0f, ml[n - 1]), dRa = dR[n - 1];
+          for (int k = 1; k < n; k++) if (mla <= ml[k]) {
+            float f = (mla - ml[k - 1]) / std::max(0.001f, ml[k] - ml[k - 1]); dRa = dR[k - 1] + f * (dR[k] - dR[k - 1]); break; }
+          float sr = id(sh_n) >= 2 ? lin(id(sh_v).data(), id(sh_n), 0, 2, mla) / 10000.0f : 1.0f;
+          float span = dRa / std::max(0.05f, sr);
+          if (n < 4 || span < 5000) {
+            snprintf(b, sizeof b, "Not saved: %d points and a reference change of %.0f. Need at least 4 points and the reference strip covered.", n, dRa);
+            id(step_text).publish_state(b); id(cal_on) = false; id(send_cal).execute(); return;
+          }
+          // rows, keeping the curve rising
+          std::vector<std::array<float, 3>> P;
+          float lastq = -1;
+          for (int k = 0; k < n; k++) {
+            float q = (Lv[k] - L0) / span;
+            if (k > 0 && q <= lastq) continue;
+            P.push_back({ml[k], q, dR[k] / span}); lastq = q;
+          }
+          int kept_all = P.size();
+          // more than 64: drop the inside row that changes the curve least, until 64 are left
+          while (P.size() > 64) {
+            size_t best = 1; float be = 1e9;
+            for (size_t k = 1; k + 1 < P.size(); k++) {
+              float f = (P[k][0] - P[k - 1][0]) / std::max(0.001f, P[k + 1][0] - P[k - 1][0]);
+              float e = fabsf(P[k - 1][1] + f * (P[k + 1][1] - P[k - 1][1]) - P[k][1]);
+              if (e < be) { be = e; best = k; }
+            }
+            P.erase(P.begin() + best);
+          }
+          // EMPTY: reference strip half covered
+          float mlemp = 0;
+          for (int k = 1; k < n; k++) {
+            float a = dR[k - 1], c = dR[k];
+            if (a < 0.5f * span && c >= 0.5f * span) { float f = (0.5f * span - a) / (c - a); mlemp = ml[k - 1] + f * (ml[k] - ml[k - 1]); break; }
+          }
+          int s = id(c_slot);
+          if (s < 0) {
+            if (id(cv_n) >= 32) { id(step_text).publish_state("Not saved: curve storage is full (32). Remove a fluid or tank first."); id(cal_on) = false; return; }
+            s = id(cv_n)++; id(cv_name)[s].fill(0); strncpy(id(cv_name)[s].data(), nm, 47); id(cv_tank)[s] = cap;
+          }
+          for (size_t k = 0; k < P.size(); k++) {
+            id(cv_v)[s][3 * k]     = (int16_t) lroundf(P[k][0]);
+            id(cv_v)[s][3 * k + 1] = (int16_t) std::min(32767L, lroundf(P[k][1] * 10000));
+            id(cv_v)[s][3 * k + 2] = (int16_t) std::min(32767L, std::max(-32768L, lroundf(P[k][2] * 10000)));
+          }
+          id(cv_cn)[s] = P.size(); id(cv_emp)[s] = (int16_t) lroundf(mlemp);
+          auto now = id(ha_time).now(); id(cv_date)[s] = now.is_valid() ? now.timestamp : 0;
+          id(tk_L0)[tk] = L0; id(tk_R0)[tk] = R0; id(tk_span)[tk] = span; id(tk_gain)[tk] = 1;
+          global_preferences->sync();
+          if (kept_all > (int) P.size())
+            snprintf(b, sizeof b, "Done: %s saved (User), %d of %d points kept, %.0f g, EMPTY at %.0f mL. Empty and full readings set from this run.", nm, (int) P.size(), kept_all, id(cal_total), mlemp);
+          else
+            snprintf(b, sizeof b, "Done: %s saved (User), %d points, %.0f g, EMPTY at %.0f mL. Empty and full readings set from this run.", nm, (int) P.size(), id(cal_total), mlemp);
+          id(step_text).publish_state(b); id(log_text).publish_state(b);
+          id(cal_on) = false;
+          id(send_cal).execute();
+          id(resolve).execute();
+
+button:
+  # ===== FLUIDS AND TANKS =====
+  - platform: template
+    name: "Add fluid"
+    device_id: dev_fluids
+    icon: mdi:plus-circle-outline
+    on_press:
+      - lambda: |-
+          const std::string &nm = id(custom_name).state;
+          char b[260];
+          if (nm.empty()) { id(sp_text).publish_state("Enter the fluid's name in 'Name', then press Add fluid."); return; }
+          if (nm.size() > 47) { id(sp_text).publish_state("That name is too long (47 characters at most)."); return; }
+          for (size_t k = 0; k < id(fluid_sel).size(); k++) if (nm == id(fluid_sel).option_at(k)) {
+            snprintf(b, sizeof b, "%s is already in the Fluid list.", nm.c_str()); id(sp_text).publish_state(b); return; }
+          int u = -1;
+          for (int j = 0; j < id(u_n); j++) if (nm == id(u_name)[j].data()) u = j;
+          if (u >= 0) id(u_hide)[u] = 0;              // a removed built-in fluid comes back
+          else {
+            if (id(u_n) >= 32) { id(sp_text).publish_state("Storage is full (32 fluids). Remove one first."); return; }
+            u = id(u_n)++; id(u_name)[u].fill(0); strncpy(id(u_name)[u].data(), nm.c_str(), 47); id(u_dens)[u] = 0; id(u_hide)[u] = 0;
+          }
+          auto &s = id(sel_name); s.fill(0); strncpy(s.data(), nm.c_str(), 47);
+          global_preferences->sync();
+          bool builtin = false;
+          for (int k = 0; k < id(d_n); k++) if (nm == id(d_name)[k]) builtin = true;
+          if (builtin) snprintf(b, sizeof b, "Restored %s and selected it. Restarting in 3 s so Home Assistant lists it.", nm.c_str());
+          else snprintf(b, sizeof b, "Added %s and selected it. Measure its density next (Tank Level Calibration, Measure: Density). Restarting in 3 s so Home Assistant lists it.", nm.c_str());
+          id(sp_text).publish_state(b);
+          id(reboot_soon).execute();
+  - platform: template
+    name: "Remove selected fluid"
+    device_id: dev_fluids
+    icon: mdi:delete-outline
+    on_press:
+      - lambda: |-
+          const char *nm = id(sel_name).data();
+          char b[200];
+          if (id(fluid_sel).size() <= 1) { id(sp_text).publish_state("This is the only fluid. Add another fluid before removing it."); return; }
+          if (millis() - id(rm_ms) > 10000 || id(rm_ms) == 0) {
+            id(rm_ms) = millis();
+            snprintf(b, sizeof b, "Press Remove again within 10 s to remove '%s' and its calibrations in every tank.", nm); id(sp_text).publish_state(b); return;
+          }
+          id(rm_ms) = 0;
+          std::string name = nm;
+          int u = id(c_user);
+          if (id(c_def) >= 0) {           // built-in fluid: keep a row that hides it
+            if (u < 0) { if (id(u_n) >= 32) { id(sp_text).publish_state("Storage is full (32 fluids)."); return; }
+                         u = id(u_n)++; id(u_name)[u].fill(0); strncpy(id(u_name)[u].data(), nm, 47); }
+            id(u_hide)[u] = 1; id(u_dens)[u] = 0;
+          } else if (u >= 0) {             // your own fluid: delete the row
+            for (int k = u; k < id(u_n) - 1; k++) { id(u_name)[k] = id(u_name)[k + 1]; id(u_dens)[k] = id(u_dens)[k + 1]; id(u_hide)[k] = id(u_hide)[k + 1]; }
+            id(u_n)--;
+          }
+          for (int s = id(cv_n) - 1; s >= 0; s--) if (name == id(cv_name)[s].data()) {   // its User curves
+            for (int k = s; k < id(cv_n) - 1; k++) { id(cv_name)[k] = id(cv_name)[k + 1]; id(cv_tank)[k] = id(cv_tank)[k + 1]; id(cv_cn)[k] = id(cv_cn)[k + 1];
+                                                     id(cv_emp)[k] = id(cv_emp)[k + 1]; id(cv_date)[k] = id(cv_date)[k + 1]; id(cv_v)[k] = id(cv_v)[k + 1]; }
+            id(cv_n)--;
+          }
+          snprintf(b, sizeof b, "Removed '%s'. Restarting in 3 s so Home Assistant updates the Fluid list.", name.c_str());
+          id(sp_text).publish_state(b);
+          id(sel_name).fill(0);
+          global_preferences->sync();
+          id(reboot_soon).execute();
+  - platform: template
+    name: "Reset selected fluid to default"
+    device_id: dev_fluids
+    icon: mdi:restore
+    on_press:
+      - lambda: |-
+          char b[200];
+          const char *nm = id(sel_name).data();
+          if (id(c_def) < 0) { snprintf(b, sizeof b, "'%s' has no defaults (it's your own fluid). Use Remove instead.", nm); id(sp_text).publish_state(b); return; }
+          int u = id(c_user);
+          if (u >= 0) { id(u_dens)[u] = 0; id(u_hide)[u] = 0; }
+          for (int s = id(cv_n) - 1; s >= 0; s--) if (!strcmp(nm, id(cv_name)[s].data())) {
+            for (int k = s; k < id(cv_n) - 1; k++) { id(cv_name)[k] = id(cv_name)[k + 1]; id(cv_tank)[k] = id(cv_tank)[k + 1]; id(cv_cn)[k] = id(cv_cn)[k + 1];
+                                                     id(cv_emp)[k] = id(cv_emp)[k + 1]; id(cv_date)[k] = id(cv_date)[k + 1]; id(cv_v)[k] = id(cv_v)[k + 1]; }
+            id(cv_n)--;
+          }
+          global_preferences->sync();
+          snprintf(b, sizeof b, "'%s' reset to its default density and curves in every tank.", nm);
+          id(sp_text).publish_state(b);
+      - script.execute: resolve
+  - platform: template
+    name: "Show fluids"
+    device_id: dev_fluids
+    icon: mdi:table
+    on_press:
+      - lambda: |-
+          std::string m = "| Fluid | Density Default | Density User | Curves |\n|---|---|---|---|\n";
+          char b[200];
+          for (size_t k = 0; k < id(fluid_sel).size(); k++) {
+            const char *nm = id(fluid_sel).option_at(k);
+            int d = -1, u = -1;
+            for (int j = 0; j < id(d_n); j++) if (!strcmp(nm, id(d_name)[j])) d = j;
+            for (int j = 0; j < id(u_n); j++) if (!strcmp(nm, id(u_name)[j].data())) u = j;
+            char dd[16] = "-", du[16] = "-";
+            if (d >= 0) snprintf(dd, sizeof dd, "%.4f", id(d_dens)[d]);
+            if (u >= 0 && id(u_dens)[u] > 0) snprintf(du, sizeof du, "%.4f", id(u_dens)[u]);
+            std::string cur;
+            for (int t = 0; t < id(tk_n); t++) {
+              int32_t cap = id(tk_ml)[t]; int dn = 0, un = 0;
+              for (int j = 0; j < id(dc_n); j++) if (!strcmp(nm, id(dc_name)[j]) && id(dc_tank)[j] == cap) dn = id(dc_cn)[j];
+              for (int j = 0; j < id(cv_n); j++) if (!strcmp(nm, id(cv_name)[j].data()) && id(cv_tank)[j] == cap) un = id(cv_cn)[j];
+              if (!dn && !un) continue;
+              char c[100], tn[16];
+              if (cap >= 1000) snprintf(tn, sizeof tn, "%d,%03d mL", (int) (cap / 1000), (int) (cap % 1000)); else snprintf(tn, sizeof tn, "%d mL", (int) cap);
+              if (un && dn) snprintf(c, sizeof c, "%s%s: User %d points (Default %d)", cur.empty() ? "" : "<br>", tn, un, dn);
+              else snprintf(c, sizeof c, "%s%s: %s %d points", cur.empty() ? "" : "<br>", tn, un ? "User" : "Default", un ? un : dn);
+              cur += c;
+            }
+            if (cur.empty()) cur = "none";
+            snprintf(b, sizeof b, "| %s%s | %s | %s | ", nm, !strcmp(nm, id(sel_name).data()) ? " (selected)" : "", dd, du);
+            m += b; m += cur; m += " |\n";
+          }
+          m += "\nUser values win over Default. A fluid without a curve in the selected tank shows as Uncalibrated.";
+          id(notify)->execute("fluid_level_fluids", "Fluids", m);
+
+  - platform: template
+    name: "Add tank"
+    device_id: dev_fluids
+    icon: mdi:plus-circle-outline
+    on_press:
+      - lambda: |-
+          int32_t cap = lroundf(id(tm_cap).state);
+          char b[200];
+          for (int k = 0; k < id(tk_n); k++) if (id(tk_ml)[k] == cap) { snprintf(b, sizeof b, "A %d mL tank already exists. Enter a different capacity, then press Add tank.", (int) cap); id(sp_text).publish_state(b); return; }
+          if (id(tk_n) >= 16) { id(sp_text).publish_state("Storage is full (16 tanks). Remove one first."); return; }
+          int k = id(tk_n)++;
+          id(tk_ml)[k] = cap; id(tk_L0)[k] = 0; id(tk_R0)[k] = 0; id(tk_span)[k] = 0; id(tk_gain)[k] = 1;
+          id(sel_tank) = cap;
+          global_preferences->sync();
+          snprintf(b, sizeof b, "Added the %d mL tank and selected it. It's Uncalibrated until you run Tank Level Calibration. Restarting in 3 s so Home Assistant lists it.", (int) cap);
+          id(sp_text).publish_state(b);
+          id(reboot_soon).execute();
+  - platform: template
+    name: "Change capacity"
+    device_id: dev_fluids
+    icon: mdi:pencil-outline
+    on_press:
+      - lambda: |-
+          int32_t cap = lroundf(id(tm_cap).state), old = id(tk_ml)[id(c_tk)];
+          char b[240];
+          if (cap == old) { id(sp_text).publish_state("Enter the new capacity in 'Capacity' first, then press Change capacity."); return; }
+          for (int k = 0; k < id(tk_n); k++) if (id(tk_ml)[k] == cap) { snprintf(b, sizeof b, "A %d mL tank already exists.", (int) cap); id(sp_text).publish_state(b); return; }
+          id(tk_ml)[id(c_tk)] = cap;
+          for (int s = 0; s < id(cv_n); s++) if (id(cv_tank)[s] == old) id(cv_tank)[s] = cap;   // its User curves follow
+          id(sel_tank) = cap;
+          global_preferences->sync();
+          bool builtin = false;
+          for (int k = 0; k < id(dc_n); k++) if (id(dc_tank)[k] == old) builtin = true;
+          snprintf(b, sizeof b, "Changed %d mL to %d mL.%s Restarting in 3 s so Home Assistant updates the list.", (int) old, (int) cap,
+                   builtin ? " The built-in curves are for 2,500 mL, so they no longer apply to it." : "");
+          id(sp_text).publish_state(b);
+          id(reboot_soon).execute();
+  - platform: template
+    name: "Remove selected tank"
+    device_id: dev_fluids
+    icon: mdi:delete-outline
+    on_press:
+      - lambda: |-
+          int t = id(c_tk); int32_t cap = id(tk_ml)[t];
+          char b[200];
+          if (id(tk_n) <= 1) { id(sp_text).publish_state("This is the only tank. Add another before removing it."); return; }
+          if (millis() - id(tr_ms) > 10000 || id(tr_ms) == 0) {
+            id(tr_ms) = millis();
+            snprintf(b, sizeof b, "Press Remove again within 10 s to remove the %d mL tank, its empty readings and its User curves.", (int) cap); id(sp_text).publish_state(b); return;
+          }
+          id(tr_ms) = 0;
+          for (int s = id(cv_n) - 1; s >= 0; s--) if (id(cv_tank)[s] == cap) {
+            for (int k = s; k < id(cv_n) - 1; k++) { id(cv_name)[k] = id(cv_name)[k + 1]; id(cv_tank)[k] = id(cv_tank)[k + 1]; id(cv_cn)[k] = id(cv_cn)[k + 1];
+                                                     id(cv_emp)[k] = id(cv_emp)[k + 1]; id(cv_date)[k] = id(cv_date)[k + 1]; id(cv_v)[k] = id(cv_v)[k + 1]; }
+            id(cv_n)--;
+          }
+          for (int k = t; k < id(tk_n) - 1; k++) { id(tk_ml)[k] = id(tk_ml)[k + 1]; id(tk_L0)[k] = id(tk_L0)[k + 1]; id(tk_R0)[k] = id(tk_R0)[k + 1];
+                                                   id(tk_span)[k] = id(tk_span)[k + 1]; id(tk_gain)[k] = id(tk_gain)[k + 1]; }
+          id(tk_n)--;
+          id(sel_tank) = id(tk_ml)[0];
+          global_preferences->sync();
+          snprintf(b, sizeof b, "Removed the %d mL tank. Restarting in 3 s so Home Assistant updates the list.", (int) cap);
+          id(sp_text).publish_state(b);
+          id(reboot_soon).execute();
+  - platform: template
+    name: "Show tanks"
+    device_id: dev_fluids
+    icon: mdi:table
+    on_press:
+      - lambda: |-
+          std::string m = "| Tank | Empty reading | 100% at | Curves |\n|---|---|---|---|\n";
+          char b[200];
+          for (int t = 0; t < id(tk_n); t++) {
+            int32_t cap = id(tk_ml)[t];
+            float full = 0; std::string cur;
+            for (int j = 0; j < id(dc_n); j++) if (id(dc_tank)[j] == cap) {
+              float top = id(dc_v)[j][3 * (id(dc_cn)[j] - 1)]; if (top >= 0.9f * cap) full = std::max(full, top);
+              cur += (cur.empty() ? "" : "<br>"); cur += id(dc_name)[j]; cur += " (Default)"; }
+            for (int j = 0; j < id(cv_n); j++) if (id(cv_tank)[j] == cap && id(cv_cn)[j] >= 2) {
+              float top = id(cv_v)[j][3 * (id(cv_cn)[j] - 1)]; if (top >= 0.9f * cap) full = std::max(full, top);
+              cur += (cur.empty() ? "" : "<br>"); cur += id(cv_name)[j].data(); cur += " (User)"; }
+            if (full <= 0) full = cap;
+            if (cur.empty()) cur = "none";
+            char tn[16];
+            if (cap >= 1000) snprintf(tn, sizeof tn, "%d,%03d mL", (int) (cap / 1000), (int) (cap % 1000)); else snprintf(tn, sizeof tn, "%d mL", (int) cap);
+            snprintf(b, sizeof b, "| %s%s | %s | %.0f mL | ", tn, cap == id(sel_tank) ? " (selected)" : "",
+                     id(tk_L0)[t] > 0 ? "set" : "not set", full);
+            m += b; m += cur; m += " |\n";
+          }
+          m += "\n100% is the top of the tank's full calibration, or its capacity if it has none.";
+          id(notify)->execute("fluid_level_tanks", "Tanks", m);
+
+  # ===== TANK LEVEL CALIBRATION (Measure: Level curve or Density) =====
+  - platform: template
+    name: "Start"
+    device_id: dev_tank_cal
+    icon: mdi:play-circle-outline
+    on_press:
+      - lambda: |-
+          char b[300];
+          const char *nm = id(sel_name).data();
+          if (id(meas_sel).current_option() == std::string("Density")) {
+            int u = id(c_user);
+            float old = u >= 0 ? id(u_dens)[u] : 0;
+            if (old > 0 && (id(dn_ms) == 0 || millis() - id(dn_ms) > 10000)) {
+              id(dn_ms) = millis();
+              snprintf(b, sizeof b, "%s already has a User density (%.4f g/mL). Finishing replaces it (Abort keeps it). Press Start again within 10 s to continue.", nm, old);
+              id(step_text).publish_state(b); return;
+            }
+            id(dn_ms) = 0; id(cal_on) = false; id(fl_step) = 1;
+            snprintf(b, sizeof b, "Density of %s, 1/2: draw a line near the top of a cup. Tare it, fill with WATER to the line, enter the weight in 'Scale reading', press Next.", nm);
+            id(step_text).publish_state(b);
+            auto z = id(scale_g).make_call(); z.set_value(0); z.perform();
+            return;
+          }
+          if (!id(c_hasd)) {
+            snprintf(b, sizeof b, "Measure %s's density first: set Measure to Density and press Start.", nm);
+            id(step_text).publish_state(b); return;
+          }
+          int s = id(c_slot);
+          if (s >= 0 && (id(cs_ms) == 0 || millis() - id(cs_ms) > 10000)) {
+            id(cs_ms) = millis();
+            time_t t = id(cv_date)[s]; char ds[16] = "an earlier run";
+            if (t > 1600000000) strftime(ds, sizeof ds, "%Y-%m-%d", localtime(&t));
+            snprintf(b, sizeof b, "%s in the %d mL tank already has a User curve from %s. Finishing replaces it (Abort keeps it). Press Start again within 10 s to continue.",
+                     nm, (int) id(tk_ml)[id(c_tk)], ds);
+            id(step_text).publish_state(b); return;
+          }
+          id(cs_ms) = 0; id(fl_step) = 0;
+          id(cal_on) = true; id(cal_csv) = ""; id(cal_total) = 0; id(total_added).publish_state(0);
+          id(cal_g).clear(); id(cal_L).clear(); id(cal_R).clear();
+          id(cal_wait) = false; id(cal_force) = false;
+          snprintf(b, sizeof b, "Calibrating %s (%.4f g/mL) in the %d mL tank. Machine OFF (plugged in), tank EMPTY and in place, cable fixed, hands off. Press Next to record the empty point.",
+                   nm, id(c_dens), (int) id(tk_ml)[id(c_tk)]);
+          id(step_text).publish_state(b);
+  - platform: template
+    name: "Next"
+    device_id: dev_tank_cal
+    icon: mdi:skip-next-circle-outline
+    on_press:
+      - lambda: |-
+          char b[260];
+          const char *nm = id(sel_name).data();
+          float sg = id(scale_g).state;
+          if (id(fl_step) > 0) {                                        // ---- density ----
+            if (id(fl_step) == 1) {
+              if (sg < 50) { id(step_text).publish_state("Density 1/2: enter the water weight (at least 50 g) in 'Scale reading', then press Next."); return; }
+              id(water_g) = sg; id(fl_step) = 2;
+              snprintf(b, sizeof b, "Density of %s, 2/2: empty and dry the cup. Tare it, fill with %s to the same line, enter the weight in 'Scale reading', press Next.", nm, nm);
+              id(step_text).publish_state(b);
+            } else {
+              float d = sg / id(water_g);
+              if (d < 0.8f || d > 1.5f) { snprintf(b, sizeof b, "Density 2/2: %.4f g/mL is out of range (0.8-1.5). Re-weigh, enter the fluid weight, press Next.", d); id(step_text).publish_state(b); return; }
+              int u = id(c_user);
+              if (u < 0) {
+                if (id(u_n) >= 32) { id(step_text).publish_state("Not saved: storage is full (32 fluids)."); id(fl_step) = 0; return; }
+                u = id(u_n)++; id(u_name)[u].fill(0); strncpy(id(u_name)[u].data(), nm, 47); id(u_hide)[u] = 0;
+              }
+              id(u_dens)[u] = d; id(fl_step) = 0;
+              global_preferences->sync();
+              snprintf(b, sizeof b, "Done: %s = %.4f g/mL (User).", nm, d);
+              id(step_text).publish_state(b); id(log_text).publish_state(b);
+              id(resolve).execute();
+            }
+            auto z = id(scale_g).make_call(); z.set_value(0); z.perform();
+            return;
+          }
+          if (!id(cal_on)) { id(step_text).publish_state("Press Start to begin."); return; }   // ---- level curve ----
+          if (id(cal_wait)) { id(step_text).publish_state("Still waiting for the readings to settle. Hands off."); return; }
+          if (id(cal_force)) { id(cal_record).execute(); return; }       // "record anyway" after a timeout
+          int n = id(cal_g).size();
+          if (n > 0 && sg <= 0) { id(cal_finish).execute(); return; }
+          id(cal_pend) = sg; id(cal_wait) = true; id(cal_wait_ms) = millis(); id(cal_hn) = 0;
+          if (n == 0) snprintf(b, sizeof b, "Recording the empty point when the readings settle. Hands off.");
+          else snprintf(b, sizeof b, "Got %.1f g. Recording point %d when the readings settle. Hands off.", sg, n + 1);
+          id(step_text).publish_state(b);
+  - platform: template
+    name: "Undo last point"
+    device_id: dev_tank_cal
+    icon: mdi:undo
+    on_press:
+      - lambda: |-
+          char b[240];
+          const char *nm = id(sel_name).data();
+          if (id(fl_step) == 2) {                                        // density: back to the water step
+            id(fl_step) = 1;
+            snprintf(b, sizeof b, "Density of %s, 1/2 again: fill the cup with WATER to the line, enter the weight in 'Scale reading', press Next.", nm);
+            id(step_text).publish_state(b); return;
+          }
+          if (id(fl_step) == 1) { id(step_text).publish_state("Nothing to undo."); return; }
+          int n = id(cal_g).size();
+          if (id(cal_on) && (id(cal_wait) || id(cal_force))) {
+            id(cal_wait) = false; id(cal_force) = false;
+            snprintf(b, sizeof b, "Point cancelled (%d points, %.0f g). Enter what you added in 'Scale reading', press Next.", n, id(cal_total));
+            id(step_text).publish_state(b); return;
+          }
+          if (!id(cal_on) || n <= 1) { id(step_text).publish_state("Nothing to undo."); return; }
+          id(cal_g).pop_back(); id(cal_L).pop_back(); id(cal_R).pop_back();
+          id(cal_total) = id(cal_g).back(); id(total_added).publish_state(id(cal_total));
+          auto p = id(cal_csv).rfind('\n', id(cal_csv).size() - 2);
+          id(cal_csv) = p == std::string::npos ? "" : id(cal_csv).substr(0, p + 1);
+          snprintf(b, sizeof b, "Calibrating %s: last point removed (%d points, %.0f g). Enter what you added in 'Scale reading', press Next.", nm, n - 1, id(cal_total));
+          id(step_text).publish_state(b);
+          id(send_cal).execute();
+  - platform: template
+    name: "Abort"
+    device_id: dev_tank_cal
+    icon: mdi:stop-circle-outline
+    on_press:
+      - lambda: |-
+          bool dens = id(fl_step) > 0;
+          id(cal_on) = false; id(cal_wait) = false; id(cal_force) = false; id(fl_step) = 0; id(cs_ms) = 0; id(dn_ms) = 0;
+          id(step_text).publish_state(dens ? "Aborted. Nothing saved; the density is unchanged. Press Start to begin again."
+                                           : "Aborted. Nothing saved; the saved curve is unchanged. Press Start to begin again.");
+  - platform: template
+    name: "Set empty"
+    device_id: dev_tank_cal
+    icon: mdi:cup-outline
+    on_press:
+      - lambda: |-
+          int t = id(c_tk);
+          id(tk_L0)[t] = id(level_raw).state; id(tk_R0)[t] = id(ref_raw).state; id(tk_span)[t] = 0; id(tk_gain)[t] = 1;
+          global_preferences->sync();
+          id(step_text).publish_state("Empty reading set for this tank. The reference span is learned once fluid covers the reference strip and the readings are steady. Use Set full after filling to the top, if you like.");
+  - platform: template
+    name: "Set full"
+    device_id: dev_tank_cal
+    icon: mdi:cup
+    on_press:
+      - lambda: |-
+          int n = id(c_cn);
+          if (n < 2 || isnan(id(g_q))) { id(step_text).publish_state("Set full needs a calibrated fluid and the reference strip covered."); return; }
+          float mll = id(c_cv)[3 * n - 3];
+          char b[160];
+          if (mll < 0.9f * id(tk_ml)[id(c_tk)]) { snprintf(b, sizeof b, "Set full needs a curve that reaches the top. This one stops at %.0f mL.", mll); id(step_text).publish_state(b); return; }
+          if (id(g_q) <= 0) { id(step_text).publish_state("Set full: the level reading hasn't risen. Is the tank full?"); return; }
+          id(tk_gain)[id(c_tk)] = (id(c_cv)[3 * n - 2] / 10000.0f) / id(g_q);
+          global_preferences->sync();
+          snprintf(b, sizeof b, "Full reading set for this tank (gain %.3f).", id(tk_gain)[id(c_tk)]);
+          id(step_text).publish_state(b);
+  - platform: template
+    name: "Export calibration"
+    device_id: dev_tank_cal
+    icon: mdi:export
+    on_press:
+      - lambda: |-
+          if (id(c_cn) < 2) { id(step_text).publish_state("Export: the selected fluid has no curve in this tank yet."); return; }
+          std::string m = "Paste into a GitHub issue to share this curve.\n```yaml\n- name: \"" + std::string(id(sel_name).data()) + "\"\n";
+          char b[200];
+          snprintf(b, sizeof b, "  tank_ml: %d\n  density: %.4f\n  empty_ml: %d\n  curve:   # [ml, level q x 10000, reference r x 10000]\n", (int) id(tk_ml)[id(c_tk)], id(c_dens), id(c_cemp)); m += b;
+          for (int k = 0; k < id(c_cn); k++) { snprintf(b, sizeof b, "    - [%d, %d, %d]\n", id(c_cv)[3 * k], id(c_cv)[3 * k + 1], id(c_cv)[3 * k + 2]); m += b; }
+          m += "```";
+          id(notify)->execute("fluid_level_export", "Tank level calibration export", m);
+
+  # ===== NOISE TEST (disabled by default; enable its entities to use it) =====
+  - platform: template
+    name: "Run (30 s)"
+    device_id: dev_tank_noise
+    icon: mdi:play
+    disabled_by_default: true
+    on_press:
+      - lambda: |-
+          if (id(nz_left) > 0) return;
+          id(nz_acc) = {0, 0, 1e12, 0, 0, 0, 1e12, 0};
+          id(nz_left) = 120;
+  - platform: template
+    name: "Clear"
+    device_id: dev_tank_noise
+    icon: mdi:delete-outline
+    disabled_by_default: true
+    on_press:
+      - lambda: 'id(nz_csv) = "";'
+      - lambda: 'id(dismiss)->execute("fluid_level_noise");'
+
+interval:
+  # Live level from the selected curve; also waits for calibration points to settle
+  - interval: 1s
+    then:
+      - lambda: |-
+          float L = id(level_raw).state, R = id(ref_raw).state;
+          if (isnan(L) || isnan(R)) return;
+          char b[220];
+          // ---- raw readings: every second during a calibration or noise run, otherwise every minute ----
+          static int raw_cnt = 0;
+          if (id(cal_on) || id(nz_left) > 0 || ++raw_cnt >= 60) { raw_cnt = 0; id(level_pub).publish_state(L); id(ref_pub).publish_state(R); }
+          // ---- calibration: record once the last 5 s of readings are steady ----
+          if (id(cal_wait)) {
+            auto &h = id(cal_hist);
+            for (int k = 0; k < 8; k++) h[k] = h[k + 2];
+            h[8] = L; h[9] = R; id(cal_hn)++;
+            if (id(cal_hn) >= 5) {
+              float l1 = h[0], l2 = h[0], r1 = h[1], r2 = h[1];
+              for (int k = 1; k < 5; k++) { l1 = std::min(l1, h[2 * k]); l2 = std::max(l2, h[2 * k]); r1 = std::min(r1, h[2 * k + 1]); r2 = std::max(r2, h[2 * k + 1]); }
+              if (l2 - l1 < 300 && r2 - r1 < 300) id(cal_record).execute();
+              else if (millis() - id(cal_wait_ms) >= id(settle_s).state * 1000) {
+                id(cal_wait) = false; id(cal_force) = true;
+                snprintf(b, sizeof b, "Not settled after %.1f s (level moved %.0f, reference %.0f; steady is under 300). Press Next to record anyway, or Undo last point to cancel it.", id(settle_s).state, l2 - l1, r2 - r1);
+                id(step_text).publish_state(b);
+              }
+            }
+          }
+          // ---- live level ----
+          int t = id(c_tk), n = id(c_cn), sn = id(sh_n);
+          const int16_t *v = id(c_cv).data(), *s = id(sh_v).data();
+          float full = id(c_full), sp = id(tk_span)[t], dR = R - id(tk_R0)[t], L0 = id(tk_L0)[t];
+          auto lin = [](const int16_t *c, int cn, int xi, int yi, float x) -> float {
+            if (x <= c[xi]) return c[yi];
+            for (int k = 1; k < cn; k++) if (x <= c[3 * k + xi]) {
+              float x0 = c[3 * k - 3 + xi], f = (x - x0) / std::max(1.0f, c[3 * k + xi] - x0);
+              return c[3 * k - 3 + yi] + f * (c[3 * k + yi] - c[3 * k - 3 + yi]); }
+            return c[3 * (cn - 1) + yi];
+          };
+          bool above = false;
+          auto q2ml = [&](float q) -> float {        // q x 10000 to mL; above a part-tank curve, follow the tank's full curve
+            float ql = v[3 * n - 2], mll = v[3 * n - 3];
+            if (q <= ql) return lin(v, n, 1, 0, q);
+            above = mll < full - 50;
+            if (!above || sn < 2) return mll;
+            return lin(s, sn, 1, 0, q * lin(s, sn, 0, 1, mll) / std::max(1.0f, ql));
+          };
+          auto rexp = [&](float ml) -> float {       // reference r expected at this level
+            float mll = v[3 * n - 3];
+            if (ml <= mll || sn < 2) return lin(v, n, 0, 2, ml) / 10000.0f;
+            return v[3 * n - 1] / 10000.0f * lin(s, sn, 0, 2, ml) / std::max(1.0f, lin(s, sn, 0, 2, mll));
+          };
+          // after Set empty: learn the span once the reference is covered and steady for 10 s
+          static float prev_dR = 0; static int calm = 0;
+          calm = fabsf(dR - prev_dR) < 150 ? calm + 1 : 0; prev_dR = dR;
+          if (L0 > 0 && sp <= 0 && n >= 2 && dR > 10000 && calm >= 10) {
+            float g = dR;
+            for (int it = 0; it < 4; it++) g = dR / std::max(0.05f, rexp(q2ml(10000 * (L - L0) / g)));
+            id(tk_span)[t] = sp = g; global_preferences->sync();
+          }
+          bool have_tare = L0 > 0 && sp > 5000;
+          bool empty = have_tare && dR < 0.5f * sp;
+          int st;   // 0 ok, 1 low, 2 empty, 3 uncalibrated, 4 no empty reading
+          float ml = NAN, pct = NAN;
+          if (n < 2) {
+            st = 3; id(g_q) = NAN;
+            snprintf(b, sizeof b, "Uncalibrated: run Tank Level Calibration for %s in the %d mL tank", id(sel_name).data(), (int) id(tk_ml)[t]);
+          } else if (!have_tare) {
+            st = 4; id(g_q) = NAN;
+            if (L0 > 0) snprintf(b, sizeof b, "Waiting for fluid to cover the reference strip (after Set empty)");
+            else snprintf(b, sizeof b, "No empty reading for this tank: press Set empty with the tank empty, or run Tank Level Calibration");
+          } else {
+            // take any reference shift (machine on, heater) off the level strip while the reference is covered
+            float gn = id(tk_gain)[t], Lc = L;
+            for (int it = 0; it < 3; it++) {
+              float re = rexp(q2ml(gn * 10000 * (Lc - L0) / sp));
+              Lc = re < 0.9f ? L : L - (dR - re * sp);
+            }
+            above = false;
+            ml = q2ml(gn * 10000 * (Lc - L0) / sp);
+            id(g_q) = (Lc - L0) / sp;
+            float e = id(c_cemp);
+            pct = empty ? 0 : std::max(0.0f, std::min(100.0f, 100.0f * (ml - e) / std::max(1.0f, full - e)));
+            bool low = !empty && pct < id(low_pct).state;
+            if (id(fl_low).state && pct < id(low_pct).state + 2) low = !empty;   // 2% hysteresis
+            st = empty ? 2 : low ? 1 : 0;
+          }
+          // ---- publish only on a change of state or a move of at least the report threshold ----
+          bool moved = !isnan(ml) && (isnan(id(pub_ml)) || fabsf(ml - id(pub_ml)) >= id(rep_ml).state);
+          if (st != id(pub_st) || moved) {
+            id(pub_st) = st;
+            id(fl_empty).publish_state(empty);
+            id(fl_low).publish_state(st == 1);
+            if (!isnan(ml)) {
+              id(pub_ml) = ml;
+              id(fl_ml).publish_state(ml); id(fl_pct).publish_state(pct);
+              snprintf(b, sizeof b, "%s: %.0f%% (%.0f mL)%s%s", id(sel_name).data(), pct, ml,
+                       st == 2 ? ", EMPTY" : st == 1 ? ", LOW" : "", above ? ", above calibrated range" : "");
+            } else { id(pub_ml) = NAN; id(fl_ml).publish_state(NAN); id(fl_pct).publish_state(NAN); }
+            if (id(fl_status).state != b) id(fl_status).publish_state(b);
+          } else if (isnan(ml) && id(fl_status).state != b) id(fl_status).publish_state(b);   // new text, same state
+          // the gauge reads empty: nothing fogs (core: fl_block, fluid_block)
+          if (empty != id(fl_block)) {
+            id(fl_block) = empty;
+            if (empty) id(fluid_block).execute();
+            else if (!id(manual_burst).is_running() && !id(manual_deadman).is_running()) id(publish_idle_status).execute();
+          }
+          if (st != id(alert)) {
+            id(alert) = st;
+            const bool want = (st == 2 && id(notify_empty).state) || (st == 1 && id(notify_low).state);
+            if (!want) id(dismiss)->execute("fluid_level_alert");
+            else id(notify)->execute("fluid_level_alert", st == 2 ? "Fog fluid empty" : "Fog fluid low", b);
+          }
+  # Noise test sampling
+  - interval: 250ms
+    then:
+      - lambda: |-
+          if (id(nz_left) <= 0) return;
+          auto &a = id(nz_acc);   // sum, sumsq, min, max for level then ref
+          double l = id(touch_level).get_value(), r = id(touch_ref).get_value();
+          a[0] += l; a[1] += l * l; a[2] = std::min(a[2], l); a[3] = std::max(a[3], l);
+          a[4] += r; a[5] += r * r; a[6] = std::min(a[6], r); a[7] = std::max(a[7], r);
+          if (--id(nz_left) > 0) return;
+          const double n = 120;
+          double lm = a[0] / n, rm = a[4] / n;
+          double ls = sqrt(std::max(0.0, a[1] / n - lm * lm)), rs = sqrt(std::max(0.0, a[5] / n - rm * rm));
+          char b[160];
+          snprintf(b, sizeof b, "%s,120,%.0f,%.0f,%.0f,%.0f,%.0f,%.0f,%.0f,%.0f\n", id(nz_cond).current_option().c_str(),
+                   lm, ls, a[2], a[3], rm, rs, a[6], a[7]);
+          id(nz_csv) += b;
+          id(send_noise).execute();

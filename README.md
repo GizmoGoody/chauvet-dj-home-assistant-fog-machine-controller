@@ -3,7 +3,7 @@
 An ESPHome controller that plugs into the wired remote port of a **Chauvet DJ Hurricane 1600** fog machine and puts it into Home Assistant: monitoring (off, warming up, reheating, ready, heater on), control (burst, hold-to-fog, timer, continuous), safety interlocks, and calibrated variable fog output.
 
 > [!NOTE]
-> 🚧 **Firmware 0.2.0 runs on the circuit board (Revision A) on my machine; the case is still a work in progress.** The perfboard build is archived. The fluid level gauge is on the board and being recalibrated. Check the [status](#status) table and [changelog](#changelog) to see where things stand.
+> 🚧 **Firmware 0.2.2 runs on the circuit board (Revision A) on my machine; the case is still a work in progress.** The perfboard build is archived. The fluid level gauge is on the board and being recalibrated. Check the [status](#status) table and [changelog](#changelog) to see where things stand.
 
 <!-- PHOTO: hero shot of the finished controller plugged into the fog machine -->
 _📷 Photo coming soon: the controller on the fog machine._
@@ -13,7 +13,7 @@ _📷 Photo coming soon: the controller on the fog machine._
 | Part | Status |
 | --- | --- |
 | Remote port reverse-engineering | ✅ Done |
-| Firmware (ESPHome) | ✅ 0.2.0 on the circuit board, running on my machine (last release: [v0.1.0](https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller/releases/tag/v0.1.0)) |
+| Firmware (ESPHome) | ✅ 0.2.2 on the circuit board, running on my machine (last release: [v0.1.0](https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller/releases/tag/v0.1.0)) |
 | Dashboard card | ✅ 0.4.2 ([Dashboard card](#dashboard-card)) |
 | Variable output | ✅ Calibrated (Volumetric, default table) |
 | Heater detection | ✅ Working |
@@ -28,6 +28,8 @@ _📷 Photo coming soon: the controller on the fog machine._
 
 | Date | Update |
 | --- | --- |
+| 2026-12-14 | **Firmware 0.2.2**: split into packages ([`firmware/fog-machine-controller/`](firmware/fog-machine-controller/)): core, fluid gauge, fluid estimate; your device config ([`fogmachinecontroller.yaml`](firmware/fogmachinecontroller.yaml)) fetches them from GitHub. Without the fluid gauge package there are no fluid devices or entities |
+| 2026-12-14 | **Firmware 0.2.1**: Powered comes on with the Zero signal as well as the 5V (within about a second of mains on); **Power switch** setting and **Power** entity for a smart plug; no fog while the gauge reads empty (Status "Fluid Empty"); Fluid low and Fluid empty notifications (on by default); stroke-count fluid estimate for comparison with the gauge |
 | 2026-12-12 | **Circuit-board firmware 0.2.0** ([`fogmachinecontroller.yaml`](firmware/fogmachinecontroller.yaml)): the perfboard firmware 0.2.0 with the Revision A pins (blue/green LEDs swapped, Ready on GPIO44, power sense on GPIO43, logs on USB) and the fluid level gauge (touch strips on GPIO8 and GPIO9, three new devices). Builds on ESPHome 2026.11. The perfboard firmware is archived in [`firmware/archive/`](firmware/archive/) |
 | 2026-11-02 | **Perfboard firmware 0.2.0**: Status no longer counts down in Timer mode; new **Countdown** (when the current Timer fogging or interval, or Manual Burst, ends) and **Fogging** (trigger active); Zero-Cross Signal is now **Zero** and keeps its last reading while the machine is off; Zero-Cross Rejected Edges is now **Zero Rejected Edges**; Output and Output Method read Unknown while Zero is Disconnected |
 | 2026-11-01 | **Dashboard card 0.4.2**: the tap note is the description of Interactions; the icon no longer grows while pressed; the editor keeps a Transparent caret default when its last range is removed, and Ring opacity with no rings; editor regression test (`tests/card/keep.js`) |
@@ -204,25 +206,35 @@ The design files are in [`hardware/`](hardware/) as EAGLE `.sch` and `.brd` file
 
 ## Firmware
 
-**Current version: circuit-board firmware 0.2.0** ([`firmware/fogmachinecontroller.yaml`](firmware/fogmachinecontroller.yaml)), for the circuit board (Revision A). Built with ESPHome 2026.11.3 (ESP-IDF 5.5.6); ESPHome 2026.11 and later need the `relation: via` line on each sub-device, which the file has. The last release is [v0.1.0](https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller/releases/tag/v0.1.0) (perfboard).
+**Current version: 0.2.2**, for the circuit board (Revision A). Built with ESPHome 2026.11.3 (ESP-IDF 5.5.6); ESPHome 2026.11 or later is needed. The last release is [v0.1.0](https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller/releases/tag/v0.1.0) (perfboard).
+
+The firmware comes as ESPHome packages in [`firmware/fog-machine-controller/`](firmware/fog-machine-controller/):
+
+| Package | What it adds | Include it |
+| --- | --- | --- |
+| `core.yaml` | Everything except fluid level | Always |
+| `fluid-gauge.yaml` | Fluid level from two copper strips on the tank, calibration, fluids and tanks, fluid notifications, no fog while empty | Only with the strips |
+| `fluid-estimate.yaml` | A fluid estimate from the stroke timing, shown next to the gauge for comparison | Optional, needs the gauge |
+
+Your device config, [`firmware/fogmachinecontroller.yaml`](firmware/fogmachinecontroller.yaml), holds the name, Wi-Fi and the list of packages; ESPHome fetches the packages from GitHub on every install. To leave a package out, delete or comment its line.
 
 The perfboard firmware (0.2.0, its pins in the perfboard column above, no fluid level) is archived in [`firmware/archive/`](firmware/archive/).
 
-1. Copy the file into ESPHome.
+1. Copy `fogmachinecontroller.yaml` into ESPHome and keep the package lines you want.
 2. Add the values from [`firmware/secrets.example.yaml`](firmware/secrets.example.yaml) to your ESPHome secrets.
 3. Flash it, then adopt the device in Home Assistant.
 4. In the ESPHome integration's options, turn on **Allow the device to perform Home Assistant actions**. The no-Zero notification and calibration results need it.
 
-Home Assistant shows it as **Fog Machine Controller by GizmoGoody**, firmware 0.2.0 circuit board.
+Home Assistant shows it as **Fog Machine Controller by GizmoGoody**, firmware 0.2.2.
 
 ### Devices in Home Assistant
 
-The firmware creates one main device and five sub-devices. The sub-devices show "Connected via Fog Machine Controller".
+The firmware creates one main device and two sub-devices, plus three more with the fluid gauge package. The sub-devices show "Connected via Fog Machine Controller".
 
 | Device | What's on it |
 | --- | --- |
 | **Fog Machine Controller** (the board) | LED Test, LED Brightness, LED Trim (one per color), Disconnect Failsafe Delay, WiFi Signal, Device Info, Reset Reason, Board, Restart |
-| **Fog Machine** | Powered, Ready, Heater, Zero, Fogging, Status, Countdown, Mode, Output, Output Method, Timer Duration, Timer Interval, Manual Burst, Manual Burst Duration, Manual Deadman Heartbeat, Make, Model, Mains Frequency, Zero Rejected Edges; fluid level: Fluid, Tank, Fluid level, Fluid volume, Fluid low, Fluid empty, Fluid status, Fluid low threshold, Fluid report threshold, Fluid level strip raw, Fluid reference strip raw |
+| **Fog Machine** | Powered, Ready, Heater, Zero, Fogging, Status, Countdown, Mode, Output, Output Method, Timer Duration, Timer Interval, Manual Burst, Manual Burst Duration, Manual Deadman Heartbeat, Make, Model, Mains Frequency, Zero Rejected Edges, Power switch, Power (disabled by default); with the fluid gauge package: Fluid, Tank, Fluid level, Fluid volume, Fluid low, Fluid empty, Fluid status, Fluid low threshold, Fluid report threshold, Fluid level strip raw, Fluid reference strip raw, Fluid low notification, Fluid empty notification; with the fluid estimate package: Fluid volume (estimate) |
 | **Fog Machine Calibration** | Start, Next, Abort, Scale Reading, Air Temperature, Temperature Entity, Apply Calibration, Reset Calibration, Table, Log. Disable this device in Home Assistant when you're not calibrating |
 | **Fog Machine Tank Level Calibration** | Fluid level calibration with a kitchen scale: Measure (Level curve / Density), Start, Next, Undo last point, Abort, Scale reading, Total added, Step, Set empty, Set full, Settle timeout, Log, Export calibration |
 | **Fog Machine Fluids and Tanks** | Edit the fluid and tank lists: Name, Capacity, Add fluid, Add tank, Change capacity, Remove selected fluid, Remove selected tank, Reset selected fluid to default, Show fluids, Show tanks, Density, Calibration, Status |
@@ -520,8 +532,8 @@ The LEDs mirror the controller's, at its LED Brightness and trims. While Home As
 
 - **Dashboard:** the [Dashboard card](#dashboard-card). Without it, [`homeassistant/fog-button-card.yaml`](homeassistant/fog-button-card.yaml) is a single button (needs `custom:button-card` from HACS): tap for a burst; press and hold for deadman fog.
 - **Recorder exclusions:** [`homeassistant/recorder.yaml`](homeassistant/recorder.yaml) keeps fast-changing entities out of history and the logbook.
-- **Machine power (optional):** if the machine is on a smart plug, create a **Template switch** helper named **Power** with the plug's on/off actions, set its state to the **Powered** entity (`binary_sensor.fog_machine_powered`), and assign it to the Fog Machine device. After the plug turns on, the machine takes 30 or 60 seconds to put 5 V on its remote port, so Powered, and the Power switch with it, stays Off until then (measured on a Hurricane 1600).
-- **Entity IDs:** the files use the IDs firmware 0.2.0 creates.
+- **Machine power (optional):** if the machine is on a smart plug, type the plug's entity ID into **Power switch** (Fog Machine, Configuration), press **Restart** (Fog Machine Controller), then enable the **Power** entity. Power turns the plug on and off and follows its state. If Home Assistant has no such entity, you get one notification a minute after the restart. **Powered** comes on within about a second of mains on, from the Zero signal; the machine's 5V follows 30 or 60 seconds later (measured on a Hurricane 1600).
+- **Entity IDs:** the files use the IDs firmware 0.2.2 creates.
 
 ### Feature requests
 

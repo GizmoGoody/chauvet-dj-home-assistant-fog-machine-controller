@@ -1,0 +1,74 @@
+# Fog Machine Controller by GizmoGoody: fluid estimate package. Firmware 0.2.2, 2026-12-14.
+# Include it from fogmachinecontroller.yaml (packages: fluid_estimate) together with the fluid gauge package.
+# It estimates the fluid pumped from the stroke timing and shows the resulting volume in "Fluid volume (estimate)"
+# (Fog Machine, diagnostic) for comparison with the gauge. It restarts at the gauge's volume after each refill
+# (the gauge rises 200 mL or more). Not yet proven; nothing acts on it.
+#   - Full output pumps one stroke per AC cycle at 48 mg (clean weighing 2026-10-25). Lower Output is that rate times
+#     the fluid share: Volumetric = Output %; Stroke = the calibration table inverted; Phase = Output % (unverified).
+#   - Without the Zero lead the trigger is plain on/off, counted as full output at 60 Hz.
+
+globals:
+  - id: est_used_g         # grams pumped since the last refill
+    type: float
+    restore_value: true
+    initial_value: '0'
+  - id: est_start_ml       # volume at the last refill
+    type: float
+    restore_value: true
+    initial_value: '0'
+  - id: est_min_g          # lowest gauge volume since the last refill
+    type: float
+    initial_value: 'NAN'
+
+sensor:
+  - platform: template
+    id: est_cmp
+    name: "Fluid volume (estimate)"
+    device_id: dev_machine
+    unit_of_measurement: mL
+    device_class: volume
+    accuracy_decimals: 0
+    state_class: measurement
+    entity_category: diagnostic
+    update_interval: never
+
+interval:
+  # Count the fluid pumped while the trigger is on
+  - interval: 50ms
+    then:
+      - lambda: |-
+          static uint32_t last = 0;
+          const uint32_t now = millis();
+          if (id(zc_demand) && last != 0) {
+            float f = 1.0f, hz = 60.0f;
+            if (id(zc_valid)) {
+              hz = 1000000.0f / (float) id(zc_period);
+              f = id(output_level).state / 100.0f;
+              if (id(zc_method) == 2) {   // Stroke: Output % is the stroke share; the table gives the fluid share
+                const int KX[5] = {0, id(cal_x1), id(cal_x2), id(cal_x3), 1000};
+                const int KY[5] = {0, id(cal_y1), id(cal_y2), id(cal_y3), 1000};
+                const int s = (int) lroundf(f * 1000.0f);
+                for (int i = 1; i < 5; i++) if (s <= KY[i]) {
+                  f = (KX[i - 1] + (float) (s - KY[i - 1]) * (KX[i] - KX[i - 1]) / (float) std::max(1, KY[i] - KY[i - 1])) / 1000.0f;
+                  break;
+                }
+              }
+              f = std::max(0.0f, std::min(1.0f, f));
+            }
+            id(est_used_g) += 0.048f * hz * f * (float) (now - last) / 1000.0f;
+          }
+          last = now;
+  # Publish, and restart after a refill
+  - interval: 1s
+    then:
+      - lambda: |-
+          float ml = id(est_start_ml) - id(est_used_g) / std::max(0.5f, id(c_dens));
+          if (ml < 0) ml = 0;
+          const float g = id(fl_ml).state;
+          if (!isnan(g)) {
+            if (isnan(id(est_min_g)) || g < id(est_min_g)) id(est_min_g) = g;
+            if (g - id(est_min_g) >= 200 || id(est_start_ml) <= 0) {
+              id(est_start_ml) = g; id(est_used_g) = 0; id(est_min_g) = g; ml = g;
+            }
+          }
+          if (!id(est_cmp).has_state() || fabsf(id(est_cmp).state - ml) >= 1) id(est_cmp).publish_state(ml);
