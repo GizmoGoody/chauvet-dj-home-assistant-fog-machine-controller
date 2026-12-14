@@ -14,7 +14,7 @@ import { loadTileCard } from "./ha";
 import { featureType, isOurs, kindOf, CONTROLS, controlsOf, buttonsOf, ledsOf, isWide } from "./features/kinds";
 import {
   controllerRoles, deviceName, deviceOf, fogMachines, isFogMachine, machineColor, machineRoles, machineView,
-  MODE_MARKS, ZERO_EVENT, type MachineView,
+  MODE_MARKS, countdownLeft, type MachineView,
 } from "./machine";
 import { windReading, windSvg, windView, type WindConfig, type WindView } from "./wind";
 
@@ -50,8 +50,8 @@ const PORT_PICTURE = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="htt
 // controller's WiFi Signal and the wind as attributes, so State content can
 // show them, and with Brand, the machine's output port as its picture.
 // Reused until something it is made from changes, so the tile card does not redraw for nothing.
-const EXTRA_NAMES: Record<string, string> = { wifi_signal: "WiFi Signal", wind_direction: "Wind Direction", wind_speed: "Wind Speed" };
-export interface ExtrasMemo { parts?: unknown[]; state?: HassEntity; base?: string; since?: string; formatName?: HomeAssistant["formatEntityAttributeName"] }
+const EXTRA_NAMES: Record<string, string> = { countdown: "Countdown", wifi_signal: "WiFi Signal", wind_direction: "Wind Direction", wind_speed: "Wind Speed" };
+export interface ExtrasMemo { parts?: unknown[]; state?: HassEntity; formatName?: HomeAssistant["formatEntityAttributeName"] }
 export function withExtras(hass: HomeAssistant, status: string, port: boolean, memo: ExtrasMemo, wind?: WindConfig): HomeAssistant {
   const stateObj = hass.states[status];
   if (!stateObj) return hass;
@@ -59,7 +59,8 @@ export function withExtras(hass: HomeAssistant, status: string, port: boolean, m
   const wifi = wifiId ? hass.states[wifiId] : undefined;
   const windDir = wind?.direction ? hass.states[wind.direction] : undefined;
   const windSpeed = wind?.speed ? hass.states[wind.speed] : undefined;
-  const parts = [stateObj, wifi, windDir, windSpeed, wind?.direction, wind?.speed, port, hass.formatEntityState, hass.formatEntityAttributeName];
+  const left = countdownLeft(hass, machineRoles(hass, deviceOf(hass, status)).countdown);
+  const parts = [stateObj, wifi, windDir, windSpeed, wind?.direction, wind?.speed, port, hass.formatEntityState, hass.formatEntityAttributeName, left];
   if (!(memo.parts && parts.every((part, i) => part === memo.parts![i]))) {
     memo.parts = parts;
     const attributes: Record<string, unknown> = { ...stateObj.attributes };
@@ -70,13 +71,9 @@ export function withExtras(hass: HomeAssistant, status: string, port: boolean, m
     attributes.wind_direction = Number.isFinite(direction) ? `${Math.round(direction!)}°` : "";
     attributes.wind_speed = Number.isFinite(speed.value) ? `${speed.value}${speed.unit ? ` ${speed.unit}` : ""}` : "";
     if (port) attributes.entity_picture = PORT_PICTURE;
-    // Last changed and Last updated stay put while only a countdown ticks ("Timer Fogging (3s)")
-    const base = stateObj.state.replace(/ \(\d+s\)$/, "");
-    if (base !== memo.base) {
-      memo.base = base;
-      memo.since = stateObj.last_changed;
-    }
-    memo.state = { ...stateObj, attributes, last_changed: memo.since!, last_updated: memo.since! };
+    // Seconds left in the current Timer phase or Manual Burst; empty otherwise
+    attributes.countdown = left > 0 ? `${left} s` : "";
+    memo.state = { ...stateObj, attributes };
     const original = hass.formatEntityAttributeName;
     memo.formatName = (s, attribute) =>
       s?.entity_id === status && attribute in EXTRA_NAMES ? EXTRA_NAMES[attribute] : original ? original.call(hass, s, attribute) : attribute;
@@ -164,7 +161,7 @@ export class FogMachineCard extends LitElement {
   private _fog?: Fog;
   private _anchor?: { top: number; until: number };
   private _sizeObserver?: ResizeObserver;
-  private readonly _onZero = () => this.requestUpdate();
+  private _countdownTicker?: number;
 
   static async getConfigElement() {
     await loadTileCard();
@@ -215,14 +212,10 @@ export class FogMachineCard extends LitElement {
     return { columns: "full", rows: "auto", min_columns: 6 };
   }
 
-  override connectedCallback() {
-    super.connectedCallback();
-    window.addEventListener(ZERO_EVENT, this._onZero);
-  }
-
   override disconnectedCallback() {
     super.disconnectedCallback();
-    window.removeEventListener(ZERO_EVENT, this._onZero);
+    clearInterval(this._countdownTicker);
+    this._countdownTicker = undefined;
     this._fog?.stop();
     this._sizeObserver?.disconnect();
     this._sizeObserver = undefined;
@@ -374,6 +367,13 @@ export class FogMachineCard extends LitElement {
       });
     }
     this._fog?.set(Boolean(this._view?.fogging) && fogOf(this._config).effect !== false);
+    // The Countdown in State content goes down each second
+    const counting = Boolean(this.hass && this._view) && countdownLeft(this.hass!, this._view!.roles.countdown) > 0;
+    if (counting && !this._countdownTicker) this._countdownTicker = window.setInterval(() => this.requestUpdate(), 1000);
+    else if (!counting && this._countdownTicker) {
+      clearInterval(this._countdownTicker);
+      this._countdownTicker = undefined;
+    }
     this._decorate();
   }
 

@@ -8,7 +8,7 @@ import { property, state } from "lit/decorators.js";
 import { keyed } from "lit/directives/keyed.js";
 import { CARD_TYPE, FEATURE_EDITOR_TYPE, ICON } from "../const";
 import type { FeatureConfig, FeatureContext, HomeAssistant } from "../ha";
-import { deviceOf, LED_COLORS, LED_NAMES, ledLevels, machineView, UNAVAILABLE, ZERO_EVENT, type MachineRole, type MachineView } from "../machine";
+import { deviceOf, LED_COLORS, LED_NAMES, ledLevels, machineView, UNAVAILABLE, type MachineRole, type MachineView } from "../machine";
 import { buttonShow, buttonsOf, controlsOf, featureType, ledsOf, numberStyle, selectStyle, type FeatureKind } from "./kinds";
 
 const contexts = new Map<string, FeatureContext>();
@@ -28,7 +28,6 @@ export abstract class FogMachineFeature extends LitElement {
   protected abstract readonly kind: FeatureKind;
   private _key?: string;
   private _empty = false;
-  private readonly _onZero = () => { this._key = undefined; this.requestUpdate(); };
 
   static getConfigElement() {
     return document.createElement(FEATURE_EDITOR_TYPE);
@@ -37,16 +36,6 @@ export abstract class FogMachineFeature extends LitElement {
   public setConfig(config: FeatureConfig) {
     if (!config) throw new Error("Invalid configuration");
     this._config = config;
-  }
-
-  override connectedCallback() {
-    super.connectedCallback();
-    window.addEventListener(ZERO_EVENT, this._onZero);
-  }
-
-  override disconnectedCallback() {
-    super.disconnectedCallback();
-    window.removeEventListener(ZERO_EVENT, this._onZero);
   }
 
   /** The entity roles this feature shows; it redraws only when one of them changes */

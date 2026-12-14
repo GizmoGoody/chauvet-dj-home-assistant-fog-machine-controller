@@ -1,0 +1,56 @@
+# Publishes the dashboard card as a new pre-release whenever its source
+# changes on main, so the Marketplace (with the repository's Pre-release
+# switch on) offers it as an update. The Marketplace only sees a new version
+# when a new release tag is published, so each run gets its own tag:
+# v<package.json version>-next.<run number + 1> (next.1 was published by hand).
+# The asset is the release build (custom:fog-machine-card), named as in hacs.json.
+name: Card pre-release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "package.json"
+      - "package-lock.json"
+      - "rollup.config.mjs"
+      - "tsconfig.json"
+      - ".github/workflows/card-prerelease.yaml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: card-prerelease
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Build
+        id: build
+        run: |
+          base="$(node -p "require('./package.json').version")"
+          version="${base}-next.$((GITHUB_RUN_NUMBER + 1))"
+          npm ci --no-audit --no-fund
+          npm run typecheck
+          VERSION="${version}" npm run build:release
+          grep -q "${version}" dist/fog-machine-card.js
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish the pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.build.outputs.version }}
+        run: |
+          git log -1 --format=%B > notes.md
+          gh release create "v${VERSION}" dist/fog-machine-card.js \
+            --target "${GITHUB_SHA}" --prerelease --title "Dashboard card ${VERSION}" --notes-file notes.md

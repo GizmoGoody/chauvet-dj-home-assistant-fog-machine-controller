@@ -14,7 +14,7 @@ _📷 Photo coming soon: the controller on the fog machine._
 | --- | --- |
 | Remote port reverse-engineering | ✅ Done |
 | Firmware (ESPHome) | ✅ 0.2.2 on the circuit board, running on my machine (last release: [v0.1.0](https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller/releases/tag/v0.1.0)) |
-| Dashboard card | ✅ 0.4.3 ([Dashboard card](#dashboard-card)) |
+| Dashboard card | ✅ 0.5.0 next (Marketplace pre-release) ([Dashboard card](#dashboard-card)) |
 | Variable output | ✅ Calibrated (Volumetric, default table) |
 | Heater detection | ✅ Working |
 | Breadboard prototype | ✅ Done |
@@ -28,6 +28,7 @@ _📷 Photo coming soon: the controller on the fog machine._
 
 | Date | Update |
 | --- | --- |
+| 2026-12-14 | **Dashboard card 0.5.0 (next)**: works with firmware 0.2.2 (Zero, Fogging, Countdown, as 0.4.3); published to the Marketplace as pre-releases (`v0.5.0-next.N`) by a GitHub workflow on every card change |
 | 2026-12-14 | **Dashboard card 0.4.3** (for firmware 0.2.x): finds **Zero**, **Fogging** and **Countdown**; Output Method and Output hide unless Zero is Connected; the fog and the green LED follow Fogging; Countdown in State content; the Last changed workaround is gone (Status no longer ticks) |
 | 2026-12-14 | **Firmware 0.2.2**: split into packages ([`firmware/fog-machine-controller/`](firmware/fog-machine-controller/)): core, fluid gauge, fluid estimate; your device config ([`fogmachinecontroller.yaml`](firmware/fogmachinecontroller.yaml)) fetches them from GitHub. Without the fluid gauge package there are no fluid devices or entities |
 | 2026-12-14 | **Firmware 0.2.1**: Powered comes on with the Zero signal as well as the 5V (within about a second of mains on); **Power switch** setting and **Power** entity for a smart plug; no fog while the gauge reads empty (Status "Fluid Empty"); Fluid low and Fluid empty notifications (on by default); stroke-count fluid estimate for comparison with the gauge |
@@ -408,8 +409,15 @@ A tile card for the Fog Machine device. It is Home Assistant's own tile card, wr
 
 ### Install
 
-- **HACS** (once this repository is public): HACS › ⋮ › **Custom repositories**, add this repository's URL with type **Dashboard**, then download **Fog Machine Card**.
-- **By hand:** copy [`dist/fog-machine-card.js`](dist/fog-machine-card.js) to `/config/www/`, then add it under **Settings › Dashboards › ⋮ › Resources** as `/local/fog-machine-card.js` (JavaScript module).
+**Marketplace (Home Assistant 2026.11 and later).** The card is published as pre-releases (`v0.5.0-next.N`, one per change), so turn on its **Pre-release** switch:
+
+1. **Settings › Marketplace** › ⋮ › **Add from link**. Enter `GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller`; if asked for a type, choose **Dashboard**. Select **Add**.
+2. **Settings › Devices & services › Marketplace** › open **Fog Machine Card**, enable its **Pre-release** entity and turn it on.
+3. Install the card from its page under **Settings › Marketplace**, then reload the browser.
+
+Each new pre-release then shows up as an update.
+
+**By hand:** download `fog-machine-card.js` from the newest [release](https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller/releases), copy it to `/config/www/`, and add it under **Settings › Dashboards › ⋮ › Resources** as `/local/fog-machine-card.js` (JavaScript module).
 
 Needs Home Assistant 2025.10 or later.
 

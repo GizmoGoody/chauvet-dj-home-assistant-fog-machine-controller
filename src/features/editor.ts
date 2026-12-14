@@ -76,8 +76,8 @@ export class FogMachineFeatureEditor extends LitElement {
     const z = view.zeroReading;
     // Why Output Method and Output are not on the card
     const zeroNote = (kind === "output" || kind === "output-method") && view.available && !view.zero
-      ? `Output Method and Output need the Zero lead. They show while Zero-Cross Signal is Connected; ${
-        z.now === "off" ? "it reads Disconnected now." : z.last === "off" ? "it read Disconnected when the machine was last on." : "it has not read Connected yet."}`
+      ? `Output Method and Output need the Zero lead. They show while Zero is Connected. ${
+        z.now === "off" ? "Zero Disconnected." : "Zero has no reading yet (it reads 5 s after the machine turns on)."}`
       : "";
     return html`
       ${zeroNote ? html`<ha-alert alert-type="info">${zeroNote}</ha-alert>` : nothing}

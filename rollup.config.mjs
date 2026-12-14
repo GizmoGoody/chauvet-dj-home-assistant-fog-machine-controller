@@ -9,7 +9,8 @@ import terser from "@rollup/plugin-terser";
 import typescript from "@rollup/plugin-typescript";
 
 const next = Boolean(process.env.NEXT);
-const { version } = JSON.parse(readFileSync("package.json", "utf8"));
+// VERSION (set by the pre-release workflow) overrides package.json's version
+const version = process.env.VERSION || JSON.parse(readFileSync("package.json", "utf8")).version;
 
 export default {
   input: "src/fog-machine-card.ts",

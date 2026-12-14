@@ -16,7 +16,9 @@ const MACHINE_ROLES = {
   powered: ["binary_sensor", "Powered"],
   ready: ["binary_sensor", "Ready"],
   heater: ["binary_sensor", "Heater"],
-  zero: ["binary_sensor", "Zero-Cross Signal"],
+  zero: ["binary_sensor", "Zero"],
+  fogging: ["binary_sensor", "Fogging"],
+  countdown: ["sensor", "Countdown"],
   power: ["switch", "Power"],
 } as const;
 // On the controller (the Fog Machine device's parent)
@@ -79,38 +81,18 @@ export const deviceName = (hass: HomeAssistant | undefined, deviceId: string | u
 
 export const UNAVAILABLE = "unavailable";
 
-// Zero-Cross Signal reads Unknown while the machine is off (no mains, so no
-// signal to look for). Then the last Connected / Disconnected reading counts:
-// seen live, or else from Home Assistant's history. Never known: Disconnected.
-const zeroMemory = new Map<string, { last?: string; asked?: boolean }>();
-export const ZERO_EVENT = "fog-machine-zero";
-export interface ZeroReading { connected: boolean; now?: string; last?: string }
+// Zero keeps its last reading while the machine is off; it is Unknown only
+// after a controller restart, until its first reading
+export interface ZeroReading { connected: boolean; now?: string }
 function zeroReading(hass: HomeAssistant, id: string | undefined): ZeroReading {
-  if (!id) return { connected: false };
-  let entry = zeroMemory.get(id);
-  if (!entry) zeroMemory.set(id, (entry = {}));
-  const now = hass.states[id]?.state;
-  if (now === "on" || now === "off") entry.last = now;
-  else if (!entry.last && !entry.asked && hass.callWS) {
-    entry.asked = true;
-    const memo = entry;
-    hass.callWS<Record<string, Array<{ s?: string; state?: string }>>>({
-      type: "history/history_during_period",
-      start_time: new Date(Date.now() - 10 * 86400000).toISOString(),
-      entity_ids: [id], minimal_response: true, no_attributes: true, significant_changes_only: false,
-    }).then((result) => {
-      const states = result?.[id] ?? [];
-      for (let i = states.length - 1; i >= 0; i--) {
-        const value = states[i].s ?? states[i].state;
-        if (value === "on" || value === "off") {
-          memo.last ??= value;
-          break;
-        }
-      }
-      if (memo.last) window.dispatchEvent(new CustomEvent(ZERO_EVENT));
-    }).catch(() => {});
-  }
-  return { connected: entry.last === "on", now, last: entry.last };
+  const now = id ? hass.states[id]?.state : undefined;
+  return { connected: now === "on", now };
+}
+
+// Whole seconds until the Countdown entity's time, or 0 (Unknown, or passed)
+export function countdownLeft(hass: HomeAssistant, id: string | undefined): number {
+  const end = Date.parse((id ? hass.states[id]?.state : undefined) ?? "");
+  return Number.isFinite(end) ? Math.max(0, Math.ceil((end - Date.now()) / 1000)) : 0;
 }
 
 export interface MachineView {
@@ -155,10 +137,10 @@ export function machineView(hass: HomeAssistant, deviceId: string | undefined): 
     powered: on(r.powered),
     ready: on(r.ready),
     heater: on(r.heater),
-    // Output Method and Output do nothing without the Zero lead: Connected, or last read Connected
+    // Output Method and Output do nothing without the Zero lead
     zero: available && zero.connected,
     zeroReading: zero,
-    fogging: /Fogging|^Manual Burst$/.test(status),
+    fogging: on(r.fogging),
     capped: /^Manual Deadman Limit/.test(status),
     // Calibration is waiting on the person (the controller blinks Yellow)
     calTurn: /^CAL:/.test(status) && /Calibration Next|Start a voice memo/i.test(status),

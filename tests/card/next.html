@@ -21,7 +21,9 @@ window.makeHass = (over = {}) => {
     S("binary_sensor.fog_machine_powered", "on"),
     S("binary_sensor.fog_machine_ready", "on"),
     S("binary_sensor.fog_machine_heater", "off"),
-    S("binary_sensor.fog_machine_zero_cross_signal", over.zero ?? "on"),
+    S("binary_sensor.fog_machine_zero", over.zero ?? "on"),
+    S("binary_sensor.fog_machine_fogging", over.fogging ?? "off"),
+    S("sensor.fog_machine_countdown", over.countdown ?? "unknown"),
     S("switch.fog_machine_power", "on"),
     S("sensor.fog_machine_controller_wifi_signal", "-58", { unit_of_measurement: "dBm" }),
     S("select.fog_machine_controller_led_test", "Off", { options: ["Off", "All On"] }),
@@ -154,6 +156,20 @@ try {
   await tick(); await card.updateComplete; await tick();
   const left = cells(card).below.map((cell) => inner(cell)?.localName);
   check("no Zero lead hides Output Method and Output", !left.includes("fog-machine-next-output") && !left.includes("fog-machine-next-output-method"), left.join(", "));
+  card.hass = makeHass({ zero: "unknown" });
+  await tick(); await card.updateComplete; await tick();
+  const unk = cells(card).below.map((cell) => inner(cell)?.localName);
+  check("Zero with no reading hides Output Method and Output", !unk.includes("fog-machine-next-output"), unk.join(", "));
+
+  // Countdown: seconds left, offered in State content; empty when Unknown
+  card.hass = makeHass({ countdown: new Date(Date.now() + 9500).toISOString(), fogging: "on", status: "Timer Fogging" });
+  await tick(); await card.updateComplete; await tick();
+  const cd = card._memo?.state?.attributes?.countdown;
+  check("Countdown shows seconds left", /^(9|10) s$/.test(cd ?? ""), cd);
+  check("Fogging starts the fog", card._view?.fogging === true);
+  card.hass = makeHass({});
+  await tick(); await card.updateComplete; await tick();
+  check("Countdown is empty when Unknown", card._memo?.state?.attributes?.countdown === "");
 
   // Mode change to Manual: Manual's controls appear
   const manual = makeHass({ mode: "Manual" });
