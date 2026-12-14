@@ -9,7 +9,18 @@ import { keyed } from "lit/directives/keyed.js";
 import { CARD_TYPE, FEATURE_EDITOR_TYPE, ICON } from "../const";
 import type { FeatureConfig, FeatureContext, HomeAssistant } from "../ha";
 import { deviceOf, LED_COLORS, LED_NAMES, ledLevels, machineView, UNAVAILABLE, type MachineRole, type MachineView } from "../machine";
+import { skinConsole } from "./console";
 import { buttonShow, buttonsOf, controlsOf, featureType, ledsOf, numberStyle, selectStyle, type FeatureKind } from "./kinds";
+
+// The Fog Machine card this feature sits in, if any (through shadow roots)
+function cardOf(el: Element): (Element & { featuresStyle?: string }) | null {
+  let node: Node | null = el;
+  while (node) {
+    if ((node as Element).localName === CARD_TYPE) return node as Element & { featuresStyle?: string };
+    node = node.parentNode ?? (node as ShadowRoot).host ?? null;
+  }
+  return null;
+}
 
 const contexts = new Map<string, FeatureContext>();
 // One context object per entity, so the embedded features are not redrawn for nothing
@@ -76,6 +87,13 @@ export abstract class FogMachineFeature extends LitElement {
   // Where the card placed this feature: the full width, or its half. In a plain
   // tile card, Home Assistant's own layout applies unchanged.
   protected override updated() {
+    // Console: Home Assistant's controls as raised keys. They draw after this
+    // feature, so the style goes on again once they have.
+    const consoleStyle = cardOf(this)?.featuresStyle === "console";
+    const skin = () => this.isConnected && skinConsole(this.renderRoot as ShadowRoot, consoleStyle);
+    skin();
+    requestAnimationFrame(skin);
+    setTimeout(skin, 250);
     const host = (this.getRootNode() as ShadowRoot | null)?.host as HTMLElement | undefined;
     if (!host || host.localName !== "hui-card-feature") return;
     host.style.display = this._empty ? "none" : "";

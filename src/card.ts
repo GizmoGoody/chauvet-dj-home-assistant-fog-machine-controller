@@ -191,6 +191,11 @@ export class FogMachineCard extends LitElement {
     };
   }
 
+  /** Features style, for the features to read (Console styles Home Assistant's controls) */
+  public get featuresStyle() {
+    return own(this._config).features_style;
+  }
+
   public setConfig(config: LovelaceCardConfig) {
     if (!config || typeof config !== "object") throw new Error("Invalid configuration");
     // Like the tile card
@@ -445,7 +450,8 @@ export class FogMachineCard extends LitElement {
       backdrop-filter: var(--ha-card-backdrop-filter, none); -webkit-backdrop-filter: var(--ha-card-backdrop-filter, none);
     }
     .frame.brand { --primary-text-color: #ececec; --secondary-text-color: #9a9a9a; --disabled-color: #5e5e5e; --fm-backing: #121212; }
-    .frame.brand .bg { background-color: #121212; border-color: #262626; }
+    /* Brand replaces the whole background: a theme's background image or gradient would cover a color */
+    .frame.brand .bg { background: #121212; border-color: #262626; backdrop-filter: none; -webkit-backdrop-filter: none; }
     .clip { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
     .clip canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
     .back { z-index: 0; }

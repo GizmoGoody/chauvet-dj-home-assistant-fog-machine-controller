@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8">
-<style>body{background:#111;color:#eee;font-family:Roboto,sans-serif;--primary-text-color:#e1e1e1;--secondary-text-color:#9b9b9b;--disabled-color:#6f6f6f;--card-background-color:#1c1c1c}#host{width:440px;margin:20px}</style>
+<style>body{background:#111;color:#eee;font-family:Roboto,sans-serif;--primary-text-color:#e1e1e1;--secondary-text-color:#9b9b9b;--disabled-color:#6f6f6f;--card-background-color:#1c1c1c;--ha-card-background:linear-gradient(#3050a0,#2040c0)}#host{width:440px;margin:20px}</style>
 <!-- Smoke test for the development build (dist/fog-machine-card-next.js).
      Run: chrome --headless --dump-dom tests/card/next.html, then read #report. -->
 <script>
@@ -103,7 +103,7 @@ customElements.define("hui-tile-card", class extends Base {
   }
 });
 customElements.define("ha-svg-icon", class extends HTMLElement {});
-customElements.define("ha-control-button", class extends HTMLElement {});
+customElements.define("ha-control-button", class extends HTMLElement { constructor() { super(); this.attachShadow({ mode: "open" }).innerHTML = `<button class="button"><slot></slot></button>`; } });
 customElements.define("ha-control-button-group", class extends HTMLElement {});
 </script>
 <script type="module">
@@ -177,6 +177,13 @@ try {
   await tick(); await card.updateComplete; await tick();
   const m = cells(card).below.map((cell) => inner(cell)?.localName);
   check("Manual mode shows Manual, not Timer", m.includes("fog-machine-next-manual") && !m.includes("fog-machine-next-timer"), m.join(", "));
+  // Console: Home Assistant's controls get the raised-key style; Brand: a matte black background
+  await new Promise((r) => setTimeout(r, 400));
+  const manualEl = inner(cells(card).below.find((cell) => inner(cell)?.localName === "fog-machine-next-manual"));
+  const key = manualEl?.shadowRoot.querySelector("ha-control-button");
+  check("Console styles Home Assistant's control buttons", (key?.shadowRoot?.adoptedStyleSheets.length ?? 0) > 0);
+  const bg = getComputedStyle(card.shadowRoot.querySelector(".bg"));
+  check("Brand background is matte black, whatever the theme", bg.backgroundColor === "rgb(18, 18, 18)" && bg.backgroundImage === "none", `${bg.backgroundColor} ${bg.backgroundImage}`);
   check("the released card is not touched", !customElements.get("fog-machine-card"));
 } catch (err) {
   errors.push(String(err?.stack ?? err));
