@@ -162,6 +162,7 @@ export class FogMachineCard extends LitElement {
   private _anchor?: { top: number; until: number };
   private _sizeObserver?: ResizeObserver;
   private _countdownTicker?: number;
+  private _closedHalf?: number;
 
   static async getConfigElement() {
     await loadTileCard();
@@ -433,8 +434,12 @@ export class FogMachineCard extends LitElement {
       const cx = r.left - f.left + r.width / 2;
       const cy = r.top - f.top + r.height / 2;
       const radius = Math.min(r.width, r.height) / 2;
-      // The corners keep the rounding they have while closed (at most half the header's height)
-      marks.radiusCap = Math.round(cy);
+      // The corners keep the rounding they have while closed: at most half the
+      // closed card's height (measured while closed; until then, the header row's)
+      if (!this._open) this._closedHalf = f.height / 2;
+      const row = root.querySelector("ha-tile-container")?.shadowRoot?.querySelector(".content")?.getBoundingClientRect();
+      const half = this._closedHalf ?? (row?.height ? row.height / 2 : cy);
+      marks.radiusCap = Math.round(half * 10) / 10;
       if (chevron) marks.chevronTop = cy - 16;
       // The mode's letter: M (Manual) green, T (Timer) yellow, C (Continuous) red; only while the machine is on
       const view = this._view;
