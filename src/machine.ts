@@ -25,6 +25,7 @@ const MACHINE_ROLES = {
 const CONTROLLER_ROLES = {
   wifi: ["sensor", "WiFi Signal"],
   led_test: ["select", "LED Test"],
+  failsafe: ["binary_sensor", "Failsafe"],
   led_brightness: ["number", "LED Brightness"],
   trim_red: ["number", "LED Trim – Red"],
   trim_green: ["number", "LED Trim – Green"],
@@ -108,6 +109,8 @@ export interface MachineView {
   fogging: boolean;
   capped: boolean;
   calTurn: boolean;
+  /** The failsafe fired: the board shows solid Yellow until a Mode is set again */
+  failsafe: boolean;
   mode?: string;
   output: number;
   ledTest: string;
@@ -144,6 +147,7 @@ export function machineView(hass: HomeAssistant, deviceId: string | undefined): 
     capped: /^Manual Deadman Limit/.test(status),
     // Calibration is waiting on the person (the controller blinks Yellow)
     calTurn: /^CAL:/.test(status) && /Calibration Next|Start a voice memo/i.test(status),
+    failsafe: on(c.failsafe),
     mode: state(r.mode)?.state,
     output: number(r.output, 100),
     ledTest: test?.state ?? "Off",
@@ -197,7 +201,9 @@ export function ledLevels(view: MachineView, now = Date.now()) {
     if (view.powered && view.heater) on.red = 1;
     if (view.ready) on.blue = 1;
     if (view.fogging) on.green = 1;
+    // Yellow as the board shows it: blinking on your turn in calibration, otherwise solid after a failsafe
     if (view.calTurn) on.yellow = blink ? 1 : 0;
+    else if (view.failsafe) on.yellow = 1;
   }
   const level = {} as Record<LedId, number>;
   for (const id of LED_IDS) level[id] = on[id] * Math.min(1, (view.brightness / 100) * (view.trims[id] / 100));

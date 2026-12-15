@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { countdownLeft, isFogMachine, machineColor, machineRoles, machineView } from "../../src/machine";
+import { countdownLeft, isFogMachine, ledLevels, machineColor, machineRoles, machineView } from "../../src/machine";
 import { makeHass } from "./hass";
 
 describe("machine roles", () => {
@@ -43,5 +43,14 @@ describe("Countdown", () => {
   it("is 0 when Unknown or passed", () => {
     expect(countdownLeft(makeHass(), "sensor.fog_machine_countdown")).toBe(0);
     expect(countdownLeft(makeHass({ "sensor.fog_machine_countdown": "2000-01-01T00:00:00Z" }), "sensor.fog_machine_countdown")).toBe(0);
+  });
+});
+
+describe("LEDs", () => {
+  it("Yellow is solid after the failsafe fired", () => {
+    const view = machineView(makeHass({ "binary_sensor.fog_machine_controller_failsafe": "on" }), "fog");
+    expect(ledLevels(view, 0).level.yellow).toBeGreaterThan(0);
+    expect(ledLevels(view, 250).level.yellow).toBeGreaterThan(0);
+    expect(ledLevels(machineView(makeHass(), "fog"), 0).level.yellow).toBe(0);
   });
 });

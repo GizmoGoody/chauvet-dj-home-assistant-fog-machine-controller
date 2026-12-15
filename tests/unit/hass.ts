@@ -13,7 +13,7 @@ export function makeHass(states: Record<string, string> = {}, attributes: Record
     "sensor.fog_machine_countdown": "unknown",
     "switch.fog_machine_power": "on",
   };
-  const controller = { "sensor.fog_machine_controller_wifi_signal": "-60" };
+  const controller = { "sensor.fog_machine_controller_wifi_signal": "-60", "binary_sensor.fog_machine_controller_failsafe": "off" };
   const all: Record<string, string> = { ...machine, ...controller, ...states };
   return {
     states: Object.fromEntries(Object.entries(all).map(([id, state]) => [id, { entity_id: id, state, attributes: attributes[id] ?? {}, last_changed: "", last_updated: "" }])),

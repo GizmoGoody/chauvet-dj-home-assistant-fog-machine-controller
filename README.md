@@ -537,7 +537,7 @@ These also work in a plain tile card for the device's Status entity.
 
 Numbers default to minus and plus buttons. Selector buttons with labels take the full width; icons alone fit half.
 
-The LEDs mirror the controller's, at its LED Brightness and trims. While Home Assistant can't reach the controller, Yellow blinks and the others show as unknown. A fired failsafe (solid Yellow on the controller) isn't shown.
+The LEDs mirror the controller's, at its LED Brightness and trims. While Home Assistant can't reach the controller, Yellow blinks and the others show as unknown. After a fired failsafe, Yellow is solid, as on the controller (needs firmware 0.2.3 or later).
 
 ## Home Assistant setup
 
