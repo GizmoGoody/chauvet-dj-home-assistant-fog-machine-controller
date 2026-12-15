@@ -5,7 +5,9 @@
 # or the fluid volume changes. Entity IDs are the ones firmware 0.2.2 creates (Fog Machine sub-device).
 # In an expander-card, put this card inside a vertical-stack: apexcharts-card rejects the extra setting
 # expander-card adds to the cards directly inside it.
+# layout: classic is needed with apexcharts-card 3.x: its default modern layout turns the legend off.
 type: custom:apexcharts-card
+layout: classic
 graph_span: 2500s
 header:
   show: true
@@ -108,8 +110,9 @@ apex_config:
           if (F.now) text(px(F.now.x) - 6, py(F.now.y) - 8, Math.round(F.now.x).toLocaleString() + " mL" + (isNaN(F.now.pct) ? "" : " · " + Math.round(F.now.pct) + "%"), css("--accent-color", "#1baf7a"), "end");
           // Legend: Home Assistant's check-circle (shown) and circle-outline (hidden) icons, 18 px
           ctx.el.querySelectorAll(".apexcharts-legend-series").forEach(function (item) {
-            const i = parseInt(item.getAttribute("rel"), 10) - 1, mk = item.querySelector(".apexcharts-legend-marker");
-            if (i !== 1 && i !== 2) { item.style.display = "none"; return; }
+            const lt = item.querySelector(".apexcharts-legend-text"), name = lt ? lt.textContent.trim() : "", i = w.globals.seriesNames.indexOf(name), mk = item.querySelector(".apexcharts-legend-marker");
+            if (name !== "Level strip" && name !== "Reference strip") { item.style.display = "none"; return; }
+            item.style.display = "";
             if (!mk) return;
             const off = item.classList.contains("apexcharts-inactive-legend");
             const path = off ? "M12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z"
