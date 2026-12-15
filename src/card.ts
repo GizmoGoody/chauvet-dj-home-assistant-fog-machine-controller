@@ -140,7 +140,7 @@ function scrollParent(el: Element): Element | null {
   return null;
 }
 
-interface Marks { chevronTop?: number; badge?: { left: number; top: number; letter: string; color: string; mode: string }; wind?: { left: number; top: number; svg: string } }
+interface Marks { radiusCap?: number; chevronTop?: number; badge?: { left: number; top: number; letter: string; color: string; mode: string }; wind?: { left: number; top: number; svg: string } }
 
 export class FogMachineCard extends LitElement {
   @property({ attribute: false }) public hass?: HomeAssistant;
@@ -340,7 +340,8 @@ export class FogMachineCard extends LitElement {
     const chevron = fog && c.show_chevron && (this._layout?.below.length ?? 0) > 0;
     const m = this._marks;
     return html`
-      <div class="frame ${c.style === "brand" ? "brand" : ""}" data-fs=${c.features_style} @ll-custom=${this._custom}>
+      <div class="frame ${c.style === "brand" ? "brand" : ""}" data-fs=${c.features_style} @ll-custom=${this._custom}
+        style=${m.radiusCap ? `--fm-radius-cap: ${m.radiusCap}px` : ""}>
         <div class="bg"></div>
         <div class="clip back"><canvas></canvas></div>
         <div class="tilewrap">${this._tile ?? nothing}</div>
@@ -432,6 +433,8 @@ export class FogMachineCard extends LitElement {
       const cx = r.left - f.left + r.width / 2;
       const cy = r.top - f.top + r.height / 2;
       const radius = Math.min(r.width, r.height) / 2;
+      // The corners keep the rounding they have while closed (at most half the header's height)
+      marks.radiusCap = Math.round(cy);
       if (chevron) marks.chevronTop = cy - 16;
       // The mode's letter: M (Manual) green, T (Timer) yellow, C (Continuous) red; only while the machine is on
       const view = this._view;
@@ -445,7 +448,12 @@ export class FogMachineCard extends LitElement {
 
   static override styles = css`
     :host { display: block; height: 100%; }
-    .frame { position: relative; height: 100%; box-sizing: border-box; isolation: isolate; border-radius: var(--ha-card-border-radius, var(--ha-border-radius-lg, 12px)); }
+    .frame {
+      position: relative; height: 100%; box-sizing: border-box; isolation: isolate;
+      /* The theme's corner radius, but no rounder than while the card is closed */
+      --fm-radius: min(var(--ha-card-border-radius, var(--ha-border-radius-lg, 12px)), var(--fm-radius-cap, 9999px));
+      border-radius: var(--fm-radius);
+    }
     /* The card's own surface: the theme's card, or the Brand style */
     .bg {
       position: absolute; inset: 0; border-radius: inherit; box-sizing: border-box; pointer-events: none;
@@ -465,6 +473,7 @@ export class FogMachineCard extends LitElement {
     hui-tile-card {
       display: block; height: 100%;
       --ha-card-background: transparent; --ha-card-border-color: transparent; --ha-card-box-shadow: none; --ha-card-backdrop-filter: none;
+      --ha-card-border-radius: var(--fm-radius);
     }
     hui-tile-card.port { --ha-tile-icon-border-radius: 50%; }
     /* Features style. Flat: the card's style does not show through the controls.

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8">
-<style>body{background:#111;color:#eee;font-family:Roboto,sans-serif;--primary-text-color:#e1e1e1;--secondary-text-color:#9b9b9b;--disabled-color:#6f6f6f;--card-background-color:#1c1c1c;--ha-card-background:linear-gradient(#3050a0,#2040c0)}#host{width:440px;margin:20px}</style>
+<style>body{background:#111;color:#eee;font-family:Roboto,sans-serif;--primary-text-color:#e1e1e1;--secondary-text-color:#9b9b9b;--disabled-color:#6f6f6f;--card-background-color:#1c1c1c;--ha-card-background:linear-gradient(#3050a0,#2040c0);--ha-card-border-radius:999px}#host{width:440px;margin:20px}</style>
 <!-- Smoke test for the development build (dist/fog-machine-card-next.js).
      Run: chrome --headless --dump-dom tests/card/next.html, then read #report. -->
 <script>
@@ -134,11 +134,15 @@ try {
   check("first feature inline (LEDs in the header's right half)", c.inline.length === 1 && inner(c.inline[0])?.localName === "fog-machine-next-leds");
   check("features hidden until a tap", c.below.length === 0);
 
+  const radiusClosed = getComputedStyle(card.shadowRoot.querySelector(".frame")).borderTopLeftRadius;
   card.shadowRoot.querySelector("hui-tile-card").shadowRoot.querySelector(".primary").click();
   await tick(); await card.updateComplete; await tick();
   c = cells(card);
   const types = c.below.map((cell) => inner(cell)?.localName);
   check("a tap shows the features", c.below.length > 0, types.join(", "));
+  await new Promise((r) => setTimeout(r, 200));
+  const radiusOpen = getComputedStyle(card.shadowRoot.querySelector(".frame")).borderTopLeftRadius;
+  check("the corners keep their rounding when the card opens", radiusClosed === radiusOpen && radiusOpen !== "999px", `${radiusClosed} / ${radiusOpen}`);
   check("Manual hidden in Timer mode", !types.includes("fog-machine-next-manual"));
   const timer = c.below.filter((cell) => inner(cell)?.localName === "fog-machine-next-timer");
   check("Timer split into Duration and Interval", timer.length === 2);
