@@ -2,7 +2,7 @@
 
 ESPHome controller (Seeed XIAO ESP32-S3) for a Chauvet DJ Hurricane 1600 fog machine. It plugs into the machine's 5-pin DIN remote port and integrates with Home Assistant.
 
-**Status:** firmware 0.2.3 runs on the Revision A board on the owner's machine. It is ESPHome packages in `firmware/fog-machine-controller/` (`core.yaml`, `fluid-gauge.yaml`, `fluid-estimate.yaml`); `firmware/fogmachinecontroller.yaml` is the device config that fetches them from GitHub (private repo: username + read-only token). The perfboard and its firmware are archived (`firmware/archive/`). Last release v0.1.0 (perfboard). Case in progress.
+**Status:** firmware 0.2.3 runs on the Revision A board on the owner's machine. It is ESPHome packages in `firmware/fog-machine-controller/` (`core.yaml`, `fluid-gauge.yaml`, `fluid-estimate.yaml`); `firmware/fogmachinecontroller.yaml` is the device config that fetches them from GitHub. The perfboard and its firmware are archived (`firmware/archive/`). Last release v0.1.0 (perfboard). Case in progress.
 
 ## Read first
 
@@ -48,7 +48,7 @@ ESPHome controller (Seeed XIAO ESP32-S3) for a Chauvet DJ Hurricane 1600 fog mac
 - Don't put model names or IDs in commits, code, or docs.
 - Check the firmware with a local test config that `!include`s the package files (the real device config fetches from GitHub): `esphome config`, and `esphome compile` before pushing, with and without `fluid-gauge.yaml` (copy `secrets.example.yaml` to `secrets.yaml` first; never commit it). ESPHome isn't installed by default; the system pip can't build it, so use a venv: `python3 -m venv esp && esp/bin/pip install -U pip setuptools wheel && esp/bin/pip install esphome`.
 - **Dashboard card releases:** `.github/workflows/card-prerelease.yaml` builds the release build from `src/` and publishes it as a pre-release `v0.5.0-alpha.N` (asset `fog-machine-card.js`) on every push to `main` that changes the card. The owner installs it from the Marketplace with Pre-release on (the repo is public, so the Marketplace can see it). `hacs.json` names the asset.
-- **Firmware updates (from 2026-12-14):** the Firmware updates session changes the package files, compiles them and pushes to `main`; the owner installs from ESPHome Builder (the device config fetches the packages, `refresh: 0s`). Versions go up per change (0.2.3, 0.2.4, …), with no other suffix, in `core.yaml`'s project version. The core package must work without the fluid packages. ESPHome 2026.11+ needs `relation: via` on each sub-device. The owner's own device config keeps the static IP block active and his GitHub token; the repo copy is generic.
+- **Firmware updates (from 2026-12-14):** the Firmware updates session changes the package files, compiles them and pushes to `main`; the owner installs from ESPHome Builder (the device config fetches the packages, `refresh: 0s`). Versions go up per change (0.2.3, 0.2.4, …), with no other suffix, in `core.yaml`'s project version. The core package must work without the fluid packages. ESPHome 2026.11+ needs `relation: via` on each sub-device. The owner's own device config keeps the static IP block active; the repo copy is generic. No GitHub token is needed now that the repo is public.
 
 ## Open items (not started)
 

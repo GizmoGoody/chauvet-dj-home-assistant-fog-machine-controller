@@ -15,9 +15,6 @@ packages:
   fog_machine:
     url: https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller
     ref: main
-    # While the repository is private: a GitHub username and read-only token
-    # username: YourGitHubName
-    # password: !secret github_token
     refresh: 0s   # fetch the latest firmware on every install
     files:
       - firmware/fog-machine-controller/core.yaml
