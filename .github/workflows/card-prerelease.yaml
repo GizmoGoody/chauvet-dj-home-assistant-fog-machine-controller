@@ -16,6 +16,11 @@ on:
       - "rollup.config.mjs"
       - "tsconfig.json"
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Publish as this version, replacing its release and tag if they exist (for example 0.5.0-alpha.1). Empty: the next alpha."
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -45,7 +50,8 @@ jobs:
         run: |
           base="$(node -p "require('./package.json').version")"
           last="$(gh api "repos/${GITHUB_REPOSITORY}/releases" --paginate --jq '.[].tag_name' | sed -n "s/^v${base}-alpha\.\([0-9]*\)$/\1/p" | sort -n | tail -1)"
-          version="${base}-alpha.$(( ${last:-0} + 1 ))"
+          version="${{ inputs.version }}"
+          [ -n "${version}" ] || version="${base}-alpha.$(( ${last:-0} + 1 ))"
           npm ci --no-audit --no-fund
           VERSION="${version}" npm run build:release
           grep -q "${version}" dist/fog-machine-card.js
@@ -57,5 +63,10 @@ jobs:
           VERSION: ${{ steps.build.outputs.version }}
         run: |
           git log -1 --format=%B > notes.md
+          # A version given by hand replaces that release and its tag
+          if gh api "repos/${GITHUB_REPOSITORY}/releases/tags/v${VERSION}" >/dev/null 2>&1; then
+            gh release delete "v${VERSION}" --cleanup-tag --yes
+          fi
+          gh api -X DELETE "repos/${GITHUB_REPOSITORY}/git/refs/tags/v${VERSION}" >/dev/null 2>&1 || true
           gh release create "v${VERSION}" dist/fog-machine-card.js \
             --target "${GITHUB_SHA}" --prerelease --title "Dashboard card ${VERSION}" --notes-file notes.md
