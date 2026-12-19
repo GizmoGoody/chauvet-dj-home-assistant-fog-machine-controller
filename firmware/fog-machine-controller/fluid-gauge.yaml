@@ -1,4 +1,4 @@
-# Fog Machine Controller by GizmoGoody: fluid gauge package. Firmware 0.2.2, 2026-12-14.
+# Fog Machine Controller by GizmoGoody: fluid gauge package. Firmware 0.2.4, 2026-12-19.
 # Include it from fogmachinecontroller.yaml (packages: fluid_gauge) only if the tank has the two copper strips:
 # level strip on GPIO8 (D9) and reference strip on GPIO9 (D10), each through 330 ohm (circuit board R14, R15, J3).
 # Adds the fluid entities to Fog Machine and the devices Fog Machine Tank Level Calibration, Fog Machine Fluids and
@@ -6,7 +6,9 @@
 #   - While the gauge reads empty, nothing fogs, Mode returns to Manual and Status reads "Fluid Empty".
 #   - "Fluid low notification" and "Fluid empty notification" (Fog Machine > Configuration, default on).
 #   - Calibrate with the machine grounded through DIN pin 5 only (or in whatever ground setup is final). First
-#     install: press Set empty with the tank empty, or run Tank Level Calibration; check a reading at a known level.
+#     install: press Set drained with the tank fully drained, or run Tank Level Calibration; check a reading at a known level.
+#   - After a move or when a reading is off: enter what's in the tank as Current volume, Current percentage or Current
+#     weight (whole jug on the scale; needs Tank empty weight) and press its Set button. It re-anchors the zero.
 #
 # How the level is worked out (same method as TI SNOA958):
 #   span = reference strip change at 1000 mL (covered)
@@ -62,6 +64,7 @@ globals:
   - {id: tk_R0,   type: 'std::array<float, 16>', restore_value: true}
   - {id: tk_span, type: 'std::array<float, 16>', restore_value: true}        # reference strip change at 1000 mL
   - {id: tk_gain, type: 'std::array<float, 16>', restore_value: true}
+  - {id: tk_jug,  type: 'std::array<float, 16>', restore_value: true}        # drained jug weight, g (0 = not set)
   - {id: sel_tank, type: int32_t, restore_value: true, initial_value: '2500'}
   # empty/full readings from v13, moved into the first tank on the first boot
   - {id: t_L0,   type: float, restore_value: true, initial_value: '0'}
@@ -103,7 +106,7 @@ globals:
   - {id: ext_s,   type: 'std::array<std::string, 3>', restore_value: false}  # curve extension above the last row, for the HA graph
   # ---- Live ----
   - {id: alert,   type: int,   restore_value: false, initial_value: '-1'}    # last alert sent
-  - {id: g_q,     type: float, restore_value: false, initial_value: 'NAN'}   # live level q (corrected, before Set full)
+  - {id: g_q,     type: float, restore_value: false, initial_value: 'NAN'}   # live level q (corrected)
   - {id: pub_ml,  type: float, restore_value: false, initial_value: 'NAN'}   # last published volume
   - {id: pub_st,  type: int,   restore_value: false, initial_value: '-1'}    # last published state
   # ---- Guided flows ----
@@ -280,6 +283,59 @@ number:
     initial_value: 2500
     optimistic: true
     mode: box
+  # The selected tank's drained weight, for Set current weight (weigh the empty jug once)
+  - platform: template
+    id: tm_jug
+    name: "Tank empty weight"
+    device_id: dev_fluids
+    unit_of_measurement: g
+    icon: mdi:scale
+    min_value: 0
+    max_value: 5000
+    step: 0.1
+    mode: box
+    set_action:
+      - lambda: |-
+          id(tk_jug)[id(c_tk)] = x;
+          id(tm_jug).publish_state(x);
+          global_preferences->sync();
+  # What's in the tank now, for the Set current buttons (Tank Level Calibration)
+  - platform: template
+    id: cur_ml
+    name: "Current volume"
+    device_id: dev_tank_cal
+    unit_of_measurement: mL
+    icon: mdi:cup-water
+    min_value: 0
+    max_value: 20000
+    step: 1
+    initial_value: 0
+    optimistic: true
+    mode: box
+  - platform: template
+    id: cur_pct
+    name: "Current percentage"
+    device_id: dev_tank_cal
+    unit_of_measurement: "%"
+    icon: mdi:percent
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 100
+    optimistic: true
+    mode: box
+  - platform: template
+    id: cur_g
+    name: "Current weight"
+    device_id: dev_tank_cal
+    unit_of_measurement: g
+    icon: mdi:scale
+    min_value: 0
+    max_value: 25000
+    step: 0.1
+    initial_value: 0
+    optimistic: true
+    mode: box
 
 text:
   - platform: template
@@ -401,6 +457,39 @@ switch:
       - lambda: 'if (id(alert) == 2) id(dismiss)->execute("fluid_level_alert");'
 
 script:
+  # Re-anchor the zero so the gauge reads ml now (span and curve unchanged)
+  - id: set_current
+    parameters: {ml: float}
+    then:
+      - lambda: |-
+          char b[220];
+          const int t = id(c_tk), n = id(c_cn), sn = id(sh_n);
+          const float L = id(level_raw).state, R = id(ref_raw).state, sp = id(tk_span)[t], gn = id(tk_gain)[t];
+          if (n < 2) { snprintf(b, sizeof b, "Set current: %s has no curve in this tank yet. Run Tank Level Calibration.", id(sel_name).data()); id(step_text).publish_state(b); return; }
+          if (!(sp > 5000) || isnan(L) || isnan(R)) { id(step_text).publish_state("Set current needs the reference span: press Set drained with the tank drained, then fill past the reference strip, or run Tank Level Calibration."); return; }
+          if (isnan(ml) || ml < 0) { id(step_text).publish_state("Set current: enter the amount first."); return; }
+          const int16_t *v = id(c_cv).data(), *s = id(sh_v).data();
+          auto lin = [](const int16_t *c, int cn, int xi, int yi, float x) -> float {
+            if (x <= c[xi]) return c[yi];
+            for (int k = 1; k < cn; k++) if (x <= c[3 * k + xi]) {
+              float x0 = c[3 * k - 3 + xi], f = (x - x0) / std::max(1.0f, c[3 * k + xi] - x0);
+              return c[3 * k - 3 + yi] + f * (c[3 * k + yi] - c[3 * k - 3 + yi]); }
+            return c[3 * (cn - 1) + yi];
+          };
+          const float mll = v[3 * n - 3], ql = v[3 * n - 2];
+          float q, r;   // level q x 10000 and reference r (fraction) the curve expects at ml
+          if (ml <= mll || sn < 2) { q = lin(v, n, 0, 1, ml); r = lin(v, n, 0, 2, ml) / 10000.0f; }
+          else {
+            q = ql * lin(s, sn, 0, 1, ml) / std::max(1.0f, lin(s, sn, 0, 1, mll));
+            r = v[3 * n - 1] / 10000.0f * lin(s, sn, 0, 2, ml) / std::max(1.0f, lin(s, sn, 0, 2, mll));
+          }
+          id(tk_R0)[t] = R - r * sp;
+          id(tk_L0)[t] = L - q * sp / (10000.0f * std::max(0.05f, gn));
+          global_preferences->sync();
+          id(pub_st) = -1; id(pub_ml) = NAN;
+          snprintf(b, sizeof b, "Zero re-anchored: the gauge now reads %.0f mL for %s in the %d mL tank.", ml, id(sel_name).data(), (int) id(tk_ml)[t]);
+          id(step_text).publish_state(b); id(log_text).publish_state(b);
+
   # DEFAULT FLUIDS AND CURVES (built into the firmware; User data in flash wins over these)
   - id: load_defaults
     then:
@@ -508,6 +597,7 @@ script:
           if (id(c_hasd)) snprintf(b, sizeof b, "%.4f g/mL (%s)", id(c_dens), udens ? "User" : "Default");
           else snprintf(b, sizeof b, "Not measured");
           id(info_density).publish_state(b);
+          { const float jw = id(tk_jug)[id(c_tk)]; id(tm_jug).publish_state(jw > 0 && !isnan(jw) ? jw : 0); }
           // this fluid's curve in this tank
           int dc = -1;
           for (int k = 0; k < id(dc_n); k++) if (!strcmp(nm, id(dc_name)[k]) && id(dc_tank)[k] == cap) dc = k;
@@ -858,7 +948,7 @@ button:
           for (int k = 0; k < id(tk_n); k++) if (id(tk_ml)[k] == cap) { snprintf(b, sizeof b, "A %d mL tank already exists. Enter a different capacity, then press Add tank.", (int) cap); id(sp_text).publish_state(b); return; }
           if (id(tk_n) >= 16) { id(sp_text).publish_state("Storage is full (16 tanks). Remove one first."); return; }
           int k = id(tk_n)++;
-          id(tk_ml)[k] = cap; id(tk_L0)[k] = 0; id(tk_R0)[k] = 0; id(tk_span)[k] = 0; id(tk_gain)[k] = 1;
+          id(tk_ml)[k] = cap; id(tk_L0)[k] = 0; id(tk_R0)[k] = 0; id(tk_span)[k] = 0; id(tk_gain)[k] = 1; id(tk_jug)[k] = 0;
           id(sel_tank) = cap;
           global_preferences->sync();
           snprintf(b, sizeof b, "Added the %d mL tank and selected it. It's Uncalibrated until you run Tank Level Calibration. Restarting in 3 s so Home Assistant lists it.", (int) cap);
@@ -904,7 +994,8 @@ button:
             id(cv_n)--;
           }
           for (int k = t; k < id(tk_n) - 1; k++) { id(tk_ml)[k] = id(tk_ml)[k + 1]; id(tk_L0)[k] = id(tk_L0)[k + 1]; id(tk_R0)[k] = id(tk_R0)[k + 1];
-                                                   id(tk_span)[k] = id(tk_span)[k + 1]; id(tk_gain)[k] = id(tk_gain)[k + 1]; }
+                                                   id(tk_span)[k] = id(tk_span)[k + 1]; id(tk_gain)[k] = id(tk_gain)[k + 1];
+                                                   id(tk_jug)[k] = id(tk_jug)[k + 1]; }
           id(tk_n)--;
           id(sel_tank) = id(tk_ml)[0];
           global_preferences->sync();
@@ -1062,7 +1153,7 @@ button:
           id(step_text).publish_state(dens ? "Aborted. Nothing saved; the density is unchanged. Press Start to begin again."
                                            : "Aborted. Nothing saved; the saved curve is unchanged. Press Start to begin again.");
   - platform: template
-    name: "Set empty"
+    name: "Set drained"
     device_id: dev_tank_cal
     icon: mdi:cup-outline
     on_press:
@@ -1070,23 +1161,42 @@ button:
           int t = id(c_tk);
           id(tk_L0)[t] = id(level_raw).state; id(tk_R0)[t] = id(ref_raw).state; id(tk_span)[t] = 0; id(tk_gain)[t] = 1;
           global_preferences->sync();
-          id(step_text).publish_state("Empty reading set for this tank. The reference span is learned once fluid covers the reference strip and the readings are steady. Use Set full after filling to the top, if you like.");
+          id(pub_st) = -1; id(pub_ml) = NAN;
+          id(step_text).publish_state("Drained reading set for this tank. The reference span is learned once fluid covers the reference strip and the readings are steady.");
   - platform: template
-    name: "Set full"
+    name: "Set current volume"
     device_id: dev_tank_cal
-    icon: mdi:cup
+    icon: mdi:cup-water
     on_press:
-      - lambda: |-
-          int n = id(c_cn);
-          if (n < 2 || isnan(id(g_q))) { id(step_text).publish_state("Set full needs a calibrated fluid and the reference strip covered."); return; }
-          float mll = id(c_cv)[3 * n - 3];
-          char b[160];
-          if (mll < 0.9f * id(tk_ml)[id(c_tk)]) { snprintf(b, sizeof b, "Set full needs a curve that reaches the top. This one stops at %.0f mL.", mll); id(step_text).publish_state(b); return; }
-          if (id(g_q) <= 0) { id(step_text).publish_state("Set full: the level reading hasn't risen. Is the tank full?"); return; }
-          id(tk_gain)[id(c_tk)] = (id(c_cv)[3 * n - 2] / 10000.0f) / id(g_q);
-          global_preferences->sync();
-          snprintf(b, sizeof b, "Full reading set for this tank (gain %.3f).", id(tk_gain)[id(c_tk)]);
-          id(step_text).publish_state(b);
+      - script.execute:
+          id: set_current
+          ml: !lambda 'return id(cur_ml).state;'
+  - platform: template
+    name: "Set current percentage"
+    device_id: dev_tank_cal
+    icon: mdi:percent
+    on_press:
+      - script.execute:
+          id: set_current
+          ml: !lambda |-
+            const float e = id(c_cemp), f = id(c_full);
+            return e + id(cur_pct).state / 100.0f * (f - e);
+  - platform: template
+    name: "Set current weight"
+    device_id: dev_tank_cal
+    icon: mdi:scale
+    on_press:
+      - if:
+          condition:
+            lambda: 'const float j = id(tk_jug)[id(c_tk)]; return j > 0 && !isnan(j) && id(cur_g).state > j && id(c_hasd);'
+          then:
+            - script.execute:
+                id: set_current
+                ml: !lambda 'return (id(cur_g).state - id(tk_jug)[id(c_tk)]) / id(c_dens);'
+          else:
+            - lambda: |-
+                if (!id(c_hasd)) id(step_text).publish_state("Set current weight needs the fluid's density (Measure: Density).");
+                else id(step_text).publish_state("Set current weight needs Tank empty weight (Fog Machine Fluids and Tanks) and a scale reading above it: put the whole jug on the scale.");
   - platform: template
     name: "Export calibration"
     device_id: dev_tank_cal
@@ -1172,7 +1282,7 @@ interval:
             if (ml <= mll || sn < 2) return lin(v, n, 0, 2, ml) / 10000.0f;
             return v[3 * n - 1] / 10000.0f * lin(s, sn, 0, 2, ml) / std::max(1.0f, lin(s, sn, 0, 2, mll));
           };
-          // after Set empty: learn the span once the reference is covered and steady for 10 s
+          // after Set drained: learn the span once the reference is covered and steady for 10 s
           static float prev_dR = 0; static int calm = 0;
           calm = fabsf(dR - prev_dR) < 150 ? calm + 1 : 0; prev_dR = dR;
           if (L0 > 0 && sp <= 0 && n >= 2 && dR > 10000 && calm >= 10) {
@@ -1189,8 +1299,8 @@ interval:
             snprintf(b, sizeof b, "Uncalibrated: run Tank Level Calibration for %s in the %d mL tank", id(sel_name).data(), (int) id(tk_ml)[t]);
           } else if (!have_tare) {
             st = 4; id(g_q) = NAN;
-            if (L0 > 0) snprintf(b, sizeof b, "Waiting for fluid to cover the reference strip (after Set empty)");
-            else snprintf(b, sizeof b, "No empty reading for this tank: press Set empty with the tank empty, or run Tank Level Calibration");
+            if (L0 > 0) snprintf(b, sizeof b, "Waiting for fluid to cover the reference strip (after Set drained)");
+            else snprintf(b, sizeof b, "No drained reading for this tank: press Set drained with the tank fully drained, or run Tank Level Calibration");
           } else {
             // take any reference shift (machine on, heater) off the level strip while the reference is covered
             float gn = id(tk_gain)[t], Lc = L;

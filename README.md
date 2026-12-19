@@ -3,7 +3,7 @@
 An ESPHome controller that plugs into the wired remote port of a **Chauvet DJ Hurricane 1600** fog machine and puts it into Home Assistant: monitoring (off, warming up, reheating, ready, heater on), control (burst, hold-to-fog, timer, continuous), safety interlocks, and calibrated variable fog output.
 
 > [!NOTE]
-> 🚧 **Firmware 0.2.3 runs on the circuit board (Revision A) on my machine; the case is still a work in progress.** The perfboard build is archived. The fluid level gauge is on the board and being recalibrated. Check the [status](#status) table and [changelog](#changelog) to see where things stand.
+> 🚧 **Firmware 0.2.4 runs on the circuit board (Revision A) on my machine; the case is still a work in progress.** The perfboard build is archived. The fluid level gauge is on the board and being recalibrated. Check the [status](#status) table and [changelog](#changelog) to see where things stand.
 
 <!-- PHOTO: hero shot of the finished controller plugged into the fog machine -->
 _📷 Photo coming soon: the controller on the fog machine._
@@ -13,7 +13,7 @@ _📷 Photo coming soon: the controller on the fog machine._
 | Part | Status |
 | --- | --- |
 | Remote port reverse-engineering | ✅ Done |
-| Firmware (ESPHome) | ✅ 0.2.3 on the circuit board, running on my machine (last release: [v0.1.0](https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller/releases/tag/v0.1.0)) |
+| Firmware (ESPHome) | ✅ 0.2.4 on the circuit board, running on my machine (last release: [v0.1.0](https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller/releases/tag/v0.1.0)) |
 | Dashboard card | ✅ 0.5.0 (pre-release) ([Dashboard card](#dashboard-card)) |
 | Variable output | ✅ Calibrated (Volumetric, default table) |
 | Heater detection | ✅ Working |
@@ -28,6 +28,7 @@ _📷 Photo coming soon: the controller on the fog machine._
 
 | Date | Update |
 | --- | --- |
+| 2026-12-19 | **Firmware 0.2.4** (fluid gauge): **Set current volume**, **Set current percentage** and **Set current weight** re-anchor the gauge at any fill level, e.g. after moving the machine (weight: the whole jug on a scale, minus the new **Tank empty weight**). **Set empty** is now **Set drained**; Set full is gone |
 | 2026-12-15 | **Firmware 0.2.3**: **Failsafe** (Fog Machine Controller, diagnostic, device class Problem) is on while the board shows solid yellow: Home Assistant was gone longer than Disconnect Failsafe Delay and Mode was dropped to Manual. It clears when a Mode is set again |
 | 2026-12-14 | **Fluid curve chart**: a template sensor and two dashboard cards (ApexCharts or Plotly) in [`homeassistant/`](homeassistant/) that plot the selected fluid's calibration curve, with EMPTY, LOW and FULL lines and the current level |
 | 2026-12-14 | **Dashboard card 0.5.0 (alpha)**: back to the earlier card's look and options on Home Assistant's own controls: Brand matte black over any theme; Console raised keys; Mode and Output Method buttons with `icons` / `labels` (icon-only buttons take half a row); the selected mode's icon in the mode's color; captions under number values |
@@ -211,7 +212,7 @@ The design files are in [`hardware/`](hardware/) as EAGLE `.sch` and `.brd` file
 
 ## Firmware
 
-**Current version: 0.2.3**, for the circuit board (Revision A). Built with ESPHome 2026.11.3 (ESP-IDF 5.5.6); ESPHome 2026.11 or later is needed. The last release is [v0.1.0](https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller/releases/tag/v0.1.0) (perfboard).
+**Current version: 0.2.4**, for the circuit board (Revision A). Built with ESPHome 2026.11.3 (ESP-IDF 5.5.6); ESPHome 2026.11 or later is needed. The last release is [v0.1.0](https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller/releases/tag/v0.1.0) (perfboard).
 
 The firmware comes as ESPHome packages in [`firmware/fog-machine-controller/`](firmware/fog-machine-controller/):
 
@@ -230,7 +231,7 @@ The perfboard firmware (0.2.0, its pins in the perfboard column above, no fluid 
 3. Flash it, then adopt the device in Home Assistant.
 4. In the ESPHome integration's options, turn on **Allow the device to perform Home Assistant actions**. The no-Zero notification and calibration results need it.
 
-Home Assistant shows it as **Fog Machine Controller by GizmoGoody**, firmware 0.2.3.
+Home Assistant shows it as **Fog Machine Controller by GizmoGoody**, firmware 0.2.4.
 
 ### Devices in Home Assistant
 
@@ -241,8 +242,8 @@ The firmware creates one main device and two sub-devices, plus three more with t
 | **Fog Machine Controller** (the board) | LED Test, LED Brightness, LED Trim (one per color), Disconnect Failsafe Delay, Failsafe, WiFi Signal, Device Info, Reset Reason, Board, Restart |
 | **Fog Machine** | Powered, Ready, Heater, Zero, Fogging, Status, Countdown, Mode, Output, Output Method, Timer Duration, Timer Interval, Manual Burst, Manual Burst Duration, Manual Deadman Heartbeat, Make, Model, Mains Frequency, Zero Rejected Edges, Power switch, Power (disabled by default); with the fluid gauge package: Fluid, Tank, Fluid level, Fluid volume, Fluid low, Fluid empty, Fluid status, Fluid low threshold, Fluid report threshold, Fluid level strip raw, Fluid reference strip raw, Fluid low notification, Fluid empty notification; with the fluid estimate package: Fluid volume (estimate) |
 | **Fog Machine Calibration** | Start, Next, Abort, Scale Reading, Air Temperature, Temperature Entity, Apply Calibration, Reset Calibration, Table, Log. Disable this device in Home Assistant when you're not calibrating |
-| **Fog Machine Tank Level Calibration** | Fluid level calibration with a kitchen scale: Measure (Level curve / Density), Start, Next, Undo last point, Abort, Scale reading, Total added, Step, Set empty, Set full, Settle timeout, Log, Export calibration |
-| **Fog Machine Fluids and Tanks** | Edit the fluid and tank lists: Name, Capacity, Add fluid, Add tank, Change capacity, Remove selected fluid, Remove selected tank, Reset selected fluid to default, Show fluids, Show tanks, Density, Calibration, Status |
+| **Fog Machine Tank Level Calibration** | Fluid level calibration with a kitchen scale: Measure (Level curve / Density), Start, Next, Undo last point, Abort, Scale reading, Total added, Step, Set drained, Current volume / percentage / weight with Set current volume / percentage / weight, Settle timeout, Log, Export calibration |
+| **Fog Machine Fluids and Tanks** | Edit the fluid and tank lists: Name, Capacity, Tank empty weight, Add fluid, Add tank, Change capacity, Remove selected fluid, Remove selected tank, Reset selected fluid to default, Show fluids, Show tanks, Density, Calibration, Status |
 | **Fog Machine Tank Level Noise Test** | Gauge noise test. Disable this device in Home Assistant when not needed |
 
 **Make** and **Model** are editable text entities (defaults Chauvet DJ and Hurricane 1600), because ESPHome sub-devices can't carry their own manufacturer and model. Sub-devices also inherit the board's firmware version; see [feature requests](#feature-requests).
