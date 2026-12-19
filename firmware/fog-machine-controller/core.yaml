@@ -1,4 +1,4 @@
-# Fog Machine Controller by GizmoGoody, for the Chauvet DJ Hurricane 1600: core package. Firmware 0.2.4, 2026-12-19.
+# Fog Machine Controller by GizmoGoody, for the Chauvet DJ Hurricane 1600: core package. Firmware 0.2.5, 2026-12-19.
 # Included from fogmachinecontroller.yaml (packages: core). Circuit board Revision A (board revision 8).
 #   - Devices in Home Assistant: "Fog Machine Controller" (main device: the board; LEDs, Wi-Fi, failsafe, Device Info,
 #     Board, Restart), "Fog Machine" (controls, machine state, zero-cross signal, Make / Model), "Fog Machine
@@ -36,7 +36,7 @@
 esphome:
   project:
     name: GizmoGoody.Fog Machine Controller   # HA shows "Fog Machine Controller by GizmoGoody"
-    version: "0.2.4"
+    version: "0.2.5"
   devices:
     - id: dev_machine
       name: Fog Machine
@@ -212,6 +212,10 @@ esp32:
   flash_size: 8MB
   framework:
     type: esp-idf
+    advanced:
+      # ESPHome 2026.12 leaves the general-purpose timer driver out by default; the zero-cross output code needs it
+      include_builtin_idf_components:
+        - esp_driver_gptimer
 
 logger:
   hardware_uart: USB_SERIAL_JTAG   # GPIO43 / GPIO44 (UART0) are power sense and Ready on the circuit board
