@@ -2,7 +2,7 @@
 
 ESPHome controller (Seeed XIAO ESP32-S3) for a Chauvet DJ Hurricane 1600 fog machine. It plugs into the machine's 5-pin DIN remote port and integrates with Home Assistant.
 
-**Status:** firmware 0.2.8 runs on the Revision A board on the owner's machine. It is ESPHome packages in `firmware/fog-machine-controller/` (`core.yaml`, `fluid-gauge.yaml`, `fluid-estimate.yaml`); `firmware/fogmachinecontroller.yaml` is the device config that fetches them from GitHub. The perfboard and its firmware are archived (`firmware/archive/`). Last release v0.1.0 (perfboard). Case in progress.
+**Status:** firmware 0.2.9 runs on the Revision A board on the owner's machine. It is ESPHome packages in `firmware/fog-machine-controller/` (`core.yaml`, `fluid-gauge.yaml`, `fluid-estimate.yaml`); `firmware/fogmachinecontroller.yaml` is the device config that fetches them from GitHub. The perfboard and its firmware are archived (`firmware/archive/`). Last release v0.1.0 (perfboard). Case in progress.
 
 ## Read first
 
@@ -52,7 +52,7 @@ ESPHome controller (Seeed XIAO ESP32-S3) for a Chauvet DJ Hurricane 1600 fog mac
 
 ## Open items (not started)
 
-- PCB: circuit and placement are final (board revision 8, 2026-11-04: fluid level R14, R15, J3; optional external 5V J4 + D2 1N5817; touch on IO8/IO9, Ready on IO44, power sense on IO43; copper revision text "Revision A", set 2026-11-04). J2 DIN pin mapping done 2026-10-30 (1 5V, 2 Ready, 3 Zero, 4 Con, 5 Gnd). J2 footprint redrawn for the measured uxcell socket 2026-11-01. Placement updated and routed in Fusion 2026-11-06 (D2/J4 above the XIAO, Q1/D1 up; 4 vias; all routing rules now in the files). Ordered from OSH Park 2026-11-06 (Gerbers from Fusion's CAM Processor; 3 boards). Built 2026-12-11 (D1, C1, D2, J4 empty). Next: test on the machine; recalibrate the fluid level gauge. (optional) Share the Gerbers (repo and/or PCBWay shared project): not until the owner says so.
+- PCB: circuit and placement are final (board revision 8, 2026-11-04: fluid level R14, R15, J3; optional external 5V J4 + D2 1N5817; touch on IO8/IO9, Ready on IO44, power sense on IO43; copper revision text "Revision A", set 2026-11-04). J2 DIN pin mapping done 2026-10-30 (1 5V, 2 Ready, 3 Zero, 4 Con, 5 Gnd). J2 footprint redrawn for the measured uxcell socket 2026-11-01. Placement updated and routed in Fusion 2026-11-06 (D2/J4 above the XIAO, Q1/D1 up; 4 vias; all routing rules now in the files). Ordered from OSH Park 2026-11-06 (Gerbers from Fusion's CAM Processor; 3 boards). Built 2026-12-11 (D1, C1, D2, J4 empty). Fluid gauge recalibrated 2026-12-20 (Swamp Juice, full tank). Next: test on the machine. (optional) Share the Gerbers (repo and/or PCBWay shared project): not until the owner says so.
 - Fog Through Reheat
 - Perceived output curve
 - Phase quick check

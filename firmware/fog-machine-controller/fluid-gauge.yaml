@@ -1,4 +1,4 @@
-# Fog Machine Controller by GizmoGoody: fluid gauge package. Firmware 0.2.8, 2026-12-20.
+# Fog Machine Controller by GizmoGoody: fluid gauge package. Firmware 0.2.9, 2026-12-20.
 # Include it from fogmachinecontroller.yaml (packages: fluid_gauge) only if the tank has the two copper strips:
 # level strip on GPIO8 (D9) and reference strip on GPIO9 (D10), each through 330 ohm (circuit board R14, R15, J3).
 # Adds the fluid entities to Fog Machine and the devices Fog Machine Tank Level Calibration, Fog Machine Fluids and
@@ -22,7 +22,7 @@
 #   Densities and curves come in two layers: Default (in this firmware) and User (saved in flash
 #   by the guided flows; wins over Default).
 #   EMPTY (0%) = reference strip half uncovered. LOW = a percentage you set.
-#   FULL (100%) = the tank's measured full (top of its full-tank curve), else its capacity.
+#   FULL (100%) = the tank's measured full: top of the selected fluid's full-tank curve, else the fullest curve in that tank, else its capacity.
 
 esphome:
   devices:
@@ -511,17 +511,20 @@ script:
               2222,15312,10468, 2267,15692,10507, 2316,16197,10531, 2362,16720,10485, 2402,17257,10521, 2424,17541,10518,
               2436,17783,10460,
           };
-          // Swamp Juice in the 2,500 mL tank: run 2026-11-03, same setup, to 1064 mL
+          // Swamp Juice in the 2,500 mL tank: run 2026-12-20, Revision A board, tank out of the machine on the scale, lid off, to 2416 mL (full)
           static const int16_t SJ[] = {
-              0,0,0, 48,548,447, 97,763,806, 142,1094,1280, 190,1524,3480, 239,1920,7646,
-              282,2243,9225, 332,2660,9476, 373,2979,9473, 417,3304,9567, 607,4477,9748, 791,5418,9900,
-              972,6286,9995, 1064,6772,10011,
+              0,0,0, 56,198,182, 96,270,743, 140,369,3277, 187,564,6788, 235,887,7962,
+              289,1383,8009, 323,1692,8352, 374,2200,8297, 567,4280,8969, 744,5700,9441, 936,6967,9896,
+              1065,7956,10105, 1115,8396,10337, 1163,8627,10511, 1206,9195,10351, 1259,9279,10652, 1311,9570,10623,
+              1367,9904,10518, 1392,10037,10811, 1440,10385,11007, 1543,11090,11219, 1727,12037,11508, 1744,12294,11450,
+              1930,13251,11887, 2110,14216,11811, 2217,14906,11592, 2239,14994,11726, 2286,15343,11842, 2334,15562,11310,
+              2416,16532,12105,
           };
           static const char *FLUID[] = {"Swamp Juice", "Freezin’ Fog"};
           static const float DENS[] = {1.0794f, 1.0635f};
           struct C { const char *fluid; int32_t tank; uint8_t cn; int16_t emp; const int16_t *v; };
           static const C CURVE[] = {
-            {"Swamp Juice",     2500, sizeof(SJ) / 6, 208, SJ},
+            {"Swamp Juice",     2500, sizeof(SJ) / 6, 163, SJ},
             {"Freezin’ Fog", 2500, sizeof(FF) / 6, 178, FF},
           };
           id(d_n) = sizeof(DENS) / sizeof(float);
@@ -631,6 +634,7 @@ script:
           };
           for (int k = 0; k < id(dc_n); k++) if (id(dc_tank)[k] == cap) take(id(dc_v)[k], id(dc_cn)[k]);
           for (int s = 0; s < id(cv_n); s++) if (id(cv_tank)[s] == cap) take(id(cv_v)[s].data(), id(cv_cn)[s]);
+          if (id(c_cn) >= 2 && id(c_cv)[3 * (id(c_cn) - 1)] >= 0.9f * cap) { best = 0; take(id(c_cv).data(), id(c_cn)); }   // the selected fluid's own full curve wins
           id(c_full) = id(sh_n) >= 2 ? id(sh_v)[3 * (id(sh_n) - 1)] : cap;
           id(alert) = -1; id(pub_st) = -1; id(pub_ml) = NAN;   // publish fresh values for the new selection
       - script.execute: send_curve
