@@ -1,4 +1,4 @@
-# Fog Machine Controller by GizmoGoody: fluid gauge package. Firmware 0.2.9, 2026-12-20.
+# Fog Machine Controller by GizmoGoody: fluid gauge package. Firmware 0.2.10, 2026-12-20.
 # Include it from fogmachinecontroller.yaml (packages: fluid_gauge) only if the tank has the two copper strips:
 # level strip on GPIO8 (D9) and reference strip on GPIO9 (D10), each through 330 ohm (circuit board R14, R15, J3).
 # Adds the fluid entities to Fog Machine and the devices Fog Machine Tank Level Calibration, Fog Machine Fluids and
@@ -502,16 +502,18 @@ script:
   - id: load_defaults
     then:
       - lambda: |-
-          // Freezin' Fog in the 2,500 mL tank: run 2026-11-03, machine off, ground via DIN pin 5. Rows: mL, q x 10000, r x 10000
+          // Freezin' Fog in the 2,500 mL tank: DERIVED, not measured. The 2026-12-20 Swamp Juice curve below, with level q scaled
+          // by the Freezin' Fog / Swamp Juice ratio from the 2026-11-03 runs (both fluids, same setup; ratio 1.28 at 100 mL,
+          // 1.07 at 300 mL, 0.99 above 600 mL, 0.99 assumed above 1064 mL). Reference r as Swamp Juice. EMPTY 163 mL x 178/208 (Nov 3 ratio) = 140 mL.
           static const int16_t FF[] = {
-              0,0,0, 49,557,489, 94,952,916, 140,1378,1807, 190,1811,5981, 235,2079,8236,
-              280,2391,9107, 325,2787,9283, 515,3956,9586, 703,4907,9830, 896,5835,9950, 1090,6857,10043,
-              1278,8046,10087, 1472,9511,10204, 1661,11030,10294, 1757,11777,10353, 1850,12360,10366, 1895,12698,10402,
-              1939,13052,10402, 1990,13493,10462, 2038,13849,10393, 2082,14195,10384, 2126,14519,10430, 2177,14931,10467,
-              2222,15312,10468, 2267,15692,10507, 2316,16197,10531, 2362,16720,10485, 2402,17257,10521, 2424,17541,10518,
-              2436,17783,10460,
+              0,0,0, 56,210,182, 96,345,743, 140,471,3277, 187,672,6788, 235,977,7962,
+              289,1484,8009, 323,1813,8352, 374,2275,8297, 567,4269,8969, 744,5619,9441, 936,6890,9896,
+              1065,7895,10105, 1115,8332,10337, 1163,8561,10511, 1206,9124,10351, 1259,9208,10652, 1311,9497,10623,
+              1367,9828,10518, 1392,9960,10811, 1440,10305,11007, 1543,11005,11219, 1727,11945,11508, 1744,12200,11450,
+              1930,13149,11887, 2110,14107,11811, 2217,14792,11592, 2239,14879,11726, 2286,15225,11842, 2334,15443,11310,
+              2416,16405,12105,
           };
-          // Swamp Juice in the 2,500 mL tank: run 2026-12-20, Revision A board, tank out of the machine on the scale, lid off, to 2416 mL (full)
+          // Swamp Juice in the 2,500 mL tank: measured 2026-12-20, Revision A board, tank out of the machine on the scale, lid off, to 2416 mL (full)
           static const int16_t SJ[] = {
               0,0,0, 56,198,182, 96,270,743, 140,369,3277, 187,564,6788, 235,887,7962,
               289,1383,8009, 323,1692,8352, 374,2200,8297, 567,4280,8969, 744,5700,9441, 936,6967,9896,
@@ -525,7 +527,7 @@ script:
           struct C { const char *fluid; int32_t tank; uint8_t cn; int16_t emp; const int16_t *v; };
           static const C CURVE[] = {
             {"Swamp Juice",     2500, sizeof(SJ) / 6, 163, SJ},
-            {"Freezin’ Fog", 2500, sizeof(FF) / 6, 178, FF},
+            {"Freezin’ Fog", 2500, sizeof(FF) / 6, 140, FF},
           };
           id(d_n) = sizeof(DENS) / sizeof(float);
           for (int k = 0; k < id(d_n); k++) { id(d_name)[k] = FLUID[k]; id(d_dens)[k] = DENS[k]; }
