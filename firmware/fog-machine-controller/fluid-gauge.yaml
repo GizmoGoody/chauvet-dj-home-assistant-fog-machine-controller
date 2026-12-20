@@ -1,12 +1,13 @@
-# Fog Machine Controller by GizmoGoody: fluid gauge package. Firmware 0.2.6, 2026-12-20.
+# Fog Machine Controller by GizmoGoody: fluid gauge package. Firmware 0.2.7, 2026-12-20.
 # Include it from fogmachinecontroller.yaml (packages: fluid_gauge) only if the tank has the two copper strips:
 # level strip on GPIO8 (D9) and reference strip on GPIO9 (D10), each through 330 ohm (circuit board R14, R15, J3).
 # Adds the fluid entities to Fog Machine and the devices Fog Machine Tank Level Calibration, Fog Machine Fluids and
 # Tanks and Fog Machine Tank Level Noise Test (disable the noise test in Home Assistant when not needed).
 #   - While the gauge reads empty, nothing fogs, Mode returns to Manual and Status reads "Fluid Empty".
 #   - "Fluid low notification" and "Fluid empty notification" (Fog Machine > Configuration, default on).
-#   - Level curve calibration: the tank out of the machine, on the scale, lid off. Enter what the scale reads at
-#     each point; the empty point also saves the tank's empty weight (Tank empty weight).
+#   - Level curve calibration: the tank out of the machine, on the scale, lid off. Start begins with a strip check
+#     (touch each strip; catches unplugged or swapped leads). Enter what the scale reads at each point; the empty
+#     point also saves the tank's empty weight (Tank empty weight). Strip problems during a run send a notification.
 #   - Calibrate with the machine grounded through DIN pin 5 only (or in whatever ground setup is final). First
 #     install: press Set drained with the tank fully drained, or run Tank Level Calibration; check a reading at a known level.
 #   - After a move or when a reading is off: enter what's in the tank as Current volume, Current percentage or Current
@@ -130,6 +131,11 @@ globals:
   - {id: cal_wait_ms, type: uint32_t, restore_value: false, initial_value: '0'}
   - {id: cal_hist, type: 'std::array<float, 10>', restore_value: false}     # last 5 s: level, reference pairs
   - {id: cal_hn,  type: int,   restore_value: false, initial_value: '0'}
+  - {id: cal_warn, type: bool, restore_value: false, initial_value: 'false'}  # strip warning sent this run
+  - {id: chk,     type: int,   restore_value: false, initial_value: '0'}     # strip check: 1 touch level, 2 let go, 3 touch reference, 4 let go
+  - {id: chk_L,   type: float, restore_value: false, initial_value: '0'}     # strip check baselines
+  - {id: chk_R,   type: float, restore_value: false, initial_value: '0'}
+  - {id: chk_ms,  type: uint32_t, restore_value: false, initial_value: '0'}
   # ---- Noise test ----
   - {id: nz_csv,  type: std::string, restore_value: false, initial_value: '""'}
   - {id: nz_left, type: int, restore_value: false, initial_value: '0'}
@@ -389,7 +395,7 @@ select:
     on_value:
       - lambda: |-
           bool busy = id(cal_on) || id(fl_step) > 0;
-          id(cal_on) = false; id(cal_wait) = false; id(cal_force) = false; id(fl_step) = 0; id(cs_ms) = 0; id(dn_ms) = 0;
+          id(cal_on) = false; id(cal_wait) = false; id(cal_force) = false; id(fl_step) = 0; id(cs_ms) = 0; id(dn_ms) = 0; id(chk) = 0;
           char b[200];
           if (busy) snprintf(b, sizeof b, "Switched to %s. The run in progress was aborted; nothing saved. Press Start to begin.", x.c_str());
           else snprintf(b, sizeof b, "Measure: %s. Press Start to begin.", x.c_str());
@@ -741,6 +747,24 @@ script:
           }
           snprintf(b, sizeof b, "%s: point %d recorded (%.0f g of fluid, %s). Pour about %.0f g, enter the scale reading, press Next. Tank full: enter 0, press Next.",
                    id(sel_name).data(), n + 1, g, where, sug);
+          // Strip problems: the reference strip jumps near the bottom and then stays nearly flat; the level strip keeps rising
+          if (!id(cal_warn) && n > 0) {
+            auto &Lv = id(cal_L); auto &Rv = id(cal_R); auto &G = id(cal_g);
+            const char *w = nullptr;
+            if (ml >= 400 && R - Rv[0] < 5000) w = "the reference strip has barely changed. Check the J3 plug and both strip leads";
+            else if (ml >= 900) {
+              int k = 0; while (k < n && G[k] / id(c_dens) < 400) k++;
+              float dLl = L - Lv[k], dRl = R - Rv[k];
+              if (dRl > 3000 && dRl > dLl) w = "the reference strip is still rising and the level strip isn't. The leads look swapped at J3";
+            }
+            if (w != nullptr) {
+              id(cal_warn) = true;
+              char m[320];
+              snprintf(m, sizeof m, "Strip problem at %.0f mL: %s. This run won't give a usable curve: press Abort, fix it, start again.", ml, w);
+              id(notify)->execute("fluid_level_strips", "Fluid level strip problem", m);
+              snprintf(b, sizeof b, "%s", m);
+            }
+          }
           id(step_text).publish_state(b);
       - script.execute: send_cal
 
@@ -769,8 +793,16 @@ script:
             float f = (mla - ml[k - 1]) / std::max(0.001f, ml[k] - ml[k - 1]); dRa = dR[k - 1] + f * (dR[k] - dR[k - 1]); break; }
           float sr = id(sh_n) >= 2 ? lin(id(sh_v).data(), id(sh_n), 0, 2, mla) / 10000.0f : 1.0f;
           float span = dRa / std::max(0.05f, sr);
-          if (n < 4 || span < 5000) {
-            snprintf(b, sizeof b, "Not saved: %d points and a reference change of %.0f. Need at least 4 points and the reference strip covered.", n, dRa);
+          bool swapped = false;
+          if (ml[n - 1] >= 900) {
+            int k = 0; while (k < n && ml[k] < 400) k++;
+            float dLl = Lv[n - 1] - Lv[k], dRl = Rv[n - 1] - Rv[k];
+            swapped = dRl > 3000 && dRl > dLl;
+          }
+          if (n < 4 || span < 5000 || swapped) {
+            if (n < 4) snprintf(b, sizeof b, "Not saved: only %d points; at least 4 are needed.", n);
+            else if (span < 5000) snprintf(b, sizeof b, "Not saved: the reference strip changed only %.0f (at least 5000 is needed once it's covered). Check the J3 plug and both strip leads.", dRa);
+            else snprintf(b, sizeof b, "Not saved: the reference strip kept rising and the level strip didn't. The leads look swapped at J3.");
             id(step_text).publish_state(b); id(cal_on) = false; id(send_cal).execute(); return;
           }
           // rows, keeping the curve rising
@@ -1071,9 +1103,10 @@ button:
           id(cs_ms) = 0; id(fl_step) = 0;
           id(cal_on) = true; id(cal_csv) = ""; id(cal_total) = 0; id(total_added).publish_state(0);
           id(cal_g).clear(); id(cal_L).clear(); id(cal_R).clear();
-          id(cal_wait) = false; id(cal_force) = false;
-          snprintf(b, sizeof b, "Calibrating %s (%.4f g/mL) in the %d mL tank. Machine OFF (plugged in). Tank EMPTY on the scale, lid off, leads fixed, hands off. Enter the scale reading, press Next.",
-                   nm, id(c_dens), (int) id(tk_ml)[id(c_tk)]);
+          id(cal_wait) = false; id(cal_force) = false; id(cal_warn) = false;
+          id(chk) = 1; id(chk_L) = id(level_raw).state; id(chk_R) = id(ref_raw).state; id(chk_ms) = millis();
+          snprintf(b, sizeof b, "Calibrating %s in the %d mL tank. Strip check 1/2: touch the LEVEL strip (the tall one) with a finger and hold until this message changes.",
+                   nm, (int) id(tk_ml)[id(c_tk)]);
           id(step_text).publish_state(b);
   - platform: template
     name: "Next"
@@ -1108,6 +1141,7 @@ button:
             return;
           }
           if (!id(cal_on)) { id(step_text).publish_state("Press Start to begin."); return; }   // ---- level curve ----
+          if (id(chk) > 0) { id(step_text).publish_state("Finish the strip check first: follow the message above, or press Abort."); return; }
           if (id(cal_wait)) { id(step_text).publish_state("Still waiting for the readings to settle. Hands off."); return; }
           if (id(cal_force)) { id(cal_record).execute(); return; }       // "record anyway" after a timeout
           int n = id(cal_g).size();
@@ -1159,7 +1193,7 @@ button:
     on_press:
       - lambda: |-
           bool dens = id(fl_step) > 0;
-          id(cal_on) = false; id(cal_wait) = false; id(cal_force) = false; id(fl_step) = 0; id(cs_ms) = 0; id(dn_ms) = 0;
+          id(cal_on) = false; id(cal_wait) = false; id(cal_force) = false; id(fl_step) = 0; id(cs_ms) = 0; id(dn_ms) = 0; id(chk) = 0;
           id(step_text).publish_state(dens ? "Aborted. Nothing saved; the density is unchanged. Press Start to begin again."
                                            : "Aborted. Nothing saved; the saved curve is unchanged. Press Start to begin again.");
   - platform: template
@@ -1252,6 +1286,40 @@ interval:
           // ---- raw readings: every second during a calibration or noise run, otherwise every minute ----
           static int raw_cnt = 0;
           if (id(cal_on) || id(nz_left) > 0 || ++raw_cnt >= 60) { raw_cnt = 0; id(level_pub).publish_state(L); id(ref_pub).publish_state(R); }
+          // ---- strip check at Start: each strip must rise when touched, and only that strip ----
+          if (id(chk) > 0) {
+            const float TH = 5000;
+            float dL = L - id(chk_L), dR = R - id(chk_R);
+            uint32_t el = millis() - id(chk_ms);
+            int c = id(chk);
+            if (c == 1 || c == 3) {
+              bool lv = c == 1;
+              float mine = lv ? dL : dR, other = lv ? dR : dL;
+              const char *fail = nullptr;
+              if (mine >= TH && mine > 3 * fabsf(other)) {
+                id(chk) = c + 1; id(chk_ms) = millis();
+                snprintf(b, sizeof b, "%s strip OK (%+.0f). Let go.", lv ? "Level" : "Reference", mine);
+                id(step_text).publish_state(b);
+              } else if (other >= TH && other > 3 * fabsf(mine)) fail = "the other strip responded. The leads are swapped at J3";
+              else if (el > 30000) fail = mine >= TH ? "both strips responded. Check that the leads and strips don't touch each other"
+                                                     : "no response. Check the J3 plug and that strip's lead";
+              if (fail != nullptr) {
+                id(chk) = 0; id(cal_on) = false;
+                snprintf(b, sizeof b, "Strip check failed on the %s strip (level %+.0f, reference %+.0f): %s. Fix it, then press Start again.",
+                         lv ? "LEVEL" : "REFERENCE", dL, dR, fail);
+                id(step_text).publish_state(b);
+                id(notify)->execute("fluid_level_strips", "Fluid level strip problem", b);
+              }
+            } else if ((fabsf(dL) < TH / 2 && fabsf(dR) < TH / 2) || el > 20000) {
+              if (el > 20000) { id(chk_L) = L; id(chk_R) = R; }          // slow to settle back: take today's readings as the baseline
+              id(chk_ms) = millis();
+              if (c == 2) { id(chk) = 3; id(step_text).publish_state("Strip check 2/2: touch the REFERENCE strip (the short one at the bottom) and hold until this message changes."); }
+              else {
+                id(chk) = 0; id(dismiss)->execute("fluid_level_strips");
+                id(step_text).publish_state("Strips OK. Hands off. Tank EMPTY on the scale, lid off: enter the scale reading, press Next.");
+              }
+            }
+          }
           // ---- calibration: record once the last 5 s of readings are steady ----
           if (id(cal_wait)) {
             auto &h = id(cal_hist);

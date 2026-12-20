@@ -2,7 +2,7 @@
 
 ESPHome controller (Seeed XIAO ESP32-S3) for a Chauvet DJ Hurricane 1600 fog machine. It plugs into the machine's 5-pin DIN remote port and integrates with Home Assistant.
 
-**Status:** firmware 0.2.6 runs on the Revision A board on the owner's machine. It is ESPHome packages in `firmware/fog-machine-controller/` (`core.yaml`, `fluid-gauge.yaml`, `fluid-estimate.yaml`); `firmware/fogmachinecontroller.yaml` is the device config that fetches them from GitHub. The perfboard and its firmware are archived (`firmware/archive/`). Last release v0.1.0 (perfboard). Case in progress.
+**Status:** firmware 0.2.7 runs on the Revision A board on the owner's machine. It is ESPHome packages in `firmware/fog-machine-controller/` (`core.yaml`, `fluid-gauge.yaml`, `fluid-estimate.yaml`); `firmware/fogmachinecontroller.yaml` is the device config that fetches them from GitHub. The perfboard and its firmware are archived (`firmware/archive/`). Last release v0.1.0 (perfboard). Case in progress.
 
 ## Read first
 
