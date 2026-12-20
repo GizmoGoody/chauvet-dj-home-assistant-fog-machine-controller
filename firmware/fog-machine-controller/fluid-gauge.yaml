@@ -1,10 +1,12 @@
-# Fog Machine Controller by GizmoGoody: fluid gauge package. Firmware 0.2.4, 2026-12-19.
+# Fog Machine Controller by GizmoGoody: fluid gauge package. Firmware 0.2.6, 2026-12-20.
 # Include it from fogmachinecontroller.yaml (packages: fluid_gauge) only if the tank has the two copper strips:
 # level strip on GPIO8 (D9) and reference strip on GPIO9 (D10), each through 330 ohm (circuit board R14, R15, J3).
 # Adds the fluid entities to Fog Machine and the devices Fog Machine Tank Level Calibration, Fog Machine Fluids and
 # Tanks and Fog Machine Tank Level Noise Test (disable the noise test in Home Assistant when not needed).
 #   - While the gauge reads empty, nothing fogs, Mode returns to Manual and Status reads "Fluid Empty".
 #   - "Fluid low notification" and "Fluid empty notification" (Fog Machine > Configuration, default on).
+#   - Level curve calibration: the tank out of the machine, on the scale, lid off. Enter what the scale reads at
+#     each point; the empty point also saves the tank's empty weight (Tank empty weight).
 #   - Calibrate with the machine grounded through DIN pin 5 only (or in whatever ground setup is final). First
 #     install: press Set drained with the tank fully drained, or run Tank Level Calibration; check a reading at a known level.
 #   - After a move or when a reading is off: enter what's in the tank as Current volume, Current percentage or Current
@@ -266,7 +268,7 @@ number:
     unit_of_measurement: g
     icon: mdi:scale
     min_value: 0
-    max_value: 2000
+    max_value: 5000
     step: 0.1
     initial_value: 0
     optimistic: true
@@ -719,7 +721,8 @@ script:
       - lambda: |-
           float L = id(level_raw).state, R = id(ref_raw).state;
           int n = id(cal_g).size();
-          float g = n == 0 ? 0.0f : id(cal_total) + id(cal_pend);
+          float g = n == 0 ? 0.0f : id(cal_pend);                       // fluid in the tank: scale reading - empty tank
+          if (n == 0) { id(tk_jug)[id(c_tk)] = id(cal_pend); id(tm_jug).publish_state(id(cal_pend)); global_preferences->sync(); }
           id(cal_g).push_back(g); id(cal_L).push_back(L); id(cal_R).push_back(R);
           id(cal_total) = g; id(cal_force) = false; id(cal_wait) = false;
           id(total_added).publish_state(g);
@@ -736,10 +739,9 @@ script:
             if (ml >= BAND[k][0] && ml < BAND[k][1]) { sug = 50; where = WHERE[k]; break; }
             if (ml < BAND[k][0]) { float to = (BAND[k][0] - ml) * id(c_dens); if (to < 200) sug = std::max(50.0f, ceilf(to / 10) * 10); break; }
           }
-          snprintf(b, sizeof b, "%s: point %d recorded (%.0f g, %s). Pour about %.0f g, enter what you added in 'Scale reading', press Next. Tank full: enter 0, press Next.",
+          snprintf(b, sizeof b, "%s: point %d recorded (%.0f g of fluid, %s). Pour about %.0f g, enter the scale reading, press Next. Tank full: enter 0, press Next.",
                    id(sel_name).data(), n + 1, g, where, sug);
           id(step_text).publish_state(b);
-          auto z = id(scale_g).make_call(); z.set_value(0); z.perform();
       - script.execute: send_cal
 
   # Builds the curve from the run and saves it as the User curve for this fluid in this tank
@@ -1070,7 +1072,7 @@ button:
           id(cal_on) = true; id(cal_csv) = ""; id(cal_total) = 0; id(total_added).publish_state(0);
           id(cal_g).clear(); id(cal_L).clear(); id(cal_R).clear();
           id(cal_wait) = false; id(cal_force) = false;
-          snprintf(b, sizeof b, "Calibrating %s (%.4f g/mL) in the %d mL tank. Machine OFF (plugged in), tank EMPTY and in place, cable fixed, hands off. Press Next to record the empty point.",
+          snprintf(b, sizeof b, "Calibrating %s (%.4f g/mL) in the %d mL tank. Machine OFF (plugged in). Tank EMPTY on the scale, lid off, leads fixed, hands off. Enter the scale reading, press Next.",
                    nm, id(c_dens), (int) id(tk_ml)[id(c_tk)]);
           id(step_text).publish_state(b);
   - platform: template
@@ -1110,9 +1112,17 @@ button:
           if (id(cal_force)) { id(cal_record).execute(); return; }       // "record anyway" after a timeout
           int n = id(cal_g).size();
           if (n > 0 && sg <= 0) { id(cal_finish).execute(); return; }
-          id(cal_pend) = sg; id(cal_wait) = true; id(cal_wait_ms) = millis(); id(cal_hn) = 0;
-          if (n == 0) snprintf(b, sizeof b, "Recording the empty point when the readings settle. Hands off.");
-          else snprintf(b, sizeof b, "Got %.1f g. Recording point %d when the readings settle. Hands off.", sg, n + 1);
+          if (n == 0) {
+            if (sg <= 0) { id(step_text).publish_state("Enter the scale reading of the EMPTY tank (lid off), press Next."); return; }
+            id(cal_pend) = sg;                                          // empty tank weight
+          } else {
+            float g = sg - id(tk_jug)[id(c_tk)];
+            if (g <= id(cal_total)) { snprintf(b, sizeof b, "%.1f g is not above the last reading (%.1f g). Enter the scale reading after this pour, press Next.", sg, id(cal_total) + id(tk_jug)[id(c_tk)]); id(step_text).publish_state(b); return; }
+            id(cal_pend) = g;                                           // fluid in the tank
+          }
+          id(cal_wait) = true; id(cal_wait_ms) = millis(); id(cal_hn) = 0;
+          if (n == 0) snprintf(b, sizeof b, "Empty tank %.1f g. Recording the empty point when the readings settle. Hands off.", sg);
+          else snprintf(b, sizeof b, "%.1f g of fluid. Recording point %d when the readings settle. Hands off.", id(cal_pend), n + 1);
           id(step_text).publish_state(b);
   - platform: template
     name: "Undo last point"
@@ -1131,7 +1141,7 @@ button:
           int n = id(cal_g).size();
           if (id(cal_on) && (id(cal_wait) || id(cal_force))) {
             id(cal_wait) = false; id(cal_force) = false;
-            snprintf(b, sizeof b, "Point cancelled (%d points, %.0f g). Enter what you added in 'Scale reading', press Next.", n, id(cal_total));
+            snprintf(b, sizeof b, "Point cancelled (%d points, %.0f g). Enter the scale reading, press Next.", n, id(cal_total));
             id(step_text).publish_state(b); return;
           }
           if (!id(cal_on) || n <= 1) { id(step_text).publish_state("Nothing to undo."); return; }
@@ -1139,7 +1149,7 @@ button:
           id(cal_total) = id(cal_g).back(); id(total_added).publish_state(id(cal_total));
           auto p = id(cal_csv).rfind('\n', id(cal_csv).size() - 2);
           id(cal_csv) = p == std::string::npos ? "" : id(cal_csv).substr(0, p + 1);
-          snprintf(b, sizeof b, "Calibrating %s: last point removed (%d points, %.0f g). Enter what you added in 'Scale reading', press Next.", nm, n - 1, id(cal_total));
+          snprintf(b, sizeof b, "Calibrating %s: last point removed (%d points, %.0f g). Enter the scale reading, press Next.", nm, n - 1, id(cal_total));
           id(step_text).publish_state(b);
           id(send_cal).execute();
   - platform: template

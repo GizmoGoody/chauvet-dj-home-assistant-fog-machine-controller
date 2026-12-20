@@ -3,7 +3,7 @@
 An ESPHome controller that plugs into the wired remote port of a **Chauvet DJ Hurricane 1600** fog machine and puts it into Home Assistant: monitoring (off, warming up, reheating, ready, heater on), control (burst, hold-to-fog, timer, continuous), safety interlocks, and calibrated variable fog output.
 
 > [!NOTE]
-> 🚧 **Firmware 0.2.5 runs on the circuit board (Revision A) on my machine; the case is still a work in progress.** The perfboard build is archived. The fluid level gauge is on the board and being recalibrated. Check the [status](#status) table and [changelog](#changelog) to see where things stand.
+> 🚧 **Firmware 0.2.6 runs on the circuit board (Revision A) on my machine; the case is still a work in progress.** The perfboard build is archived. The fluid level gauge is on the board and being recalibrated. Check the [status](#status) table and [changelog](#changelog) to see where things stand.
 
 <!-- PHOTO: hero shot of the finished controller plugged into the fog machine -->
 _📷 Photo coming soon: the controller on the fog machine._
@@ -13,7 +13,7 @@ _📷 Photo coming soon: the controller on the fog machine._
 | Part | Status |
 | --- | --- |
 | Remote port reverse-engineering | ✅ Done |
-| Firmware (ESPHome) | ✅ 0.2.5 on the circuit board, running on my machine (last release: [v0.1.0](https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller/releases/tag/v0.1.0)) |
+| Firmware (ESPHome) | ✅ 0.2.6 on the circuit board, running on my machine (last release: [v0.1.0](https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller/releases/tag/v0.1.0)) |
 | Dashboard card | ✅ 0.5.0 (pre-release) ([Dashboard card](#dashboard-card)) |
 | Variable output | ✅ Calibrated (Volumetric, default table) |
 | Heater detection | ✅ Working |
@@ -28,6 +28,7 @@ _📷 Photo coming soon: the controller on the fog machine._
 
 | Date | Update |
 | --- | --- |
+| 2026-12-20 | **Firmware 0.2.6**: level curve calibration takes the scale reading itself (tank out of the machine, on the scale, lid off) instead of the weight of each pour; the empty point also saves the tank's empty weight |
 | 2026-12-19 | **Firmware 0.2.5**: builds on ESPHome 2026.12 (it leaves out the timer driver the zero-cross output needs, so the firmware now asks for it). Needs ESPHome 2026.12 or later |
 | 2026-12-19 | **Firmware 0.2.4** (fluid gauge): **Set current volume**, **Set current percentage** and **Set current weight** re-anchor the gauge at any fill level, e.g. after moving the machine (weight: the whole jug on a scale, minus the new **Tank empty weight**). **Set empty** is now **Set drained**; Set full is gone |
 | 2026-12-15 | **Firmware 0.2.3**: **Failsafe** (Fog Machine Controller, diagnostic, device class Problem) is on while the board shows solid yellow: Home Assistant was gone longer than Disconnect Failsafe Delay and Mode was dropped to Manual. It clears when a Mode is set again |
@@ -213,7 +214,7 @@ The design files are in [`hardware/`](hardware/) as EAGLE `.sch` and `.brd` file
 
 ## Firmware
 
-**Current version: 0.2.5**, for the circuit board (Revision A). Built with ESPHome 2026.12.1; ESPHome 2026.12 or later is needed. The last release is [v0.1.0](https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller/releases/tag/v0.1.0) (perfboard).
+**Current version: 0.2.6**, for the circuit board (Revision A). Built with ESPHome 2026.12.1; ESPHome 2026.12 or later is needed. The last release is [v0.1.0](https://github.com/GizmoGoody/chauvet-dj-home-assistant-fog-machine-controller/releases/tag/v0.1.0) (perfboard).
 
 The firmware comes as ESPHome packages in [`firmware/fog-machine-controller/`](firmware/fog-machine-controller/):
 
@@ -232,7 +233,7 @@ The perfboard firmware (0.2.0, its pins in the perfboard column above, no fluid 
 3. Flash it, then adopt the device in Home Assistant.
 4. In the ESPHome integration's options, turn on **Allow the device to perform Home Assistant actions**. The no-Zero notification and calibration results need it.
 
-Home Assistant shows it as **Fog Machine Controller by GizmoGoody**, firmware 0.2.5.
+Home Assistant shows it as **Fog Machine Controller by GizmoGoody**, firmware 0.2.6.
 
 ### Devices in Home Assistant
 
