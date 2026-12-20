@@ -1,4 +1,4 @@
-# Fog Machine Controller by GizmoGoody: fluid gauge package. Firmware 0.2.7, 2026-12-20.
+# Fog Machine Controller by GizmoGoody: fluid gauge package. Firmware 0.2.8, 2026-12-20.
 # Include it from fogmachinecontroller.yaml (packages: fluid_gauge) only if the tank has the two copper strips:
 # level strip on GPIO8 (D9) and reference strip on GPIO9 (D10), each through 330 ohm (circuit board R14, R15, J3).
 # Adds the fluid entities to Fog Machine and the devices Fog Machine Tank Level Calibration, Fog Machine Fluids and
@@ -1294,13 +1294,13 @@ interval:
             int c = id(chk);
             if (c == 1 || c == 3) {
               bool lv = c == 1;
-              float mine = lv ? dL : dR, other = lv ? dR : dL;
+              float mine = lv ? dL : dR, other = std::max(0.0f, lv ? dR : dL);   // only a rise counts as a response
               const char *fail = nullptr;
-              if (mine >= TH && mine > 3 * fabsf(other)) {
+              if (mine >= TH && mine > 3 * other) {
                 id(chk) = c + 1; id(chk_ms) = millis();
                 snprintf(b, sizeof b, "%s strip OK (%+.0f). Let go.", lv ? "Level" : "Reference", mine);
                 id(step_text).publish_state(b);
-              } else if (other >= TH && other > 3 * fabsf(mine)) fail = "the other strip responded. The leads are swapped at J3";
+              } else if (other >= TH && other > 3 * std::max(0.0f, mine)) fail = "the other strip responded. The leads are swapped at J3";
               else if (el > 30000) fail = mine >= TH ? "both strips responded. Check that the leads and strips don't touch each other"
                                                      : "no response. Check the J3 plug and that strip's lead";
               if (fail != nullptr) {
@@ -1311,8 +1311,7 @@ interval:
                 id(notify)->execute("fluid_level_strips", "Fluid level strip problem", b);
               }
             } else if ((fabsf(dL) < TH / 2 && fabsf(dR) < TH / 2) || el > 20000) {
-              if (el > 20000) { id(chk_L) = L; id(chk_R) = R; }          // slow to settle back: take today's readings as the baseline
-              id(chk_ms) = millis();
+              id(chk_L) = L; id(chk_R) = R; id(chk_ms) = millis();       // next step measures from here
               if (c == 2) { id(chk) = 3; id(step_text).publish_state("Strip check 2/2: touch the REFERENCE strip (the short one at the bottom) and hold until this message changes."); }
               else {
                 id(chk) = 0; id(dismiss)->execute("fluid_level_strips");

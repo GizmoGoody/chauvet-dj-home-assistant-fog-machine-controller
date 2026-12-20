@@ -1,4 +1,4 @@
-# Fog Machine Controller by GizmoGoody, for the Chauvet DJ Hurricane 1600: core package. Firmware 0.2.7, 2026-12-20.
+# Fog Machine Controller by GizmoGoody, for the Chauvet DJ Hurricane 1600: core package. Firmware 0.2.8, 2026-12-20.
 # Included from fogmachinecontroller.yaml (packages: core). Circuit board Revision A (board revision 8).
 #   - Devices in Home Assistant: "Fog Machine Controller" (main device: the board; LEDs, Wi-Fi, failsafe, Device Info,
 #     Board, Restart), "Fog Machine" (controls, machine state, zero-cross signal, Make / Model), "Fog Machine
@@ -36,7 +36,7 @@
 esphome:
   project:
     name: GizmoGoody.Fog Machine Controller   # HA shows "Fog Machine Controller by GizmoGoody"
-    version: "0.2.7"
+    version: "0.2.8"
   devices:
     - id: dev_machine
       name: Fog Machine
